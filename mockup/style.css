@@ -627,3 +627,133 @@ html[data-style="japan"] body { background: var(--bg); }
 [data-mode="dark"] .tk rect[stroke] { stroke-opacity: .4; }
 .brand b { white-space: nowrap; }
 @media (max-width: 560px) { .brand b { font-size: 15px; } }
+
+
+/* =========================================================
+   v4: Classic first. Grey call-to-action buttons, the sticker
+   logo, real avatars, flags, Privy sign-in, bigger stakes.
+   ========================================================= */
+[data-style="classic"][data-mode="light"] { --accent: #4a4d55; --accent-ink: #ffffff; --accent-soft: #ebebee; }
+[data-style="classic"][data-mode="dark"] { --accent: #c7cad1; --accent-ink: #15161a; --accent-soft: #26272c; }
+[data-style="classic"] .btn.pri { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); box-shadow: 0 1px 0 rgba(0, 0, 0, .15), 0 6px 16px -8px rgba(30, 32, 38, .55), inset 0 1px 0 rgba(255, 255, 255, .14); }
+[data-style="classic"][data-mode="dark"] .btn.pri { background: linear-gradient(180deg, #e2e4e8, #b9bcc4); box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .6); }
+[data-style="classic"] .seg button.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+
+/* sticker logo */
+.logo-img { width: 44px; height: auto; flex: none; filter: drop-shadow(0 3px 5px rgba(40, 25, 10, .25)); transform: rotate(-4deg); transition: transform .3s; }
+.brand:hover .logo-img { transform: rotate(0) scale(1.06); }
+.hero-board { position: relative; }
+.hero-sticker { position: absolute; z-index: 3; width: 128px; left: -46px; top: -40px; transform: rotate(-10deg); filter: drop-shadow(0 10px 18px rgba(30, 18, 8, .35)); animation: stickIn .7s .25s cubic-bezier(.3, 1.5, .5, 1) both; pointer-events: none; }
+@keyframes stickIn { from { opacity: 0; transform: rotate(-30deg) scale(1.6); } }
+.auth { text-align: center; padding: 30px 26px 26px; }
+.auth-logo { width: 150px; margin: -6px auto 10px; display: block; filter: drop-shadow(0 8px 16px rgba(30, 18, 8, .25)); transform: rotate(-3deg); }
+.auth h2 { font-family: var(--fh); font-size: 24px; margin-bottom: 4px; }
+.auth > .muted { margin-bottom: 20px; }
+.auth .btn .tk { width: 20px; height: 20px; margin-right: 2px; }
+.loader-logo { width: 120px; position: relative; filter: drop-shadow(0 18px 40px rgba(200, 64, 47, .35)); animation: loaderStamp .9s cubic-bezier(.2, .9, .25, 1.2) both; }
+
+/* real avatars */
+img.av { display: block; flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--card2); box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--line); }
+img.av.sm { width: 24px; height: 24px; box-shadow: 0 0 0 1.5px var(--card), 0 0 0 2.5px var(--line); }
+img.av.lg { width: 64px; height: 64px; margin: 0 auto 10px; }
+.who img.av.lg { margin: 0; }
+img.av.xl { width: 88px; height: 88px; }
+.pcard .who img.av { width: 40px; height: 40px; margin: 0; }
+.ghost-av { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: var(--muted); background: var(--line); animation: pulse 1.6s infinite; }
+.res-mark img.av.xl { width: 100%; height: 100%; box-shadow: none; }
+.me-chip { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px 0 5px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 12.5px; color: var(--ink); }
+.me-chip:hover { background: var(--card2); }
+.me-chip img.av.sm { box-shadow: none; }
+.flag { display: inline-block; width: 18px; height: 13px; border-radius: 2px; object-fit: cover; vertical-align: -1px; margin-right: 5px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .1); }
+b .flag { margin: 0 0 0 4px; }
+
+/* lists and cards */
+.mi-txt { min-width: 0; }
+.mi-txt small { display: flex; align-items: center; flex-wrap: wrap; }
+.mi-r { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.mi-r .amt { display: inline-flex; align-items: center; font-size: 14px; }
+.mi-r .badge { margin: 0; }
+.pcard.left { text-align: left; }
+.backlink { gap: 6px; font-size: 13px; width: max-content; margin-bottom: 4px; }
+.wallet-chip { margin-top: 12px; color: var(--ink); background: var(--card2); border: 1px solid var(--line); }
+.wallet-chip .wc-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+.wallet-chip .mono { color: var(--muted); }
+.wallet-chip .bal { display: inline-flex; align-items: center; font-weight: 700; }
+
+/* stakes */
+.stake-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stake-grid button { height: 46px; border-radius: var(--rs); border: 1px solid var(--line); background: var(--card2); font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; transition: border-color .15s, background .15s, transform .1s; }
+.stake-grid button:hover { border-color: var(--accent); }
+.stake-grid button:active { transform: translateY(1px); }
+.stake-grid button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.at-wrap { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 0 0 12px; border-radius: var(--rs); border: 1px solid var(--line); background: var(--card2); }
+.at-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.at-wrap > b { color: var(--muted); }
+.at-wrap .tk { margin: 0; }
+.at-wrap .input { border: 0; background: none; box-shadow: none !important; padding-left: 0; height: 38px; }
+.note.ok { color: var(--good); }
+
+/* onboarding */
+.ob { max-width: 540px; }
+.ob-top { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.ob-top b { display: block; font-size: 15px; }
+.ob-top small { color: var(--muted); }
+.av-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 10px; }
+.av-pick { aspect-ratio: 1; border-radius: 50%; padding: 0; overflow: hidden; background: var(--card2); box-shadow: 0 0 0 1px var(--line); transition: transform .15s, box-shadow .15s; }
+.av-pick img { width: 100%; height: 100%; display: block; }
+.av-pick:hover { transform: scale(1.06); }
+.av-pick.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+.ob-actions { margin-bottom: 16px; }
+.ob-actions .btn { flex: 0 0 auto; }
+
+/* country picker */
+.cp { position: relative; }
+.cp-btn { display: flex; align-items: center; gap: 4px; text-align: left; cursor: pointer; }
+.cp-btn span { flex: 1; }
+.cp-btn i { font-style: normal; color: var(--muted); font-size: 11px; }
+.cp-pop { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); padding: 8px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0, 0, 0, .18); }
+.cp-pop[hidden] { display: none; }
+.cp-list { max-height: 240px; overflow-y: auto; margin-top: 6px; }
+.cp-list button { display: flex; width: 100%; align-items: center; gap: 4px; padding: 8px 10px; border-radius: var(--rs); text-align: left; font-size: 13px; }
+.cp-list button:hover, .cp-list button.on { background: var(--card2); }
+.cp-list button.on { font-weight: 700; }
+
+/* Privy's sign-in window (stand-in; the real one comes from the Privy SDK) */
+.privy-bg { z-index: 90; }
+.modal.privy { position: relative; max-width: 380px; padding: 0; border-radius: 22px; background: #fff; color: #111; border: 0; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); overflow: hidden; font-family: 'Inter', system-ui, sans-serif; animation: rise .25s cubic-bezier(.2, .9, .3, 1.2); }
+.modal.privy::before { display: none; }
+.modal.privy .x { position: absolute; top: 12px; right: 12px; color: #666; }
+.privy-body { padding: 34px 26px 18px; text-align: center; min-height: 230px; }
+.privy-logo { width: 74px; margin: 0 auto 10px; display: block; }
+.privy-body h3 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+.privy-sub { color: #666; font-size: 13px; margin: -8px 0 16px; }
+.privy-in { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 6px 0 14px; border: 1px solid #e3e3e8; border-radius: 14px; text-align: left; }
+.privy-in:focus-within { border-color: #676fff; box-shadow: 0 0 0 3px rgba(103, 111, 255, .15); }
+.privy-in .pi-ic svg { width: 18px; height: 18px; color: #888; }
+.privy-in input { flex: 1; border: 0; outline: none; font-size: 14px; background: none; color: #111; min-width: 0; }
+.privy-in button { height: 38px; padding: 0 14px; border-radius: 10px; background: #f1f1f4; font-weight: 600; font-size: 13px; color: #333; }
+.privy-in button:hover { background: #e7e7ee; }
+.otp { display: flex; justify-content: center; gap: 8px; }
+.otp span { width: 40px; height: 48px; display: grid; place-items: center; border: 1px solid #e3e3e8; border-radius: 10px; font-size: 20px; font-weight: 600; animation: rise .3s both; }
+.otp span:nth-child(2) { animation-delay: .05s; } .otp span:nth-child(3) { animation-delay: .1s; } .otp span:nth-child(4) { animation-delay: .15s; } .otp span:nth-child(5) { animation-delay: .2s; } .otp span:nth-child(6) { animation-delay: .25s; }
+.privy-wait { padding-top: 40px; }
+.privy-wait .spin { width: 28px; height: 28px; border-width: 3px; color: #676fff; margin-bottom: 14px; }
+.privy-foot { padding: 12px; border-top: 1px solid #f0f0f3; text-align: center; font-size: 12px; color: #888; }
+.privy-foot b { color: #111; letter-spacing: -.02em; }
+
+@media (max-width: 560px) {
+  .logo-img { width: 38px; }
+  .hero-sticker { width: 96px; left: -8px; top: -30px; }
+  .av-grid { grid-template-columns: repeat(4, 1fr); }
+  .stake-grid button { height: 44px; font-size: 14px; }
+  .me-chip span { display: none; }
+  .me-chip { padding: 0 3px; }
+  .mi-r .amt { font-size: 13px; }
+  img.av.xl { width: 72px; height: 72px; }
+  .modal.privy { border-radius: 22px 22px 0 0; max-width: none; }
+}
+
+.field > .at-wrap { display: flex; margin-bottom: 0; font-size: inherit; font-weight: 400; color: var(--ink); }
+.field > .at-wrap > b { color: var(--muted); font-weight: 600; }
+
+@media (max-width: 560px) { .startbox > div { flex: 1 1 100% !important; } }

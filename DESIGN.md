@@ -56,19 +56,26 @@ Players keep coming back for skill-based stakes, ratings and payouts.
 
 ## 3. Styles
 
-The board and pieces have two looks, switchable in settings:
+**Classic is the default.** Every visitor opens in Classic (light), with grey call-to-action buttons. Japanese can be turned on in Settings, and the choice is remembered.
 
 | Style | Look |
 | --- | --- |
 | **Classic** | A clean board with traditional pieces, built from the user's existing UI and enhanced |
 | **Japanese** | The same English text and normal chess pieces; the Japanese feel comes from Yoru's motion. It has a three.js night garden behind the app, with a torii, paper lanterns, stone lanterns, a moon, rain and embers; in light mode it is dawn with falling petals. Ink floods the screen between pages, titles brush in letter by letter, seals stamp confirmations, the loader reads "Lighting the lanterns", pieces slide and captures splash ink, and koto music plays (toggle ♪). |
 
-Reference images go in `ui-reference/classic/` and `ui-reference/japanese/`.
+The logo is the user's chess sticker (`ui-reference/logo-sticker.webp`), with a white sticker outline added so it reads on dark backgrounds too. There are two versions: `img/logo-full.png` with the text, and `img/logo-mark.png` with only the emblem. Reference images go in `ui-reference/`.
+
+**Accounts:** Privy only, for both sign-up and sign-in. Privy creates the user's wallet on X Layer. After the first sign-in, the user picks:
+- an avatar: DiceBear Avataaars with natural tones, or their own photo;
+- a username, checked for availability;
+- a country, from a searchable list with flags.
+
+**Stakes:** 10, 25, 50, 100, 250 or 500 USDT, or a custom amount. The default is 50.
 
 ## 4. Match flow
 
 ```
-Connect wallet (OKX Wallet first) → Arena lobby
+Sign in with Privy → profile (avatar, username, country) → Arena lobby
   → Create match: stake + time control (1+0, 3+2, 5+0, 10+0)
   → the creator's stake is locked in the contract (status: Open)
   → Opponent joins and locks the same stake (status: Live)

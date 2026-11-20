@@ -8,7 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236b4b32'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23f3e6cf'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#f3efe8">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
     {
@@ -22,10 +24,10 @@
     // Apply the saved style and mode before first paint, so nothing flashes.
     (function () {
       var s = null, m = null;
-      try { s = localStorage.getItem('ca.style'); m = localStorage.getItem('ca.mode'); } catch (e) {}
+      try { s = localStorage.getItem('ca.style.v2'); m = localStorage.getItem('ca.mode'); } catch (e) {}
       var b = document.documentElement;
       b.dataset.style = s || 'classic';
-      b.dataset.mode = m || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      b.dataset.mode = m || 'light';
     })();
   </script>
 </head>
@@ -34,7 +36,7 @@
 
   <div id="loader" role="status" aria-label="Loading" hidden>
     <div class="loader-glow" aria-hidden="true"></div>
-    <div class="loader-seal" aria-hidden="true">♞</div>
+    <img class="loader-logo" src="img/logo-mark.png" alt="" aria-hidden="true">
     <div class="loader-name">Chess Arena</div>
     <div class="loader-line" aria-hidden="true"><span></span></div>
     <div class="loader-label">Lighting the lanterns</div>
@@ -45,7 +47,7 @@
   <nav class="mockbar" aria-label="Mockup frames">
     <span class="mb-tag">Mockup</span>
     <button class="mb-btn" data-prev aria-label="Previous frame">‹</button>
-    <button class="mb-cur" data-menu><span id="mb-num">00</span><b id="mb-name">Choose your arena</b><i>▾</i></button>
+    <button class="mb-cur" data-menu><span id="mb-num">01</span><b id="mb-name">Landing</b><i>▾</i></button>
     <button class="mb-btn" data-next aria-label="Next frame">›</button>
   </nav>
   <div class="mb-menu" id="mb-menu" hidden></div>
