@@ -43,14 +43,22 @@ markets.
 - **Payouts:** the circuits (modular REFs plus hybrid on/off-chain execution) confirm valid moves and outcomes before prizes are released.
 - **Submission:** product readiness on **mainnet (chain ID 196)**, a working demo of TapeOut-verified play, and real user value through fair competitive chess.
 
-**Circuit plan (draft):** the ~25k-gate evaluation limit is the constraint, so the rules are split into small reusable REF modules.
+**Circuit (built and tested, see `tapeout/README.md`):** **MoveCheck** is a TAP-02 netlist of **4,130 NAND gates**.
+- **Inputs:** the board, the side to move, the from and to squares, castling rights and the en-passant file.
+- **Outputs:** ok, capture, promotion, castle and en passant.
+- **What it checks:** whose piece it is, the movement pattern of every piece, a clear path for sliding pieces, captures, pawn double steps, en passant, promotion and castling.
+- **What it leaves to chess.js on the server:** king safety, meaning not leaving your own king in check and not castling out of or through check.
 
-| Circuit | Kind | What it does | Rough size |
-| --- | --- | --- | --- |
-| #4216 Board state | LATCH register | 64 squares × 4 bits, plus side to move, castling rights and the en-passant file. That is about 265 bits, updated once per move. | small |
-| #4217 Move validator | NAND (REFs) | Decodes from, to and promotion. Checks the piece is yours, the movement pattern fits the piece, sliding pieces have a clear path, and the target isn't your own piece. Then applies the move to the register. | the largest; split into decode, geometry, path and apply REFs |
-| #4218 Outcome | NAND | Checks the claimed result (checkmate, resignation, timeout or draw) against the final state and the signed move log, then releases the prize. | medium |
-| King safety | hybrid | Checking that a move doesn't leave your own king in check is the heaviest rule. Run it off-chain (chess.js) on every move, and verify it on-chain only when a move is disputed. | on demand |
+How it was tested:
+- MoveCheck matches the rules on 6.48M (from, to) pairs across 1,583 positions.
+- X Layer's TapeOut contract accepts it in a simulated tape-out; only the transistor burn is left.
+- It was taped out for real on a fork of X Layer mainnet (circuit #106).
+
+Checking one move on chain costs about 9.6M gas (about 0.0002 OKB). Every move in the game server must pass the circuit, and every result is signed for the escrow.
+
+To tape out on mainnet:
+- 4,130 transistor tokens and 0.0013 OKB;
+- `node tapeout/tapeout.mjs --send`.
 
 **Fallback if the full rules don't fit in time:** verify the board state and move geometry on-chain for every move, keep king safety and checkmate as a dispute circuit, and keep the referee signatures as a backstop.
 
@@ -144,7 +152,7 @@ Events: `MatchCreated`, `MatchJoined`, `Settled`, `Cancelled`, `Reclaimed`.
 | # | Milestone | Status |
 | --- | --- | --- |
 | M0 | Clickable mockup in `mockup/`: a style chooser, then 16 frames in Classic and Japanese, light and dark | ✅ |
-| M1 | `ChessArena.sol` and tests, deployed on X Layer testnet | ⏳ |
-| M2 | Live play: lobby, WebSocket game, clocks, signed moves | ⏳ |
+| M1 | `ChessArenaEscrow.sol` (USDT, USD₮0, USDC; referee-signed settlement; refunds) and 15 tests; MoveCheck circuit built, tested and taped out on a fork | ✅ built · ⏳ deploy and real tape-out (need keys, OKB, transistors) |
+| M2 | Live play: lobby, WebSocket game, clocks, every move through MoveCheck, signed results | ✅ |
 | M3 | Settlement end to end, match replay and verify page | ⏳ |
 | M4 | Polish, demo video, submission | ⏳ |

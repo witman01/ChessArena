@@ -9,6 +9,20 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Chess } from 'chess.js';
+import { keccak256 } from 'ethers';
+import { buildMoveCheck, encodeInputs } from '../tapeout/movecheck.mjs';
+import { load as loadNetlist, evalNand } from '../tapeout/netlist.mjs';
+import { refereeWallet, signResult, matchKey } from './referee.mjs';
+
+// The MoveCheck circuit: the same netlist that is taped out on TapeOut (X Layer). Every move must
+// pass it (piece, pattern, path, captures, castling, en passant, promotion); chess.js adds king safety.
+const MC_BUILT = buildMoveCheck();
+const MC = loadNetlist(MC_BUILT.bytes, MC_BUILT.nIn, MC_BUILT.nOut);
+const MC_INFO = { gates: MC_BUILT.gates, netlistHash: keccak256(MC_BUILT.bytes), cpu: process.env.MOVECHECK_CPU || null, id: process.env.MOVECHECK_ID || null };
+// The referee key signs results for ChessArenaEscrow.settle(). Set REFEREE_KEY in production.
+const REFEREE = refereeWallet(process.env.REFEREE_KEY);
+const ESCROW = { chainId: +(process.env.CHAIN_ID || 196), contract: process.env.ESCROW_ADDRESS || '0x0000000000000000000000000000000000000000' };
+
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'mockup');
 const PORT = +(process.env.PORT || 5210);
@@ -91,7 +105,7 @@ function view(m, pid) {
     players: { w: pl('w'), b: pl('b') },
     fen: m.chess.fen(), history: m.chess.history(), lastMove: m.lastMove,
     clock: { w: m.clock.w, b: m.clock.b, turn: m.chess.turn(), running: m.status === 'live', at: m.turnAt },
-    inCheck: m.chess.inCheck(), result: m.result, drawOffer: m.drawOffer, rematch: m.rematch, next: m.next,
+    inCheck: m.chess.inCheck(), referee: { checks: m.checks || 0, ...MC_INFO, address: REFEREE.address }, result: m.result, drawOffer: m.drawOffer, rematch: m.rematch, next: m.next,
   };
 }
 
@@ -124,6 +138,10 @@ function finish(m, winner, reason) {
   m.status = 'over';
   m.result = { winner, reason, at: Date.now() };
   m.drawOffer = null;
+  // Sign the result for the escrow contract, then send it to both players.
+  signResult(REFEREE, ESCROW, m.id, winner, m.chess.history())
+    .then((proof) => { m.result.proof = { ...proof, chainId: ESCROW.chainId, contract: ESCROW.contract }; broadcast(m); })
+    .catch((e) => console.error('signing failed', e));
 }
 function checkGameEnd(m) {
   const g = m.chess;
@@ -203,9 +221,16 @@ function handle(ws, msg) {
       if (!me || m.status !== 'live') return send(ws, { t: 'error', msg: 'The game is not live', for: 'move' });
       if (!tick(m)) { broadcast(m); return; }
       if (m.chess.turn() !== me) return send(ws, { t: 'error', msg: 'Not your turn', for: 'move', resync: true }), broadcast(m);
+      // 1. The MoveCheck circuit (TapeOut) must accept the move.
+      const fenBefore = m.chess.fen();
+      let circuitOk = false;
+      try { circuitOk = evalNand(MC, encodeInputs(fenBefore, String(msg.from), String(msg.to)))[0] === 1; } catch { circuitOk = false; }
+      if (!circuitOk) { send(ws, { t: 'error', msg: 'Illegal move', for: 'move' }); broadcast(m); return; }
+      // 2. chess.js applies it and adds the king-safety rule.
       let mv;
       try { mv = m.chess.move({ from: String(msg.from), to: String(msg.to), promotion: ['q', 'r', 'b', 'n'].includes(msg.promotion) ? msg.promotion : 'q' }); } catch { mv = null; }
       if (!mv) { send(ws, { t: 'error', msg: 'Illegal move', for: 'move' }); broadcast(m); return; }
+      m.checks = (m.checks || 0) + 1;
       m.clock[me] += m.inc;
       m.lastMove = { from: mv.from, to: mv.to, san: mv.san, captured: mv.captured || null, color: me };
       if (m.drawOffer && m.drawOffer !== me) m.drawOffer = null; // moving declines a pending offer
@@ -284,4 +309,7 @@ setInterval(() => {
 }, 200);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.isAlive) { ws.terminate(); continue; } ws.isAlive = false; ws.ping(); } }, 15000);
 
-server.listen(PORT, HOST, () => console.log(`Chess Arena on http://${HOST}:${PORT}  (game server on /ws)`));
+server.listen(PORT, HOST, () => {
+  console.log(`Chess Arena on http://${HOST}:${PORT}  (game server on /ws)`);
+  console.log(`MoveCheck circuit: ${MC_INFO.gates} gates, netlist ${MC_INFO.netlistHash}; referee ${REFEREE.address}${process.env.REFEREE_KEY ? '' : ' (temporary key: set REFEREE_KEY)'}`);
+});

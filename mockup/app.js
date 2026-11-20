@@ -479,11 +479,11 @@
           <div class="status-line" id="live-status">Loading the board…</div>
           <div class="moves" id="moves"></div>
           <div class="tape">
-            <div class="tape-h">${I.chip}<b>${g.online ? 'Referee' : 'TapeOut verification'}</b><span class="badge ok">${g.online ? 'Server' : 'On-chain'}</span></div>
-            <div class="tape-st" id="tape-st">${I.check}<span>${g.online ? 'Every move is checked by the game server' : 'Every move verified'}</span></div>
+            <div class="tape-h">${I.chip}<b>${g.online ? 'MoveCheck circuit' : 'TapeOut verification'}</b><span class="badge ok">${g.online ? 'TapeOut' : 'On-chain'}</span></div>
+            <div class="tape-st" id="tape-st">${I.check}<span>${g.online ? refereeLine() : 'Every move verified'}</span></div>
           </div>
           <div class="row"><button class="btn ghost sm" data-act="draw">Offer draw</button><button class="btn danger sm" data-act="resign">${I.flag} Resign</button></div>
-          <p class="note">${g.online ? 'Click a piece, then a highlighted square. TapeOut on-chain checks come next.' : 'The game server is offline, so you are playing a bot. Start the server to play a real opponent.'}</p>
+          <p class="note">${g.online ? 'Click a piece, then a highlighted square. Each move must pass the TapeOut MoveCheck circuit.' : 'The game server is offline, so you are playing a bot. Start the server to play a real opponent.'}</p>
         </section>
       </div>`;
     },
@@ -521,10 +521,13 @@
             <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${t} − 2.5% fee (${fmt$(f)} ${t}).${g.online ? ' Payouts are simulated until the X Layer escrow is live.' : ''}</p>
           </div>
           <div class="pcard proof left">
-            <b class="row" style="gap:6px">${I.chip}${g.online ? 'Checked by the referee' : 'Verified on-chain by TapeOut'}</b><small>${g.online ? 'The server checked every move with full chess rules' : 'Anyone can check this result on X Layer'}</small>
+            <b class="row" style="gap:6px">${I.chip}${g.online ? 'Checked and signed' : 'Verified on-chain by TapeOut'}</b><small>${g.online ? 'Every move passed the TapeOut MoveCheck circuit; the referee signed the result' : 'Anyone can check this result on X Layer'}</small>
             <div class="kv"><small>Moves checked</small><b class="good-t">${moves} of ${moves} ✓</b></div>
             <div class="kv"><small>Result</small><b class="good-t">${reason} ✓</b></div>
-            <div class="kv"><small>Players</small><b>@${g.me.user} · @${(g.opp || OPP).user}</b></div>
+            ${g.online && NET.match.referee ? `<div class="kv"><small>MoveCheck circuit</small><b class="hash">${NET.match.referee.gates.toLocaleString()} gates · ${short(NET.match.referee.netlistHash)}</b></div>` : ''}
+            ${g.online ? (NET.match.result && NET.match.result.proof
+              ? `<div class="kv"><small>Game hash</small><b class="hash">${short(NET.match.result.proof.gameHash)}</b></div><div class="kv"><small>Referee signature</small><b class="hash">${short(NET.match.result.proof.signature)}</b></div><div class="kv"><small>Escrow</small><b class="good-t">Ready to settle on X Layer ✓</b></div>`
+              : '<div class="kv"><small>Referee signature</small><b class="hash">signing…</b></div>') : `<div class="kv"><small>Players</small><b>@${g.me.user} · @${(g.opp || OPP).user}</b></div>`}
           </div>
         </div>
         <div class="row" style="margin-top:18px"><button class="btn pri" data-go="lobby">Back to lobby</button><button class="btn ghost" data-go="live">See final position</button>${rem}</div>
@@ -1119,6 +1122,12 @@
     if (!m.players[m.you] || !m.players[m.you].avatar) me.avatar = ME.avatar;
     return { online: true, m, id: m.id, you: m.you, me, opp: m.players[o] ? { ...m.players[o], color: o } : null, tc: m.tc, stake: m.stake, token: m.token };
   }
+  const short = (h) => (h ? h.slice(0, 8) + '…' + h.slice(-6) : '');
+  function refereeLine() {
+    const r = NET.match && NET.match.referee;
+    if (!r) return 'Every move is checked by the MoveCheck circuit';
+    return `${r.checks} move${r.checks === 1 ? '' : 's'} passed the MoveCheck circuit (${r.gates.toLocaleString()} gates)`;
+  }
   const colorName = (c) => (c === 'w' ? 'White' : 'Black');
   const connBadge = (p) => (p && p.connected === false ? '<span class="badge bad">Offline</span>' : '<span class="badge ok">Connected</span>');
   const inviteLink = (id) => location.origin + location.pathname + '#/join/' + id;
@@ -1166,6 +1175,7 @@
     if (!first && m.history.length > prevLen && m.lastMove && !mine) L.anim = m.lastMove;
     L.pending = null;
     L.verified = L.hist.length;
+    const st = $('#tape-st'); if (st) st.innerHTML = `${I.check}<span>${refereeLine()}</span>`;
     L.over = m.status !== 'live';
     if (L.sel) {
       const p = L.game.get(L.sel);

@@ -86,11 +86,19 @@ try {
   await move(A, B, id, 'g2', 'g4');
   await move(B, A, id, 'd8', 'h4');
   ok(A.state.status === 'over' && A.state.result.winner === 'b' && A.state.result.reason === 'Checkmate', 'Qh4# ends the game: Black wins by checkmate');
+  await B.until((p) => p.state.status === 'over', 'game over for the mover');
   ok(B.state.history.join(' ') === 'f3 e5 g4 Qh4#', 'both sides agree on the move list');
+  ok(A.state.referee.checks === 4 && A.state.referee.gates > 4000, 'every move went through the MoveCheck circuit');
+  await A.until((p) => p.state.result && p.state.result.proof, 'signed result');
+  const { verifyTypedData } = await import('ethers');
+  const { RESULT_TYPES, domain, matchKey, gameHash } = await import('./referee.mjs');
+  const pr = A.state.result.proof;
+  const signer = verifyTypedData(domain(pr.chainId, pr.contract), RESULT_TYPES, { matchId: pr.matchId, outcome: pr.outcome, gameHash: pr.gameHash }, pr.signature);
+  ok(signer === A.state.referee.address && pr.outcome === 2 && pr.matchId === matchKey(id) && pr.gameHash === gameHash(['f3', 'e5', 'g4', 'Qh4#']), 'the result is signed by the referee for the escrow contract (Black wins, this game)');
   A.errors = [];
   A.send({ t: 'move', id, from: 'a2', to: 'a3' });
-  await A.until((p) => p.errors.length, 'over error');
-  ok(/not live/.test(A.errors[0]), 'no moves after the game is over');
+  await A.until((p) => p.errors.some((e) => /not live/.test(e)), 'over error', 5000);
+  ok(A.errors.some((e) => /not live/.test(e)), 'no moves after the game is over');
 
   console.log('Rematch');
   A.send({ t: 'rematch', id });

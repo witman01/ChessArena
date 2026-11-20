@@ -1,0 +1,17 @@
+{
+  "name": "chess-arena-contracts",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ChessArenaEscrow: USDT/USDC stakes on X Layer, settled by a referee signature",
+  "scripts": {
+    "build": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:testnet": "hardhat run scripts/deploy.js --network xlayerTestnet",
+    "deploy:mainnet": "hardhat run scripts/deploy.js --network xlayer"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.1.0",
+    "hardhat": "^2.29.2"
+  }
+}
