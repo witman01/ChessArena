@@ -188,7 +188,8 @@
   try { saved = JSON.parse(store.get('ca.profile') || '{}') || {}; } catch (e) {}
   let guest = ''; try { guest = sessionStorage.getItem('ca.guest') || ''; if (!guest) { guest = 'guest_' + (1000 + Math.floor(Math.random() * 9000)); sessionStorage.setItem('ca.guest', guest); } } catch (e) { guest = 'guest'; }
   const ME = { user: saved.user || guest, country: saved.country || 'US', avatar: saved.avatar || '', rating: 1580 };
-  const OPP = { user: 'kingslayer', country: 'US', rating: 1640 };
+  // Only used for practice games, so it is clearly a bot, never a stranger.
+  const OPP = { user: 'practice_bot', country: 'US', rating: 1200, avatar: 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=arena&radius=50' };
   const TAKEN = ['kingslayer', 'adaeze', 'tobi_gm', 'sumi_ink', 'oyelowo', 'magnus', 'admin', 'chessarena'];
   const MATCHES = [
     { id: 'CA-7F3K9Q', stake: 50, tc: '5+0', user: 'kingslayer', country: 'US', rating: 1640, st: 'wait' },
@@ -222,6 +223,7 @@
         <div class="mlist">${list || '<p class="note" style="margin:6px 0">No open matches right now. Create one and send the link to a friend.</p>'}</div>
       </section>`;
     }
+    if (LIVE_SITE) return `<section class="card" id="mcard">${cardH('Open matches', '')}<div class="mlist"><p class="note" style="margin:6px 0;display:flex;gap:8px;align-items:center"><span class="spin"></span>Connecting to the game server…</p></div></section>`;
     return `<section class="card" id="mcard">${cardH('Open matches', '', `<div class="seg sm"><button class="on">All</button><button>Open</button><button>Live</button></div>`)}
       <div class="mlist">${MATCHES.map((m) => `
         <div class="mitem">${av(m)}
@@ -437,7 +439,7 @@
           <span class="sp"></span>
           ${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : ''}
         </div>
-        <p class="note">${g.online ? 'Send the link, or post the challenge to the group chat. This page moves on by itself when someone joins.' : 'The game server is offline, so this is a preview. <a data-go="opponent">Simulate the opponent joining →</a>'}</p>
+        <p class="note">${g.online ? 'Send the link, or post the challenge to the group chat. This page moves on by itself when someone joins.' : (LIVE_SITE ? 'Connecting to the game server…' : 'The game server is offline, so this is a preview. <a data-go="opponent">Simulate the opponent joining →</a>')}</p>
       </section>`;
     },
 
@@ -637,7 +639,10 @@
   }
   function render() {
     cleanup.forEach((fn) => fn()); cleanup = [];
-    const id = FRAMES.some((f) => f.id === current()) ? current() : 'landing';
+    let id = FRAMES.some((f) => f.id === current()) ? current() : 'landing';
+    if (LIVE_SITE && !G().online && ((['waiting', 'opponent', 'escrow'].includes(id)) || (id === 'live' && !S.practice) || (id === 'result' && !S.practice && !S.result.fromPractice))) {
+      id = 'lobby'; history.replaceState(null, '', '#/lobby');
+    }
     const f = FRAMES[frameIndex(id)];
     const app = $('#app');
     app.innerHTML = `<div class="page">${header()}<div class="enter">${screens[id]()}</div>${footer()}</div>`;
@@ -832,6 +837,7 @@
     }
     if (t.dataset.join) {
       if (!S.wallet) return go('signin');
+      if (!NET.ok) return waitServer();
       S.matchId = t.dataset.join; sstore.set('ca.match', t.dataset.join); S.practice = false;
       if (CHAT.open) chatOpen(false);
       return netSend({ t: 'join', id: t.dataset.join });
@@ -953,6 +959,7 @@
       netSend({ t: 'create', stake: S.stake, token: S.token, tc: S.tc, color: S.color === 'r' ? 'random' : S.color || 'w' });
       return;
     }
+    if (a === 'gen' && LIVE_SITE) return waitServer(el);
     if (a === 'gen') {
       const id = 'CA-' + Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
       $('#gen-out').innerHTML = `<div class="idbox" style="margin-top:14px"><div><small>Your match ID</small><b>${id}</b></div><span class="sp"></span><button class="btn ghost sm" data-copy="${id}">${I.copy}</button><button class="btn pri sm" data-go="waiting">Open room</button></div>`;
@@ -1028,6 +1035,7 @@
       return go('lobby');
     }
     if (a === 'join') {
+      if (!NET.ok && LIVE_SITE) return waitServer(el);
       if (!NET.ok) { S.stake = MATCHES[0].stake; return go('opponent'); }
       const id = (($('#join-id') || {}).value || '').toUpperCase().trim();
       if (!/^CA-[A-Z0-9]{6}$/.test(id)) { const e = $('#join-err'); if (e) e.textContent = 'Match IDs look like CA-7F3K9Q'; return; }
@@ -1066,9 +1074,17 @@
     get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
   };
-  const NET = { ws: null, ok: false, pid: sstore.get('ca.pid'), match: null, lobby: [], online: 0, offset: 0 };
-  if (!NET.pid) { NET.pid = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join(''); sstore.set('ca.pid', NET.pid); }
+  const NET = { ws: null, ok: false, pid: store.get('ca.pid') || sstore.get('ca.pid'), match: null, lobby: [], online: 0, offset: 0 };
+  if (!NET.pid) NET.pid = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
+  store.set('ca.pid', NET.pid); sstore.set('ca.pid', NET.pid);
   S.matchId = sstore.get('ca.match') || '';
+  /** True on the hosted site (with a game server). Simulated matches exist only when the files are opened directly. */
+  const LIVE_SITE = location.protocol !== 'file:';
+  function waitServer(el) {
+    toast('Connecting to the game server… try again in a moment', 'warn');
+    if (el && el.tagName === 'BUTTON') { const was = el.innerHTML; el.disabled = true; el.innerHTML = '<span class="spin"></span> Connecting…'; setTimeout(() => { el.disabled = false; el.innerHTML = was; }, 2500); }
+    if (!NET.ws || NET.ws.readyState > 1) netConnect();
+  }
   const netSend = (msg) => { if (NET.ok) NET.ws.send(JSON.stringify(msg)); else toast('Not connected to the game server'); };
 
   function netConnect() {
@@ -1381,7 +1397,7 @@
   function finish(winner, reason) {
     if (!L || L.over) return;
     L.over = true;
-    S.result = { winner, reason };
+    S.result = { winner, reason, fromPractice: true };
     if (L.game) drawLive();
     const net = S.stake * 2 - fee(S.stake);
     if (winner === 'draw') { celebrate('draw', 'Stakes refunded'); toast(reason + ' · stakes refunded'); }
@@ -1579,7 +1595,7 @@
   const unr = (room) => (CHAT.unread[room] ? `<i class="cx-n">${CHAT.unread[room]}</i>` : '');
   function renderPeople() {
     const el = $('#cx-people'); if (!el) return;
-    const list = NET.ok ? CHAT.people : DEMO_PEOPLE;
+    const list = NET.ok || LIVE_SITE ? CHAT.people : DEMO_PEOPLE;
     el.innerHTML = list.slice(0, 9).map((p) => `<span class="cx-p" title="@${esc(p.user)}">${av(p, 'sm')}${flag(p.country)}</span>`).join('') + (list.length > 9 ? `<span class="cx-more">+${list.length - 9}</span>` : '') + `<span class="cx-on">${NET.ok ? NET.online : list.length} online</span>`;
   }
   function renderChat() {
@@ -1661,7 +1677,7 @@
     fab.className = 'cx-fab'; fab.id = 'cx-fab'; fab.setAttribute('data-chat-toggle', ''); fab.setAttribute('aria-label', 'Chat');
     fab.innerHTML = `${I.chat}<span>Chat</span><i class="cx-badge" hidden></i>`;
     document.body.appendChild(fab);
-    CHAT.rooms.arena = demoChat(); // the server's history replaces this once connected
+    CHAT.rooms.arena = LIVE_SITE ? [] : demoChat(); // the server's history arrives once connected
     renderChat();
   }
 
