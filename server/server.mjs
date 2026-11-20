@@ -72,7 +72,7 @@ function chatAllowed(pid) {
 }
 function chatMsg(pid, extra) {
   const pr = profiles.get(pid) || { user: 'guest', country: 'US', avatar: '' };
-  return { id: ++chatSeq, user: pr.user, country: pr.country, avatar: chatAvatar(pr.avatar), at: Date.now(), ...extra };
+  return { id: ++chatSeq, from: uidOf(pid), user: pr.user, country: pr.country, avatar: chatAvatar(pr.avatar), at: Date.now(), ...extra };
 }
 function cleanText(t) {
   return String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 280);
@@ -133,10 +133,10 @@ function view(m, pid) {
   const pl = (c) => {
     const p = m.players[c];
     if (!p) return null;
-    return { ...(profiles.get(p.pid) || { user: 'guest', country: 'US', avatar: '' }), connected: online(p.pid), deposited: p.deposited, rating: 1500 };
+    return { ...(profiles.get(p.pid) || { user: 'guest', country: 'US', avatar: '' }), connected: online(p.pid), deposited: p.deposited, rating: 1500, uid: uidOf(p.pid) };
   };
   return {
-    id: m.id, stake: m.stake, token: m.token, tc: m.tc, status: m.status, you: colorOf(m, pid),
+    id: m.id, stake: m.stake, token: m.token, tc: m.tc, status: m.status, you: colorOf(m, pid), tid: m.tid || null, tname: m.tname || null,
     players: { w: pl('w'), b: pl('b') },
     fen: m.chess.fen(), history: m.chess.history(), lastMove: m.lastMove,
     clock: { w: m.clock.w, b: m.clock.b, turn: m.chess.turn(), running: m.status === 'live', at: m.turnAt },
@@ -156,7 +156,7 @@ function lobby() {
     const c = m.players.w ? 'w' : 'b';
     return { id: m.id, stake: m.stake, token: m.token, tc: m.tc, hostColor: c, host: profiles.get(m.players[c].pid) || null };
   });
-  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar) }; });
+  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar) }; });
   const msg = JSON.stringify({ t: 'lobby', matches: open, online: sockets.size, people });
   for (const set of sockets.values()) for (const ws of set) if (ws.readyState === 1) ws.send(msg);
 }
@@ -165,8 +165,8 @@ function lobby() {
 function tick(m, now = Date.now()) {
   if (m.status !== 'live') return true;
   const c = m.chess.turn();
-  m.clock[c] -= now - m.turnAt;
-  m.turnAt = now;
+  m.clock[c] -= Math.max(0, now - m.turnAt);
+  m.turnAt = Math.max(now, m.turnAt);
   if (m.clock[c] <= 0) { m.clock[c] = 0; finish(m, other(c), 'Timeout'); return false; }
   return true;
 }
@@ -174,6 +174,7 @@ function finish(m, winner, reason) {
   m.status = 'over';
   m.result = { winner, reason, at: Date.now() };
   m.drawOffer = null;
+  if (m.tid) setTimeout(() => tResult(m), 0);
   // Sign the result for the escrow contract, then send it to both players.
   signResult(REFEREE, ESCROW, m.id, winner, m.chess.history())
     .then((proof) => { m.result.proof = { ...proof, chainId: ESCROW.chainId, contract: ESCROW.contract }; broadcast(m); })
@@ -188,6 +189,135 @@ function checkGameEnd(m) {
   else if (g.isDraw()) finish(m, null, 'Fifty-move rule');
 }
 
+
+// ---------------- direct messages ----------------
+// Players are addressed by a public id derived from their secret player id, so the secret never leaves the server.
+const uidOf = (pid) => crypto.createHash('sha256').update('ca-uid:' + pid).digest('hex').slice(0, 12);
+const pidByUid = new Map();
+const dms = new Map(); // "uidA:uidB" (sorted) -> messages
+const dmKey = (a, b) => (a < b ? a + ':' + b : b + ':' + a);
+function peerCard(uid) {
+  const pid = pidByUid.get(uid);
+  const p = profiles.get(pid) || {};
+  return { uid, user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar || ''), online: pid ? online(pid) : false };
+}
+function dmHistory(pid) {
+  const me = uidOf(pid), out = [];
+  for (const [k, msgs] of dms) {
+    const [a, b] = k.split(':');
+    if (a !== me && b !== me) continue;
+    out.push({ peer: peerCard(a === me ? b : a), msgs: msgs.slice(-60) });
+  }
+  return out;
+}
+
+// ---------------- tournaments ----------------
+// Knockout tournaments of 4 or 8. When every seat is taken the bracket is drawn at random and the
+// games start by themselves (entry fees are the stake, so there are no per-game deposits).
+// A drawn tournament game goes to Black (the Armageddon rule), so every game has a winner.
+const tournaments = new Map();
+const PRIZES = { 4: [0.7, 0.3], 8: [0.6, 0.25, 0.075, 0.075] };
+const T_GRACE = process.env.ARENA_TEST ? 300 : 8000;   // seconds of grace before a tournament clock starts
+const T_NEXT = process.env.ARENA_TEST ? 200 : 5000;    // pause before the next round is paired
+let tSeq = 0;
+function createTournament(host, o = {}) {
+  const size = [4, 8].includes(+o.size) ? +o.size : 4;
+  const fee = Math.round(Number(o.fee) * 100) / 100;
+  if (!(fee >= 0 && fee <= 10000)) throw new Error('Pick an entry fee between 0 and 10,000');
+  if (!TCS[o.tc] || o.tc === 'test' && !process.env.ARENA_TEST) throw new Error('Unknown time control');
+  let id; do { id = 'T-' + Array.from(crypto.randomBytes(4), (x) => ID_CHARS[x % ID_CHARS.length]).join(''); } while (tournaments.has(id));
+  const name = String(o.name || '').replace(/[^\p{L}\p{N} .,'!&#-]/gu, '').trim().slice(0, 40) || `Arena Cup #${++tSeq}`;
+  const t = { id, name, size, fee, token: o.token === 'USDC' ? 'USDC' : 'USDT', tc: o.tc, host, players: [], status: 'open', rounds: [], champion: null, runnerUp: null, createdAt: Date.now(), system: host === 'system' };
+  tournaments.set(id, t);
+  return t;
+}
+function ensureOpenTournament() {
+  if (![...tournaments.values()].some((t) => t.system && t.status === 'open')) createTournament('system', { name: 'Arena Rapid Cup', size: 4, fee: 10, token: 'USDT', tc: process.env.ARENA_TEST_TC || '3+2' });
+}
+function tView(t, pid) {
+  const card = (p) => (p ? { ...peerCard(uidOf(p)), you: p === pid } : null);
+  const pool = +(t.fee * t.size).toFixed(2);
+  const cur = t.rounds[t.rounds.length - 1] || [];
+  const mine = cur.find((g) => !g.winner && g.mid && (g.a === pid || g.b === pid));
+  const out = t.status === 'live' && t.players.includes(pid) && !cur.some((g) => g.a === pid || g.b === pid);
+  return {
+    id: t.id, name: t.name, size: t.size, fee: t.fee, token: t.token, tc: t.tc, status: t.status, pool,
+    prizes: PRIZES[t.size].map((x) => +(x * pool).toFixed(2)), players: t.players.map(card), joined: t.players.includes(pid),
+    rounds: t.rounds.map((r) => r.map((g) => ({ a: card(g.a), b: card(g.b), winner: g.winner ? uidOf(g.winner) : null, match: g.mid, status: g.mid ? matches.get(g.mid)?.status || 'over' : 'pending' }))),
+    champion: card(t.champion), runnerUp: card(t.runnerUp), myMatch: mine ? mine.mid : null, out, mine: t.host === pid,
+  };
+}
+function tBroadcast() {
+  const list = [...tournaments.values()].sort((a, b) => (a.status === 'done') - (b.status === 'done') || b.createdAt - a.createdAt).slice(0, 20);
+  for (const pid of sockets.keys()) toPid(pid, { t: 'tournaments', list: list.map((t) => tView(t, pid)) });
+}
+function tGame(t, g) {
+  const m = createMatch(g.a, { stake: 1, token: t.token, tc: t.tc, color: 'w' });
+  m.stake = 0; m.tid = t.id; m.tname = t.name;
+  m.players.w.deposited = true;
+  m.players.b = { pid: g.b, deposited: true };
+  m.status = 'live';
+  m.turnAt = Date.now() + T_GRACE;
+  g.mid = m.id;
+  broadcast(m);
+}
+function tStart(t) {
+  t.status = 'live';
+  const p = [...t.players];
+  for (let i = p.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [p[i], p[j]] = [p[j], p[i]]; }
+  const round = [];
+  for (let i = 0; i < p.length; i += 2) round.push({ a: p[i], b: p[i + 1], mid: null, winner: null });
+  t.rounds = [round];
+  round.forEach((g) => tGame(t, g));
+  ensureOpenTournament();
+  tBroadcast();
+}
+function tResult(m) {
+  const t = tournaments.get(m.tid);
+  if (!t || t.status !== 'live') return;
+  const r = t.rounds[t.rounds.length - 1];
+  const g = r.find((x) => x.mid === m.id);
+  if (!g || g.winner) return;
+  g.winner = m.players[m.result.winner || 'b'].pid;
+  if (r.every((x) => x.winner)) {
+    if (r.length === 1) {
+      t.status = 'done'; t.champion = g.winner; t.runnerUp = g.a === g.winner ? g.b : g.a; t.finishedAt = Date.now();
+      ensureOpenTournament();
+    } else {
+      const next = [];
+      for (let i = 0; i < r.length; i += 2) next.push({ a: r[i].winner, b: r[i + 1].winner, mid: null, winner: null });
+      t.rounds.push(next);
+      setTimeout(() => { next.forEach((x) => tGame(t, x)); tBroadcast(); }, T_NEXT);
+    }
+  }
+  tBroadcast();
+}
+function tHandle(ws, pid, msg) {
+  if (msg.t === 't-list') return send(ws, { t: 'tournaments', list: [...tournaments.values()].slice(-20).map((t) => tView(t, pid)) });
+  if (msg.t === 't-create') {
+    try { const t = createTournament(pid, msg); t.players.push(pid); send(ws, { t: 't-created', id: t.id }); tBroadcast(); }
+    catch (e) { send(ws, { t: 'error', msg: e.message, for: 't-create' }); }
+    return;
+  }
+  const t = tournaments.get(String(msg.id || '').toUpperCase());
+  if (!t) return send(ws, { t: 'error', msg: 'No tournament with that ID', for: msg.t });
+  if (msg.t === 't-join') {
+    if (t.status !== 'open') return send(ws, { t: 'error', msg: 'Registration for that tournament is closed', for: 't-join' });
+    if (t.players.includes(pid)) return;
+    if ([...tournaments.values()].some((x) => x !== t && x.status !== 'done' && x.players.includes(pid))) return send(ws, { t: 'error', msg: 'You are already in another tournament', for: 't-join' });
+    t.players.push(pid);
+    if (t.players.length === t.size) tStart(t); else tBroadcast();
+    return;
+  }
+  if (msg.t === 't-leave') {
+    if (t.status !== 'open' || !t.players.includes(pid)) return;
+    t.players = t.players.filter((x) => x !== pid);
+    if (!t.players.length && !t.system) tournaments.delete(t.id);
+    tBroadcast();
+  }
+}
+ensureOpenTournament();
+
 // ---------------- messages ----------------
 function handle(ws, msg) {
   const pid = ws.pid;
@@ -198,7 +328,10 @@ function handle(ws, msg) {
     profiles.set(ws.pid, cleanProfile(msg));
     if (!sockets.has(ws.pid)) sockets.set(ws.pid, new Set());
     sockets.get(ws.pid).add(ws);
-    send(ws, { t: 'hello-ok' });
+    pidByUid.set(uidOf(ws.pid), ws.pid);
+    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid) });
+    send(ws, { t: 'dm-history', threads: dmHistory(ws.pid) });
+    send(ws, { t: 'tournaments', list: [...tournaments.values()].sort((a, b) => (a.status === 'done') - (b.status === 'done') || b.createdAt - a.createdAt).slice(0, 20).map((t) => tView(t, ws.pid)) });
     send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });
     // Resume any unfinished match this player is in, newest first.
     const mine = [...matches.values()].filter((m) => colorOf(m, ws.pid) && m.status !== 'over' && m.status !== 'cancelled').pop();
@@ -227,6 +360,20 @@ function handle(ws, msg) {
     pushMatchChat(m, chatMsg(pid, { kind: 'text', text }));
     return;
   }
+  if (msg.t === 'dm') {
+    const to = String(msg.to || ''), dest = pidByUid.get(to);
+    if (!dest) return send(ws, { t: 'error', msg: 'That player is not around', for: 'dm' });
+    if (dest === pid) return send(ws, { t: 'error', msg: "You can't message yourself", for: 'dm' });
+    const text = cleanText(msg.text);
+    if (!text) return;
+    if (!chatAllowed(pid)) return send(ws, { t: 'error', msg: 'Slow down a little', for: 'dm' });
+    const me = uidOf(pid), cm = chatMsg(pid, { kind: 'text', text }), k = dmKey(me, to);
+    const list = dms.get(k) || []; list.push(cm); if (list.length > 150) list.splice(0, list.length - 150); dms.set(k, list);
+    toPid(pid, { t: 'dm', with: to, peer: peerCard(to), msg: cm });
+    toPid(dest, { t: 'dm', with: me, peer: peerCard(me), msg: cm });
+    return;
+  }
+  if (msg.t && msg.t.startsWith('t-')) return tHandle(ws, pid, msg);
   if (msg.t === 'chat-sync') {
     const room = String(msg.room || ARENA).toUpperCase();
     if (room === 'ARENA') return send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });
@@ -331,7 +478,7 @@ function handle(ws, msg) {
       m.drawOffer = null; broadcast(m); return;
     }
     case 'rematch': {
-      if (!me || m.status !== 'over' || m.next) return;
+      if (!me || m.status !== 'over' || m.next || m.tid) return;
       if (!m.rematch) { m.rematch = me; broadcast(m); return; }
       if (m.rematch === me) return;
       // Both want it: same stake and clock, colours swapped, straight to deposits.
@@ -372,7 +519,7 @@ setInterval(() => {
   for (const m of matches.values()) {
     if (m.status === 'live') {
       const c = m.chess.turn();
-      if (m.clock[c] - (now - m.turnAt) <= 0) { tick(m, now); broadcast(m); }
+      if (m.clock[c] - Math.max(0, now - m.turnAt) <= 0) { tick(m, now); broadcast(m); }
     }
     if ((m.status === 'over' || m.status === 'cancelled') && now - (m.result?.at || m.createdAt) > 6 * 3600e3) matches.delete(m.id);
   }

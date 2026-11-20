@@ -207,6 +207,7 @@
   const fmt$ = (n) => n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const tk = (t = S.token) => (t === 'USDC' ? I.usdc : I.usdt);
   const money = (n, t = S.token) => tk(t) + fmt$(n) + ' ' + t;
+  const roundName = (t, r) => { const left = t.size / Math.pow(2, r); return left === 2 ? 'Final' : left === 4 ? 'Semifinals' : left === 8 ? 'Quarterfinals' : 'Round ' + (r + 1); };
   const back = () => `<a data-go="lobby" class="row backlink"><span style="width:14px">${I.back}</span>Back to lobby</a>`;
 
   function matchesCard() {
@@ -385,44 +386,66 @@
     },
 
     tournaments() {
-      const T = [
-        { name: 'X Layer Rapid Cup', fee: 100, tok: 'USDC', pool: 12800, players: '96 / 128', st: 'wait', when: 'Starts in 2h 14m', fmt: 'Knockout · 10+0' },
-        { name: 'Arena Weekly Blitz', fee: 25, tok: 'USDT', pool: 3200, players: '128 / 128', st: 'live', when: 'Round 3 of 7', fmt: 'Swiss · 3+2' },
-        { name: 'Lagos Night Bullet', fee: 10, tok: 'USDT', pool: 640, players: '44 / 64', st: 'wait', when: 'Starts in 46m', fmt: 'Arena · 1+0' },
-        { name: 'Grandmaster Invitational', fee: 500, tok: 'USDC', pool: 30000, players: '16 / 16', st: 'done', when: 'Finished', fmt: 'Round robin · 15+10' },
-      ];
-      const P = [
-        { user: 'tobi_gm', country: 'GH', s: 1 }, { user: 'sumi_ink', country: 'JP', s: 0 }, { user: 'adaeze', country: 'KE', s: 1 }, { user: 'oyelowo', country: 'ZA', s: 0 },
-        { user: 'kingslayer', country: 'NG', s: 0 }, { user: ME.user, country: ME.country, avatar: ME.avatar, s: 1 }, { user: 'magnus_fan', country: 'NO', s: 1 }, { user: 'rook_lift', country: 'IN', s: 0 },
-      ];
-      const pl = (p, sc) => `<div class="bk-p ${sc ? 'win' : ''}">${av(p, 'sm')}<span>@${p.user}</span>${flag(p.country)}<b>${sc}</b></div>`;
-      const pair = (a, b, sa, sb) => `<div class="bk-m">${pl(a, sa)}${pl(b, sb)}</div>`;
+      if (!NET.ok) return `<section class="card"><p class="note" style="display:flex;gap:8px;align-items:center"><span class="spin"></span>Connecting to the game server…</p></section>`;
+      const list = NET.tours;
+      const sel = list.find((t) => t.id === routeParam()) || list.find((t) => t.joined && t.status !== 'done') || list.find((t) => t.status === 'open') || list[0];
+      const stBadge = (t) => t.status === 'open' ? `<span class="badge wait">${t.players.length}/${t.size} registered</span>`
+        : t.status === 'live' ? `<span class="badge live">${roundName(t, t.rounds.length - 1)}</span>` : '<span class="badge done">Finished</span>';
+      const pl = (p, g) => !p ? '<div class="bk-p tbd"><span>Waiting…</span></div>'
+        : `<div class="bk-p ${g && g.winner === p.uid ? 'win' : g && g.winner ? 'lost' : ''} ${p.you ? 'you' : ''}">${av(p, 'sm')}<span>@${esc(p.user)}${p.you ? ' (you)' : ''}</span>${flag(p.country)}<b>${g && g.winner ? (g.winner === p.uid ? '1' : '0') : ''}</b></div>`;
+      const game = (g) => `<div class="bk-m ${g.status === 'live' ? 'is-live' : ''}">${pl(g.a, g)}${pl(g.b, g)}${g.status === 'live' ? '<span class="bk-live">LIVE</span>' : ''}</div>`;
+      const bracket = (t) => {
+        const total = Math.log2(t.size), cols = [];
+        for (let r = 0; r < total; r++) {
+          const games = t.rounds[r] || Array.from({ length: t.size / Math.pow(2, r + 1) }, () => ({ a: null, b: null }));
+          cols.push(`<div class="bk-col"><small>${roundName(t, r)}</small>${games.map(game).join('')}</div>`);
+        }
+        return `<div class="bk t${t.size}">${cols.join('')}</div>`;
+      };
+      const seats = (t) => `<div class="t-seats">${Array.from({ length: t.size }, (_, i) => t.players[i]
+        ? `<span class="t-seat" title="@${esc(t.players[i].user)}">${av(t.players[i], 'sm')}${flag(t.players[i].country)}</span>`
+        : '<span class="t-seat empty">?</span>').join('')}</div>`;
+      let action = '';
+      if (sel) {
+        if (sel.status === 'open' && !sel.joined) action = `<button class="btn pri block lg" data-act="t-join" data-id="${sel.id}">Register · pay ${fmt$(sel.fee)} ${sel.token}</button>`;
+        else if (sel.status === 'open') action = `<div class="t-in">${I.check}<span>You're registered. The bracket is drawn when ${sel.size - sel.players.length} more ${sel.size - sel.players.length === 1 ? 'player joins' : 'players join'}.</span><button class="btn quiet sm" data-act="t-leave" data-id="${sel.id}">Leave</button></div>`;
+        else if (sel.status === 'live' && sel.myMatch) action = `<button class="btn pri block lg" data-act="t-play" data-id="${sel.myMatch}">${I.play} Go to your game</button>`;
+        else if (sel.status === 'live' && sel.joined && sel.out) action = `<p class="note">You're out of this one. The bracket updates live.</p>`;
+        else if (sel.status === 'live' && sel.joined) action = `<p class="note">Your next game starts as soon as the other game in this round ends.</p>`;
+      }
+      const form = `<div class="t-form" id="tform" ${S.tform ? '' : 'hidden'}>
+          <label class="field"><span>Name</span><input class="input" id="t-name" maxlength="40" placeholder="Friday Night Cup" value="${esc(S.tname || '')}" autocomplete="off"></label>
+          <div class="field"><span>Players</span><div class="seg full" data-group="tsize">${[4, 8].map((v) => `<button data-v="${v}" class="${(S.tsize || 4) === v ? 'on' : ''}">${v} players</button>`).join('')}</div></div>
+          <div class="field"><span>Entry fee</span><div class="seg full" data-group="tfee">${[0, 5, 10, 25, 50].map((v) => `<button data-v="${v}" class="${(S.tfee ?? 10) === v ? 'on' : ''}">${v ? fmt$(v) : 'Free'}</button>`).join('')}</div></div>
+          <div class="field"><span>Time control</span><div class="seg full" data-group="ttc">${['1+0', '3+2', '5+0', '10+0'].map((v) => `<button data-v="${v}" class="${(S.ttc || '3+2') === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+          <button class="btn pri block" data-act="t-create">Create and register</button>
+        </div>`;
       return `<div class="split tour">
-        <section class="card">${cardH('Tournaments', '', `<div class="seg sm"><button class="on">All</button><button>Open</button><button>Live</button></div>`)}
-          <div class="mlist">${T.map((t, k) => `
-            <div class="mitem titem ${k === 0 ? 'sel' : ''}">
+        <section class="card">${cardH('Tournaments', '', `<button class="btn ghost sm" data-act="t-form">${S.tform ? 'Close' : '+ New tournament'}</button>`)}
+          ${form}
+          <div class="mlist">${list.length ? list.map((t) => `
+            <a class="mitem titem ${sel && t.id === sel.id ? 'sel' : ''}" data-go="tournaments/${t.id}">
               <span class="t-ic">${I.trophy}</span>
-              <div class="mi-txt"><b>${t.name}</b><small>${t.fmt} · ${t.when}</small><small>Entry ${tk(t.tok)}${fmt$(t.fee)} ${t.tok} · ${t.players} players</small></div>
-              <div class="mi-r"><small class="muted">Prize pool</small><b class="amt">${tk(t.tok)}${fmt$(t.pool)}</b><span class="badge ${t.st}">${{ wait: 'Registering', live: 'Live', done: 'Finished' }[t.st]}</span></div>
-            </div>`).join('')}</div>
+              <div class="mi-txt"><b>${esc(t.name)}</b><small>Knockout · ${t.size} players · ${t.tc}</small><small>Entry ${t.fee ? tk(t.token) + fmt$(t.fee) + ' ' + t.token : 'free'}${t.joined ? ' · <b class="good-t">you\'re in</b>' : ''}</small></div>
+              <div class="mi-r"><small class="muted">Prize pool</small><b class="amt">${tk(t.token)}${fmt$(t.pool)}</b>${stBadge(t)}</div>
+            </a>`).join('') : '<p class="note">No tournaments yet. Create the first one.</p>'}</div>
         </section>
-        <section class="card stack">
-          ${cardH('X Layer Rapid Cup', '', '<span class="badge wait">Registering</span>')}
+        ${sel ? `<section class="card stack">
+          ${cardH(esc(sel.name), '', stBadge(sel))}
+          ${sel.champion ? `<div class="t-champ">${I.trophy}<div><small>Champion</small><b>@${esc(sel.champion.user)} ${flag(sel.champion.country)}</b><span>won ${tk(sel.token)}${fmt$(sel.prizes[0])} ${sel.token}</span></div>${av(sel.champion, 'lg')}</div>` : ''}
           <div class="box">
-            <div class="kv"><small>Entry fee</small><b>${money(100, 'USDC')}</b></div>
-            <div class="kv"><small>Prize pool</small><b>${money(12800, 'USDC')}</b></div>
-            <div class="kv"><small>Payouts</small><b>1st 50% · 2nd 25% · 3rd–4th 12.5%</b></div>
-            <div class="kv"><small>Format</small><b>128 players · knockout · 10+0</b></div>
-            <div class="kv"><small>Anti-cheat</small><b class="row" style="gap:6px;justify-content:flex-end">${I.chip}Every move verified by TapeOut</b></div>
+            <div class="kv"><small>Entry fee</small><b>${sel.fee ? money(sel.fee, sel.token) : 'Free'}</b></div>
+            <div class="kv"><small>Prize pool</small><b>${money(sel.pool, sel.token)}</b></div>
+            <div class="kv"><small>Prizes</small><b>${sel.prizes.map((p, i) => `${['1st', '2nd', '3rd', '4th'][i]} ${fmt$(p)}`).join(' · ')}</b></div>
+            <div class="kv"><small>Format</small><b>Knockout · ${sel.size} players · ${sel.tc}</b></div>
+            <div class="kv"><small>Draws</small><b>Black goes through</b></div>
+            <div class="kv"><small>Anti-cheat</small><b class="row" style="gap:6px;justify-content:flex-end">${I.chip}Every move checked by MoveCheck</b></div>
           </div>
-          <div class="bk">
-            <div class="bk-col"><small>Quarterfinals</small>${pair(P[0], P[1], 1, 0)}${pair(P[2], P[3], 1, 0)}${pair(P[4], P[5], 0, 1)}${pair(P[6], P[7], 1, 0)}</div>
-            <div class="bk-col"><small>Semifinals</small>${pair(P[0], P[2], '–', '–')}${pair(P[5], P[6], '–', '–')}</div>
-            <div class="bk-col"><small>Final</small><div class="bk-m bk-tbd"><div class="bk-p"><span>Winner SF1</span></div><div class="bk-p"><span>Winner SF2</span></div></div></div>
-          </div>
-          <button class="btn pri block" data-act="register">Register · pay 100 USDC</button>
-          <p class="note">No platform cut at launch: the whole pool goes to the players. Prizes are paid only after the TapeOut circuit has checked every move.</p>
-        </section>
+          ${sel.status === 'open' ? `<div><small class="muted">Players</small>${seats(sel)}</div>` : ''}
+          ${bracket(sel)}
+          ${action}
+          <p class="note">No platform cut at launch: the whole pool goes to the players. Entry fees and prizes are simulated until the X Layer escrow is live.</p>
+        </section>` : ''}
       </div>`;
     },
 
@@ -495,7 +518,7 @@
         </section>
         <section class="card stack">
           ${cardH(g.online ? 'Match' : 'Practice vs bot', '', `<span class="badge live">${g.online ? 'Live' : 'Offline'}</span>`)}
-          <div class="box"><div class="kv"><small>Pot</small><b>${money(g.stake * 2, g.token)} ${g.online ? 'at stake' : 'in escrow'}</b></div><div class="kv"><small>Match</small><b class="mono">${g.id}</b></div><div class="kv"><small>Time</small><b>${g.tc}</b></div></div>
+          <div class="box">${g.online && g.m.tid ? `<div class="kv"><small>Tournament</small><b><a data-go="tournaments/${g.m.tid}">${esc(g.m.tname || 'Tournament')}</a></b></div><div class="kv"><small>Draws</small><b>Black goes through</b></div>` : `<div class="kv"><small>Pot</small><b>${money(g.stake * 2, g.token)} ${g.online ? 'at stake' : 'in escrow'}</b></div>`}<div class="kv"><small>Match</small><b class="mono">${g.id}</b></div><div class="kv"><small>Time</small><b>${g.tc}</b></div></div>
           <div class="status-line" id="live-status">Loading the board…</div>
           <div class="moves" id="moves"></div>
           <div class="tape">
@@ -524,7 +547,8 @@
       const pot = g.stake * 2, f = fee(g.stake), net = pot - f, t = g.token;
       const title = draw ? 'Draw · stakes refunded' : `Winner: @${winnerP.user} (${colorName(winColor)})`;
       const m = g.online ? NET.match : null;
-      const rem = !m ? '<button class="btn quiet" data-go="create">New match</button>'
+      const rem = m && m.tid ? `<button class="btn pri" data-go="tournaments/${m.tid}">Back to the tournament</button>`
+        : !m ? '<button class="btn quiet" data-go="create">New match</button>'
         : m.next ? '<button class="btn quiet" disabled>Opening rematch…</button>'
         : m.rematch === g.you ? '<button class="btn quiet" disabled>Rematch requested…</button>'
         : m.rematch ? '<button class="btn pri" data-act="rematch">Accept rematch</button>'
@@ -537,9 +561,10 @@
         </div>
         <div class="grid2">
           <div class="pcard left">
+            ${m && m.tid ? `<b>Tournament</b><small>${esc(m.tname || '')}</small><div class="payout ${win || (draw && g.you === 'b') ? '' : 'neg'}">${win || (draw && g.you === 'b') ? 'You go through' : 'Knocked out'}</div><p class="muted" style="font-size:12.5px">${draw ? 'A drawn tournament game goes to Black. ' : ''}The bracket updates by itself.</p>` : `
             <b>Payout</b><small>${draw ? 'Refund to each player' : win ? 'Total payout to you' : 'Your result'}</small>
             <div class="payout ${!win && !draw ? 'neg' : ''}">${tk(t)}${draw ? fmt$(g.stake) + ' ' + t : win ? fmt$(net) + ' ' + t : '−' + fmt$(g.stake) + ' ' + t}</div>
-            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${t}${f ? ` − fee ${fmt$(f)} ${t}` : ' · no fee at launch, the winner takes it all'}.${g.online ? ' Payouts are simulated until the X Layer escrow is live.' : ''}</p>
+            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${t}${f ? ` − fee ${fmt$(f)} ${t}` : ' · no fee at launch, the winner takes it all'}.${g.online ? ' Payouts are simulated until the X Layer escrow is live.' : ''}</p>`}
           </div>
           <div class="pcard proof left">
             <b class="row" style="gap:6px">${I.chip}${g.online ? 'Checked and signed' : 'Verified on-chain by TapeOut'}</b><small>${g.online ? 'Every move passed the TapeOut MoveCheck circuit; the referee signed the result' : 'Anyone can check this result on X Layer'}</small>
@@ -673,6 +698,11 @@
       }
       if (m.status === 'over' && m.result) {
         const r = m.result, t = m.token, net = m.stake * 2 - fee(m.stake);
+        if (m.tid) {
+          const thru = r.winner ? r.winner === m.you : m.you === 'b';
+          return thru ? { cls: 'over won', go: 'tournaments/' + m.tid, html: `<span class="isl-ic">${I.trophy}</span><span>You go through</span>` }
+            : { cls: 'over lost', go: 'tournaments/' + m.tid, html: `<span class="isl-ic">♚</span><span>Knocked out</span>` };
+        }
         if (!r.winner) return { cls: 'over draw', go: 'result', html: `<span class="isl-ic">½</span><span>Draw</span><b class="isl-dim">Stakes back</b>` };
         return r.winner === m.you
           ? { cls: 'over won', go: 'result', html: `<span class="isl-ic">${I.trophy}</span><span>You won</span><b class="isl-up">+${fmt$(net)} ${t}</b>` }
@@ -691,7 +721,7 @@
   function islandClock(c) {
     const m = NET.match; if (!m) return '';
     let v = m.clock[c];
-    if (m.status === 'live' && m.clock.turn === c) v -= Date.now() + NET.offset - m.clock.at;
+    if (m.status === 'live' && m.clock.turn === c) v -= Math.max(0, Date.now() + NET.offset - m.clock.at);
     return clockTxt(v);
   }
   function islandTick() {
@@ -823,7 +853,7 @@
 
   // ---------------- interactions ----------------
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
+    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-dm],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
     if (!e.target.closest('#cp')) { const pop = $('.cp-pop'); if (pop) pop.hidden = true; }
     if (!t) return;
     if (t.matches('[data-stop]') && !e.target.closest('[data-go],[data-act],button')) return;
@@ -853,6 +883,7 @@
     if (t.dataset.step) return stepStake(+t.dataset.step);
     if (t.hasAttribute('data-chat-toggle')) { e.preventDefault(); return chatOpen(CHAT.open && !t.dataset.chatToggle ? false : true, t.dataset.chatToggle || null); }
     if (t.hasAttribute('data-chat-close')) return chatOpen(false);
+    if (t.hasAttribute('data-dm')) { e.preventDefault(); if (!S.wallet && t.dataset.dm) { toast('Sign in to send messages'); chatOpen(false); return go('signin'); } CHAT.dm = t.dataset.dm || null; CHAT.tab = 'dm'; if (CHAT.dm) { const p = CHAT.people.find((x) => x.uid === CHAT.dm); if (p) CHAT.peers[CHAT.dm] = { ...(CHAT.peers[CHAT.dm] || {}), ...p, online: true }; CHAT.el.querySelector('.cx-body').dataset.room = ''; } return chatOpen(true); }
     if (t.dataset.chatTab) { CHAT.tab = t.dataset.chatTab; return renderChat(); }
     if (t.hasAttribute('data-chat-challenge')) return postChallenge();
     if (t.dataset.av) {
@@ -881,6 +912,9 @@
       if (g === 'token') { S.token = t.dataset.v; return render(); }
       if (g === 'tc') S.tc = t.dataset.v;
       if (g === 'color') S.color = t.dataset.v;
+      if (g === 'tsize') S.tsize = +t.dataset.v;
+      if (g === 'tfee') S.tfee = +t.dataset.v;
+      if (g === 'ttc') S.ttc = t.dataset.v;
       if (g) updSum();
     }
   });
@@ -907,6 +941,7 @@
     }
     if (e.target.id === 'stake-range') setStake(+e.target.value, 'range');
     if (e.target.id === 'post-chat') S.postChat = e.target.checked;
+    if (e.target.id === 't-name') S.tname = e.target.value;
   });
   document.addEventListener('change', (e) => {
     if (e.target.id !== 'av-file' || !e.target.files[0]) return;
@@ -951,6 +986,19 @@
 
   function act(a, el) {
     if (a === 'intro') return openIntro();
+    if (a === 't-form') { S.tform = !S.tform; return render(); }
+    if (a === 't-create') {
+      if (!S.wallet) return go('signin');
+      el.disabled = true; el.innerHTML = '<span class="spin"></span> Creating…';
+      return netSend({ t: 't-create', name: S.tname || '', size: S.tsize || 4, fee: S.tfee ?? 10, token: S.token, tc: S.ttc || '3+2' });
+    }
+    if (a === 't-join') {
+      if (!S.wallet) return go('signin');
+      el.disabled = true; el.innerHTML = '<span class="spin"></span> Registering…';
+      return netSend({ t: 't-join', id: el.dataset.id });
+    }
+    if (a === 't-leave') return netSend({ t: 't-leave', id: el.dataset.id });
+    if (a === 't-play') { S.matchId = el.dataset.id; sstore.set('ca.match', el.dataset.id); S.practice = false; if (NET.match && NET.match.id === el.dataset.id) return go('live'); return netSend({ t: 'watch', id: el.dataset.id }); }
     if (a === 'post-invite') return postChallenge();
     if (a === 'share') { navigator.share({ title: 'Chess Arena', text: `Play me for ${fmt$(G().stake)} ${G().token} on Chess Arena`, url: el.dataset.link }).catch(() => {}); return; }
     if (a === 'gen' && NET.ok) {
@@ -1074,7 +1122,7 @@
     get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
   };
-  const NET = { ws: null, ok: false, pid: store.get('ca.pid') || sstore.get('ca.pid'), match: null, lobby: [], online: 0, offset: 0 };
+  const NET = { tours: [], uid: '', ws: null, ok: false, pid: store.get('ca.pid') || sstore.get('ca.pid'), match: null, lobby: [], online: 0, offset: 0 };
   if (!NET.pid) NET.pid = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
   store.set('ca.pid', NET.pid); sstore.set('ca.pid', NET.pid);
   S.matchId = sstore.get('ca.match') || '';
@@ -1107,10 +1155,17 @@
   }
   function onNet(m) {
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
+    if (m.t === 'hello-ok') { NET.uid = m.uid; return; }
+    if (m.t === 'dm-history') { (m.threads || []).forEach((th) => { CHAT.peers[th.peer.uid] = th.peer; CHAT.rooms['dm:' + th.peer.uid] = th.msgs; }); return renderChat(); }
+    if (m.t === 'dm') { CHAT.peers[m.with] = m.peer; return chatIncoming('dm:' + m.with, m.msg); }
+    if (m.t === 'tournaments') { NET.tours = m.list || []; if (current() === 'tournaments' && !document.activeElement.closest('#tform')) render(); return; }
+    if (m.t === 't-created') { S.tform = false; S.tname = ''; return go('tournaments/' + m.id); }
     if (m.t === 'chat-history') { CHAT.rooms[m.room] = m.msgs || []; return renderChat(); }
     if (m.t === 'chat') return chatIncoming(m.room, m.msg);
     if (m.t === 'lobby') {
       NET.lobby = m.matches; NET.online = m.online; CHAT.people = m.people || [];
+      Object.values(CHAT.peers).forEach((p) => { p.online = CHAT.people.some((x) => x.uid === p.uid); });
+      { const st = CHAT.el && CHAT.el.querySelector('.cx-dmh .cx-st'); const pr = CHAT.dm && CHAT.peers[CHAT.dm]; if (st && pr) { st.classList.toggle('on', !!pr.online); st.textContent = pr.online ? 'online' : 'offline'; } }
       renderPeople();
       const card = $('#mcard'); if (card) card.outerHTML = matchesCard();
       return;
@@ -1145,11 +1200,15 @@
       if (m.status === 'cancelled') { toast('The match was cancelled'); NET.match = null; S.matchId = ''; sstore.set('ca.match', ''); if (['waiting', 'opponent', 'escrow'].includes(id)) go('lobby'); return; }
       if (m.status === 'waiting') return go('waiting');
       if (m.status === 'ready') { if (prevStatus === 'waiting' || prevStatus === null) toast(`@${(G().opp || {}).user || 'opponent'} joined`); return id === 'escrow' ? render() : go('opponent'); }
-      if (m.status === 'live') { if (prevStatus) toast('Both stakes are in. Game on!'); return id === 'live' ? render() : go('live'); }
+      if (m.status === 'live') { if (m.tid && !prevStatus) toast('Your tournament game is starting!', 'win'); else if (prevStatus) toast('Both stakes are in. Game on!'); return id === 'live' ? render() : go('live'); }
       if (m.status === 'over') {
         if (prevStatus === 'live') {
           const r = m.result, net = m.stake * 2 - fee(m.stake);
-          if (!r.winner) { celebrate('draw', 'Stakes refunded · ' + r.reason); toast('Draw · ' + r.reason, 'info'); }
+          if (m.tid) {
+            const thru = r.winner ? r.winner === m.you : m.you === 'b';
+            celebrate(thru ? 'win' : 'lose', (thru ? 'Through to the next round' : 'Knocked out') + ' · ' + r.reason);
+            toast(thru ? 'You go through!' : 'Knocked out of ' + (m.tname || 'the tournament'), thru ? 'win' : 'lose');
+          } else if (!r.winner) { celebrate('draw', 'Stakes refunded · ' + r.reason); toast('Draw · ' + r.reason, 'info'); }
           else if (r.winner === m.you) { celebrate('win', `+${fmt$(net)} ${m.token} · ${r.reason}`); toast('You won by ' + r.reason.toLowerCase(), 'win'); }
           else { celebrate('lose', `−${fmt$(m.stake)} ${m.token} · ${r.reason}`); toast('You lost by ' + r.reason.toLowerCase(), 'lose'); }
           if (id === 'live') { syncLive(m); later(1600, () => go('result')); return; }
@@ -1240,7 +1299,7 @@
     if (L.online && NET.match) {
       const k = NET.match.clock;
       let v = k[c];
-      if (NET.match.status === 'live' && k.turn === c) v -= Date.now() + NET.offset - k.at;
+      if (NET.match.status === 'live' && k.turn === c) v -= Math.max(0, Date.now() + NET.offset - k.at);
       return v;
     }
     let v = L.clock[c];
@@ -1530,7 +1589,7 @@
 
   // ---------- chat ----------
   // "arena" is the group room everyone shares; each match also has a private room for its two players.
-  const CHAT = { open: false, tab: 'arena', rooms: { arena: [] }, unread: {}, people: [], el: null };
+  const CHAT = { open: false, tab: 'arena', rooms: { arena: [] }, unread: {}, people: [], peers: {}, dm: null, el: null };
   const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   function dayLabel(t) {
     const d = new Date(t), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
@@ -1550,16 +1609,18 @@
   }
   const DEMO_PEOPLE = [['jake_nyc', 'US'], ['mei_chen', 'CN'], ['tobi_gm', 'GH'], ['sumi_ink', 'JP'], ['kingslayer', 'US'], ['li_hua', 'CN'], ['adaeze', 'KE']].map(([user, country]) => ({ user, country }));
   const myMatchId = () => (NET.match && NET.match.you && NET.match.status !== 'cancelled' && !S.practice ? NET.match.id : '');
-  const chatRoom = () => (CHAT.tab === 'match' && myMatchId() ? myMatchId() : 'arena');
+  const chatRoom = () => (CHAT.tab === 'match' && myMatchId() ? myMatchId() : CHAT.tab === 'dm' ? (CHAT.dm ? 'dm:' + CHAT.dm : 'dm-list') : 'arena');
+  const isMine = (m) => (m.from && NET.uid ? m.from === NET.uid : m.user === ME.user);
   function chatItems(room, seen = Infinity) {
     const msgs = CHAT.rooms[room] || [];
+    if (!msgs.length && room.startsWith('dm:')) { const p = CHAT.peers[room.slice(3)] || {}; return `<div class="cx-empty">${I.chat}<b>Say hi to @${esc(p.user || 'player')}</b><small>Only the two of you can read these messages.</small></div>`; }
     if (!msgs.length) return `<div class="cx-empty">${I.chat}<b>${room === 'arena' ? 'No messages yet' : 'Say hi to your opponent'}</b><small>${room === 'arena' ? 'Start the conversation, or post a challenge with the swords button.' : 'Only the two of you can read this chat.'}</small></div>`;
     let out = '', day = '', prev = null;
     for (let n = 0; n < msgs.length; n++) {
       const m = msgs[n];
       const dl = dayLabel(m.at);
       if (dl !== day) { out += `<div class="cx-day"><span>${dl}</span></div>`; day = dl; prev = null; }
-      const mine = m.user === ME.user;
+      const mine = isMine(m);
       const grp = prev && prev.user === m.user && m.at - prev.at < 3 * 60000 && m.kind === 'text' && prev.kind === 'text';
       const who = mine ? { ...m, avatar: ME.avatar || m.avatar } : m;
       let body;
@@ -1570,8 +1631,8 @@
           ${mine ? '<span class="cx-inv-st">Your challenge</span>' : open ? `<button class="btn pri sm block" data-join="${esc(x.id)}">Accept · stake ${fmt$(x.stake)} ${esc(x.token)}</button>` : '<span class="cx-inv-st">Taken</span>'}</div>`;
       } else body = `<p>${esc(m.text)}</p>`;
       out += `<div class="cm ${mine ? 'me' : ''} ${grp ? 'grp' : ''} ${m.kind === 'invite' ? 'inv' : ''} ${n >= seen ? 'new' : ''}">
-        ${grp ? '<span class="cm-av"></span>' : `<span class="cm-av">${av(who, 'sm')}</span>`}
-        <div class="cm-b">${grp ? '' : `<div class="cm-h"><b>${mine ? 'You' : '@' + esc(m.user)}</b>${flag(m.country)}</div>`}${body}<time datetime="${new Date(m.at).toISOString()}">${hhmm(m.at)}</time></div></div>`;
+        ${grp ? '<span class="cm-av"></span>' : `<span class="cm-av" ${!mine && m.from && room === 'arena' ? `data-dm="${m.from}" title="Message @${esc(m.user)}"` : ''}>${av(who, 'sm')}</span>`}
+        <div class="cm-b">${grp || room.startsWith('dm:') ? '' : `<div class="cm-h"><b ${!mine && m.from && room === 'arena' ? `data-dm="${m.from}" title="Message @${esc(m.user)}"` : ''}>${mine ? 'You' : '@' + esc(m.user)}</b>${flag(m.country)}</div>`}${body}<time datetime="${new Date(m.at).toISOString()}">${hhmm(m.at)}</time></div></div>`;
       prev = m;
     }
     return out;
@@ -1596,7 +1657,21 @@
   function renderPeople() {
     const el = $('#cx-people'); if (!el) return;
     const list = NET.ok || LIVE_SITE ? CHAT.people : DEMO_PEOPLE;
-    el.innerHTML = list.slice(0, 9).map((p) => `<span class="cx-p" title="@${esc(p.user)}">${av(p, 'sm')}${flag(p.country)}</span>`).join('') + (list.length > 9 ? `<span class="cx-more">+${list.length - 9}</span>` : '') + `<span class="cx-on">${NET.ok ? NET.online : list.length} online</span>`;
+    el.innerHTML = list.slice(0, 9).map((p) => p.uid && p.uid !== NET.uid ? `<button class="cx-p" data-dm="${p.uid}" title="Message @${esc(p.user)}">${av(p, 'sm')}${flag(p.country)}</button>` : `<span class="cx-p" title="@${esc(p.user)}">${av(p, 'sm')}${flag(p.country)}</span>`).join('') + (list.length > 9 ? `<span class="cx-more">+${list.length - 9}</span>` : '') + `<span class="cx-on">${NET.ok ? NET.online : list.length} online</span>`;
+  }
+  /** The Messages tab: your conversations, then everyone online you can start one with. */
+  function dmList() {
+    if (!S.wallet) return `<div class="cx-empty">${I.mail}<b>Private messages</b><small>Sign in to message other players.</small><button class="btn pri sm" data-go="signin" style="margin-top:10px">Sign in</button></div>`;
+    const threads = Object.keys(CHAT.rooms).filter((k) => k.startsWith('dm:') && CHAT.rooms[k].length)
+      .map((k) => ({ uid: k.slice(3), last: CHAT.rooms[k][CHAT.rooms[k].length - 1] }))
+      .sort((a, b) => b.last.at - a.last.at);
+    const row = (p, sub, at, n) => `<button class="cx-thread" data-dm="${p.uid}">${av(p, 'sm')}<span class="cx-tt"><b>@${esc(p.user)} ${flag(p.country)}</b><small>${sub}</small></span>${at ? `<time>${hhmm(at)}</time>` : ''}${n ? `<i class="cx-n">${n}</i>` : ''}</button>`;
+    const online = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid && !threads.some((t) => t.uid === p.uid));
+    return `<div class="cx-list cx-dms">
+      ${threads.length ? '<div class="cx-sec">Conversations</div>' + threads.map((t) => row(CHAT.peers[t.uid] || { uid: t.uid, user: t.last.user, country: t.last.country }, (isMine(t.last) ? 'You: ' : '') + esc(t.last.text), t.last.at, CHAT.unread['dm:' + t.uid])).join('') : ''}
+      <div class="cx-sec">Online now · tap to message</div>
+      ${online.length ? online.map((p) => row(p, 'Start a private chat', 0, 0)).join('') : '<p class="cx-none">Nobody else is online right now.</p>'}
+    </div>`;
   }
   function renderChat() {
     if (!CHAT.el) return;
@@ -1605,15 +1680,21 @@
     const room = chatRoom();
     if (CHAT.open) CHAT.unread[room] = 0;
     const opp = mid ? G().opp : null;
+    const dmUnread = Object.keys(CHAT.unread).filter((k) => k.startsWith('dm:')).reduce((a, k) => a + CHAT.unread[k], 0);
     CHAT.el.querySelector('.cx-tabs').innerHTML = `<button data-chat-tab="arena" class="${room === 'arena' ? 'on' : ''}">${I.chat}Arena${unr('arena')}</button>`
+      + `<button data-chat-tab="dm" class="${CHAT.tab === 'dm' ? 'on' : ''}">${I.mail}Messages${dmUnread ? `<i class="cx-n">${dmUnread}</i>` : ''}</button>`
       + (mid ? `<button data-chat-tab="match" class="${room !== 'arena' ? 'on' : ''}">${opp ? av(opp, 'sm') + '@' + esc(opp.user) : 'Match'}${unr(mid)}</button>` : '');
     CHAT.el.querySelector('.cx-sub').innerHTML = room === 'arena'
-      ? `<i class="isl-dot ${NET.ok ? '' : 'off'}"></i>Group chat · ${NET.ok ? 'live' : 'offline preview'}`
-      : `${I.lock}Private · match ${mid}`;
+      ? `<i class="isl-dot ${NET.ok ? '' : 'off'}"></i>Group chat · ${NET.ok ? 'live' : 'connecting…'}`
+      : room === 'dm-list' ? `${I.lock}Private messages` : room.startsWith('dm:') ? `${I.lock}Private · only you two` : `${I.lock}Private · match ${mid}`;
     const body = CHAT.el.querySelector('.cx-body');
-    if (body.dataset.room !== room) {
+    if (room === 'dm-list') { body.dataset.room = room; body.innerHTML = dmList(); }
+    else if (body.dataset.room !== room) {
       body.dataset.room = room;
-      body.innerHTML = (room === 'arena' ? '<div class="cx-people" id="cx-people"></div>' : '') + chatBox(room, room === 'arena' ? 'Message the arena' : 'Message your opponent');
+      const peer = room.startsWith('dm:') ? CHAT.peers[room.slice(3)] || { user: 'player', country: 'US' } : null;
+      body.innerHTML = (room === 'arena' ? '<div class="cx-people" id="cx-people"></div>' : '')
+        + (peer ? `<div class="cx-dmh"><button class="cx-back" data-dm="" aria-label="All messages">${I.chevL}</button>${av(peer, 'sm')}<b>@${esc(peer.user)}</b>${flag(peer.country)}<span class="cx-st ${peer.online ? 'on' : ''}">${peer.online ? 'online' : 'offline'}</span></div>` : '')
+        + chatBox(room, room === 'arena' ? 'Message the arena' : peer ? 'Message @' + esc(peer.user) : 'Message your opponent');
       renderPeople();
     }
     renderChatLists();
@@ -1634,11 +1715,11 @@
     const list = (CHAT.rooms[room] ||= []);
     if (list.some((x) => x.id === msg.id)) return;
     list.push(msg); if (list.length > 150) list.shift();
-    const mine = msg.user === ME.user;
+    const mine = isMine(msg);
     const seen = (CHAT.open && chatRoom() === room) || (room !== 'arena' && current() === 'live');
     if (!seen && !mine) {
       CHAT.unread[room] = (CHAT.unread[room] || 0) + 1;
-      if (room !== 'arena') islandNote(`@${msg.user}: ${msg.text}`, 'info');
+      if (room !== 'arena') islandNote(`${room.startsWith('dm:') ? '✉ ' : ''}@${msg.user}: ${msg.text}`, 'info');
       else if (msg.kind === 'invite' && msg.match) islandNote(`@${msg.user} posted a ${fmt$(msg.match.stake)} ${msg.match.token} challenge`, 'info');
     }
     renderChat();
@@ -1663,7 +1744,8 @@
     if (!text) return;
     if (!S.wallet) { toast('Sign in to chat'); chatOpen(false); return go('signin'); }
     const room = f.dataset.room;
-    if (NET.ok) NET.ws.send(JSON.stringify({ t: 'chat', room, text }));
+    if (NET.ok && room.startsWith('dm:')) NET.ws.send(JSON.stringify({ t: 'dm', to: room.slice(3), text }));
+    else if (NET.ok) NET.ws.send(JSON.stringify({ t: 'chat', room, text }));
     else chatIncoming(room, { id: 'l' + Date.now(), user: ME.user, country: ME.country, avatar: '', at: Date.now(), kind: 'text', text });
     inp.value = '';
   });

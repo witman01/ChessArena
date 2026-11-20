@@ -18,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** A scripted player: keeps the last state and lets the test wait for conditions. */
 function player(name, pid = name.padEnd(20, '0')) {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
-  const p = { ws, name, state: null, errors: [], created: null, lobby: [], chat: {} };
+  const p = { ws, name, state: null, errors: [], created: null, lobby: [], chat: {}, dm: {}, dmh: null, tours: null, uid: null, states: {} };
   p.ready = new Promise((r) => ws.on('open', () => { ws.send(JSON.stringify({ t: 'hello', pid, user: name, country: 'NG' })); r(); }));
   ws.on('message', (d) => {
     const m = JSON.parse(d);
@@ -26,6 +26,11 @@ function player(name, pid = name.padEnd(20, '0')) {
     if (m.t === 'error') p.errors.push(m.msg);
     if (m.t === 'created') p.created = m.id;
     if (m.t === 'lobby') p.lobby = m.matches;
+    if (m.t === 'hello-ok') p.uid = m.uid;
+    if (m.t === 'dm') (p.dm[m.with] ||= []).push(m.msg);
+    if (m.t === 'dm-history') p.dmh = m.threads;
+    if (m.t === 'tournaments') p.tours = m.list;
+    if (m.t === 'state') p.states[m.match.id] = m.match;
     if (m.t === 'chat-history') p.chat[m.room] = m.msgs;
     if (m.t === 'chat') (p.chat[m.room] ||= []).push(m.msg);
   });
@@ -167,6 +172,49 @@ try {
   await C.until((p) => p.errors.includes('Slow down a little'), 'rate limit');
   ok(true, 'chat is rate limited');
   A.send({ t: 'cancel', id: A.created });
+
+  console.log('Direct messages');
+  await A.until((p) => p.uid, 'own public id');
+  await C.until((p) => p.uid, 'carol public id');
+  A.send({ t: 'dm', to: C.uid, text: 'hi carol' });
+  await C.until((p) => (p.dm[A.uid] || []).some((m) => m.text === 'hi carol'), 'dm delivered');
+  await sleep(150);
+  ok(!Object.keys(B2.dm).length, 'a direct message reaches only its recipient');
+  ok((A.dm[C.uid] || []).length === 1 && A.dm[C.uid][0].from === A.uid, 'and the sender sees it, marked as theirs');
+  ok(!JSON.stringify(C.dm).includes('alice'.padEnd(20, '0')), 'secret player ids never leave the server');
+  const C2 = player('carol');
+  await C2.ready;
+  await C2.until((p) => p.dmh && p.dmh.some((t) => t.peer.uid === A.uid && t.msgs.length === 1), 'dm history');
+  ok(true, 'DM history comes back after a reconnect');
+  A.send({ t: 'dm', to: A.uid, text: 'me' });
+  await A.until((p) => p.errors.includes("You can't message yourself"), 'self dm refused');
+  ok(true, "you can't DM yourself");
+
+  console.log('Tournament');
+  const D = player('dave');
+  await D.ready;
+  await A.until((p) => p.tours && p.tours.some((t) => t.status === 'open' && t.name === 'Arena Rapid Cup'), 'open tournament');
+  const T = A.tours.find((t) => t.status === 'open' && t.name === 'Arena Rapid Cup');
+  ok(T.size === 4 && T.fee === 10 && T.pool === 40 && T.prizes.join() === '28,12', 'there is always an open 4-player cup with its prize split');
+  const four = [A, B2, C2, D];
+  for (const p of four) p.send({ t: 't-join', id: T.id });
+  const tv = (p) => (p.tours || []).find((t) => t.id === T.id);
+  await A.until((p) => tv(p)?.status === 'live', 'tournament starts');
+  ok(tv(A).rounds[0].length === 2 && tv(A).rounds[0].every((g) => g.match), 'when the seats fill, the bracket is drawn and both semifinals start');
+  for (const p of four) await p.until((q) => Object.values(q.states).some((m) => m.tid === T.id && m.status === 'live' && m.you), 'own tournament game');
+  ok(true, 'every player is put straight into a live game, no deposits needed');
+  const byUid = Object.fromEntries(four.map((p) => [p.uid, p]));
+  for (const g of tv(A).rounds[0]) byUid[g.b.uid].send({ t: 'resign', id: g.match });
+  await A.until((p) => tv(p)?.rounds.length === 2 && tv(p).rounds[1][0].match, 'final paired', 4000);
+  const semis = tv(A).rounds[0], fin = tv(A).rounds[1][0];
+  ok(semis.every((g) => g.winner === g.a.uid) && [fin.a.uid, fin.b.uid].sort().join() === semis.map((g) => g.a.uid).sort().join(), 'the semifinal winners meet in the final');
+  byUid[fin.b.uid].send({ t: 'draw-offer', id: fin.match });
+  await sleep(100);
+  byUid[fin.a.uid].send({ t: 'draw-accept', id: fin.match });
+  await A.until((p) => tv(p)?.status === 'done', 'tournament done', 4000);
+  ok(tv(A).champion.uid === (fin.b.uid) && tv(A).runnerUp.uid === fin.a.uid, 'a drawn tournament game goes to Black, and the champion is crowned');
+  await A.until((p) => p.tours.some((t) => t.status === 'open' && t.name === 'Arena Rapid Cup' && t.id !== T.id), 'next cup');
+  ok(true, 'a fresh cup opens for registration');
 
   console.log('Clock');
   const id6 = await newGame(A, B2, { tc: 'test' });
