@@ -1,0 +1,18 @@
+{
+  "name": "chess-arena",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Chess Arena: real-time staked chess. Game server plus the web app.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node server/test-two-players.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "ws": "^8.18.3"
+  }
+}

@@ -1,0 +1,148 @@
+// End-to-end test of the game server with two simulated players.
+// Starts its own server on a spare port, plays real games through the WebSocket
+// protocol, and checks the referee's decisions. Run with: npm test
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+
+const PORT = 5299;
+const here = path.dirname(fileURLToPath(import.meta.url));
+const srv = spawn(process.execPath, [path.join(here, 'server.mjs')], { env: { ...process.env, PORT, ARENA_TEST: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((res) => srv.stdout.on('data', (d) => String(d).includes('Chess Arena on') && res()));
+
+let passed = 0, failed = 0;
+const ok = (cond, name) => { if (cond) { passed++; console.log('  ✓ ' + name); } else { failed++; console.log('  ✗ ' + name); } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** A scripted player: keeps the last state and lets the test wait for conditions. */
+function player(name, pid = name.padEnd(20, '0')) {
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+  const p = { ws, name, state: null, errors: [], created: null, lobby: [] };
+  p.ready = new Promise((r) => ws.on('open', () => { ws.send(JSON.stringify({ t: 'hello', pid, user: name, country: 'NG' })); r(); }));
+  ws.on('message', (d) => {
+    const m = JSON.parse(d);
+    if (m.t === 'state') p.state = m.match;
+    if (m.t === 'error') p.errors.push(m.msg);
+    if (m.t === 'created') p.created = m.id;
+    if (m.t === 'lobby') p.lobby = m.matches;
+  });
+  p.send = (msg) => ws.send(JSON.stringify(msg));
+  p.until = async (fn, what, ms = 3000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn(p)) return true; await sleep(20); } throw new Error(`${name}: timed out waiting for ${what}`); };
+  return p;
+}
+
+async function newGame(a, b, opts = {}) {
+  a.created = null;
+  a.send({ t: 'create', stake: 50, token: 'USDT', tc: '5+0', color: 'w', ...opts });
+  await a.until((p) => p.created, 'created');
+  const id = a.created;
+  await b.until((p) => p.lobby.some((m) => m.id === id), 'match in lobby');
+  b.send({ t: 'join', id });
+  await a.until((p) => p.state?.id === id && p.state.status === 'ready', 'ready');
+  a.send({ t: 'deposit', id }); b.send({ t: 'deposit', id });
+  await a.until((p) => p.state?.status === 'live', 'live');
+  await b.until((p) => p.state?.id === id && p.state.status === 'live', 'live (b)');
+  return id;
+}
+const move = async (pl, other, id, from, to, promotion) => {
+  const n = pl.state.history.length;
+  pl.send({ t: 'move', id, from, to, promotion });
+  await other.until((p) => p.state.history.length === n + 1 || p.state.status === 'over', `move ${from}${to}`);
+};
+
+try {
+  const A = player('alice'), B = player('bob'), C = player('carol');
+  await Promise.all([A.ready, B.ready, C.ready]);
+
+  console.log('Match set-up');
+  const id = await newGame(A, B);
+  ok(A.state.you === 'w' && B.state.you === 'b', 'host plays White, joiner plays Black');
+  ok(A.state.players.b.user === 'bob' && B.state.players.w.user === 'alice', 'both see each other');
+  ok(!JSON.stringify(B.state).includes('alice'.padEnd(20, '0')), 'player ids are never sent to the other side');
+  C.errors = [];
+  C.send({ t: 'join', id });
+  await C.until((p) => p.errors.length, 'third-player error');
+  ok(/two players/.test(C.errors[0]), 'a third player cannot join a full match');
+
+  console.log('Move rules');
+  B.errors = [];
+  B.send({ t: 'move', id, from: 'e7', to: 'e5' });
+  await B.until((p) => p.errors.length, 'turn error');
+  ok(/Not your turn/.test(B.errors[0]), 'Black cannot move first');
+  A.errors = [];
+  A.send({ t: 'move', id, from: 'e2', to: 'e5' });
+  await A.until((p) => p.errors.length, 'illegal error');
+  ok(/Illegal/.test(A.errors[0]) && A.state.history.length === 0, 'an illegal pawn jump is rejected');
+  A.send({ t: 'move', id, from: 'g1', to: 'g3' });
+  await sleep(150);
+  ok(A.state.history.length === 0, 'a knight move to the wrong square is rejected');
+
+  console.log("Fool's mate");
+  await move(B, A, id, 'f7', 'f6').catch(() => {});
+  ok(A.state.history.length === 0, 'still nobody has moved after the bad attempts');
+  await move(A, B, id, 'f2', 'f3');
+  await move(B, A, id, 'e7', 'e5');
+  await move(A, B, id, 'g2', 'g4');
+  await move(B, A, id, 'd8', 'h4');
+  ok(A.state.status === 'over' && A.state.result.winner === 'b' && A.state.result.reason === 'Checkmate', 'Qh4# ends the game: Black wins by checkmate');
+  ok(B.state.history.join(' ') === 'f3 e5 g4 Qh4#', 'both sides agree on the move list');
+  A.errors = [];
+  A.send({ t: 'move', id, from: 'a2', to: 'a3' });
+  await A.until((p) => p.errors.length, 'over error');
+  ok(/not live/.test(A.errors[0]), 'no moves after the game is over');
+
+  console.log('Rematch');
+  A.send({ t: 'rematch', id });
+  await B.until((p) => p.state.rematch === 'w', 'rematch offer');
+  B.send({ t: 'rematch', id });
+  await A.until((p) => p.state.id !== id && p.state.status === 'ready', 'rematch match');
+  const r = A.state;
+  ok(r.status === 'ready' && r.you === 'b', 'the rematch swaps colours and waits for deposits');
+
+  console.log('Resignation, draw, promotion, castling');
+  const id2 = await newGame(A, B);
+  B.send({ t: 'resign', id: id2 });
+  await A.until((p) => p.state.status === 'over', 'resign');
+  ok(A.state.result.winner === 'w' && A.state.result.reason === 'Resignation', 'resigning gives the win to the other side');
+
+  const id3 = await newGame(A, B);
+  A.send({ t: 'draw-offer', id: id3 });
+  await B.until((p) => p.state.drawOffer === 'w', 'draw offer');
+  B.send({ t: 'draw-accept', id: id3 });
+  await A.until((p) => p.state.status === 'over', 'draw');
+  ok(A.state.result.winner === null && A.state.result.reason === 'Agreement', 'an accepted draw ends the game as a draw');
+
+  const id4 = await newGame(A, B);
+  const line = [['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['b8', 'c6'], ['f1', 'c4'], ['g8', 'f6'], ['e1', 'g1']];
+  for (let k = 0; k < line.length; k++) await move(k % 2 ? B : A, k % 2 ? A : B, id4, ...line[k]);
+  ok(A.state.history.at(-1) === 'O-O', 'castling is accepted');
+  const id5 = await newGame(A, B);
+  const promo = [['a2', 'a4'], ['b7', 'b5'], ['a4', 'b5'], ['a7', 'a6'], ['b5', 'a6'], ['c8', 'b7'], ['a6', 'b7'], ['g8', 'f6']];
+  for (let k = 0; k < promo.length; k++) await move(k % 2 ? B : A, k % 2 ? A : B, id5, ...promo[k]);
+  await move(A, B, id5, 'b7', 'a8', 'n');
+  ok(A.state.history.at(-1) === 'bxa8=N', 'promotion to a knight is honoured');
+
+  console.log('Reconnect');
+  B.ws.close();
+  await A.until((p) => p.state.players.b.connected === false, 'offline flag');
+  ok(true, 'the opponent is shown as offline when they drop');
+  const B2 = player('bob', 'bob'.padEnd(20, '0'));
+  await B2.ready;
+  await B2.until((p) => p.state && p.state.id === id5 && p.state.you === 'b', 'resume');
+  ok(B2.state.history.at(-1) === 'bxa8=N', 'refreshing puts the player back into the same game');
+  await A.until((p) => p.state.players.b.connected === true, 'online again');
+  ok(true, 'and they show as online again');
+
+  console.log('Clock');
+  const id6 = await newGame(A, B2, { tc: 'test' });
+  await A.until((p) => p.state.id === id6 && p.state.status === 'over', 'flag', 4000);
+  ok(A.state.result.winner === 'b' && A.state.result.reason === 'Timeout', 'White loses on time when the clock runs out');
+} catch (e) {
+  failed++;
+  console.log('  ✗ ' + e.message);
+} finally {
+  srv.kill();
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}

@@ -798,3 +798,19 @@ b .flag { margin: 0 0 0 4px; }
   .bk { grid-template-columns: 1fr; }
   .bk-col { height: auto; }
 }
+
+
+/* ---------- v6: live two-player play ---------- */
+.net.srv-off i { background: var(--muted); box-shadow: none; }
+.off-t { color: var(--bad); font-weight: 600; }
+.mitem.joinable { cursor: pointer; }
+.mitem.joinable:hover .badge { background: var(--accent); color: var(--accent-ink); }
+.status-line { flex-wrap: wrap; min-height: 34px; }
+.status-line .btn { height: 30px; }
+#live-board { position: relative; }
+.promo { position: absolute; inset: 0; z-index: 5; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; padding: 20px; background: rgba(15, 12, 9, .62); backdrop-filter: blur(2px); border-radius: 4px; container-type: inline-size; }
+.promo p { width: 100%; text-align: center; color: #fff; font-weight: 600; margin-bottom: 4px; }
+.promo button[data-promo]:not(.promo-x) { width: 19%; aspect-ratio: 1; border-radius: 12px; background: var(--sq-l); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); transition: transform .12s; }
+.promo button[data-promo]:not(.promo-x):hover { transform: scale(1.07); }
+.promo .pc.cl { font-size: 13cqw; }
+.promo-x { width: 100%; color: #fff; text-decoration: underline; font-size: 13px; margin-top: 4px; }

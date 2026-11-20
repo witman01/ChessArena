@@ -95,7 +95,8 @@
   ];
 
   const frameIndex = (id) => Math.max(0, FRAMES.findIndex((f) => f.id === id));
-  const current = () => (location.hash.replace(/^#\/?/, '') || 'landing');
+  const current = () => (location.hash.replace(/^#\/?/, '').split('/')[0] || 'landing');
+  const routeParam = () => decodeURIComponent(location.hash.replace(/^#\/?/, '').split('/')[1] || '');
   const go = (id) => { if (current() === id) render(); else location.hash = '#/' + id; };
 
   // ---------------- icons ----------------
@@ -143,9 +144,10 @@
     return `<span class="pc cl ${p.color}">${GLYPH[p.type]}</span>`;
   }
   /** grid: 8x8 from rank 8 down. marks: { sel, mv:[], cap:[], last:[], chk } */
-  function board(grid, { style = S.style, coords = true, cls = '', marks = {} } = {}) {
+  function board(grid, { style = S.style, coords = true, cls = '', marks = {}, flip = false } = {}) {
     let h = `<div class="board ${cls}">`;
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+      const r = flip ? 7 - vr : vr, c = flip ? 7 - vc : vc;
       const sq = 'abcdefgh'[c] + (8 - r);
       const k = ['sq', (r + c) % 2 ? 'd' : 'l'];
       if (marks.last && marks.last.includes(sq)) k.push('last');
@@ -154,8 +156,8 @@
       if (marks.cap && marks.cap.includes(sq)) k.push('cap');
       if (marks.chk === sq) k.push('chk');
       h += `<div class="${k.join(' ')}" data-sq="${sq}">` +
-        (coords && c === 0 ? `<em class="rk">${8 - r}</em>` : '') +
-        (coords && r === 7 ? `<em class="fl">${'abcdefgh'[c]}</em>` : '') +
+        (coords && vc === 0 ? `<em class="rk">${8 - r}</em>` : '') +
+        (coords && vr === 7 ? `<em class="fl">${'abcdefgh'[c]}</em>` : '') +
         (grid[r][c] ? piece(grid[r][c]) : '') + '</div>';
     }
     return h + '</div>';
@@ -184,7 +186,8 @@
 
   let saved = {};
   try { saved = JSON.parse(store.get('ca.profile') || '{}') || {}; } catch (e) {}
-  const ME = { user: saved.user || 'alexplays', country: saved.country || 'GH', avatar: saved.avatar || '', rating: 1580 };
+  let guest = ''; try { guest = sessionStorage.getItem('ca.guest') || ''; if (!guest) { guest = 'guest_' + (1000 + Math.floor(Math.random() * 9000)); sessionStorage.setItem('ca.guest', guest); } } catch (e) { guest = 'guest'; }
+  const ME = { user: saved.user || guest, country: saved.country || 'GH', avatar: saved.avatar || '', rating: 1580 };
   const OPP = { user: 'kingslayer', country: 'NG', rating: 1640 };
   const TAKEN = ['kingslayer', 'adaeze', 'tobi_gm', 'sumi_ink', 'oyelowo', 'magnus', 'admin', 'chessarena'];
   const MATCHES = [
@@ -203,7 +206,20 @@
   const back = () => `<a data-go="lobby" class="row backlink"><span style="width:14px">${I.back}</span>Back to lobby</a>`;
 
   function matchesCard() {
-    return `<section class="card">${cardH('Open matches', '', `<div class="seg sm"><button class="on">All</button><button>Open</button><button>Live</button></div>`)}
+    if (NET.ok) {
+      const list = NET.lobby.map((m) => {
+        const h = m.host || { user: 'guest', country: 'GH' };
+        const mine = NET.match && NET.match.id === m.id;
+        return `<div class="mitem ${mine ? '' : 'joinable'}" ${mine ? '' : `data-join="${m.id}"`}>${av(h)}
+          <div class="mi-txt"><span class="id">${m.id}</span><small>${flag(h.country)}@${h.user} · ${m.tc} · plays ${colorName(m.hostColor)}</small></div>
+          <div class="mi-r"><b class="amt">${tk(m.token)}${fmt$(m.stake)}</b>${mine ? '<span class="badge done">Yours</span>' : '<span class="badge ready">Join</span>'}</div>
+        </div>`;
+      }).join('');
+      return `<section class="card" id="mcard">${cardH('Open matches', '', `<span class="badge ok">${NET.online} online</span>`)}
+        <div class="mlist">${list || '<p class="note" style="margin:6px 0">No open matches right now. Create one and send the link to a friend.</p>'}</div>
+      </section>`;
+    }
+    return `<section class="card" id="mcard">${cardH('Open matches', '', `<div class="seg sm"><button class="on">All</button><button>Open</button><button>Live</button></div>`)}
       <div class="mlist">${MATCHES.map((m) => `
         <div class="mitem">${av(m)}
           <div class="mi-txt"><span class="id">${m.id}</span><small>${flag(m.country)}@${m.user} · ${m.rating} · ${m.tc}</small></div>
@@ -288,9 +304,9 @@
         <section class="card">${cardH('Quick actions', '')}
           ${signedIn()}
           <div class="tabs"><button class="btn pri sm" data-go="create">Create Match</button><button class="btn ghost sm" data-go="join">Join Match</button><button class="btn ghost sm" data-go="tournaments">Tournaments</button></div>
-          ${field('Join by match ID', 'CA-7F3K9Q', 'text', '', 'mono')}
-          ${field('or opponent username', '@kingslayer')}
-          <button class="btn pri block" data-go="join">Find match</button>
+          <label class="field"><span>Join by match ID</span><input class="input mono" id="lobby-id" placeholder="CA-7F3K9Q" autocomplete="off"></label>
+          <button class="btn pri block" data-act="find">Find match</button>
+          <button class="btn ghost block" style="margin-top:8px" data-act="practice">Practice against the bot</button>
           <div class="hr"></div>
           <div class="row" style="justify-content:space-between"><div><small class="muted">Record</small><div><b>14W</b> · 6L · 2D</div></div><div style="text-align:right"><small class="muted">Net winnings</small><div class="row" style="color:var(--good);font-weight:700;gap:4px;justify-content:flex-end">+${I.usdt}1,240.00</div></div></div>
         </section>
@@ -306,7 +322,7 @@
           <label class="field"><span>Or a custom amount</span><span class="at-wrap">${tk()}<input id="stake-custom" class="input" inputmode="decimal" placeholder="e.g. 1,000"></span></label>
           <div class="field"><span>Token</span><div class="seg" data-group="token"><button class="${S.token === 'USDT' ? 'on' : ''}" data-v="USDT">${I.usdt}USDT</button><button class="${S.token === 'USDC' ? 'on' : ''}" data-v="USDC">${I.usdc}USDC</button></div></div>
           <div class="field"><span>Time control</span><div class="seg" data-group="tc">${['1+0', '3+2', '5+0', '10+0'].map((v) => `<button data-v="${v}" class="${v === S.tc ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-          <div class="field"><span>Your colour</span><div class="seg"><button class="on">White</button><button>Random</button><button>Black</button></div></div>
+          <div class="field"><span>Your colour</span><div class="seg" data-group="color">${[['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(([v, n]) => `<button data-v="${v}" class="${(S.color || 'w') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
           <div class="sum" id="sum"></div>
           <button class="btn pri block" style="margin-top:14px" data-act="gen">Generate Match ID</button>
           <div id="gen-out"></div>
@@ -317,21 +333,24 @@
     },
 
     join() {
-      const m = MATCHES[0];
+      const id = (routeParam() || '').toUpperCase();
+      const lm = NET.ok ? NET.lobby.find((x) => x.id === id) : null;
+      const m = lm ? { user: (lm.host || {}).user || 'guest', country: (lm.host || {}).country || 'GH', avatar: (lm.host || {}).avatar, rating: 1500, stake: lm.stake, token: lm.token, tc: lm.tc, you: lm.hostColor === 'w' ? 'Black' : 'White' }
+        : NET.ok ? null : { ...MATCHES[0], token: S.token, you: 'White' };
       return `<div class="split">
         <section class="card">${cardH('Join', '')}
           ${signedIn()}
-          <div style="margin-top:16px">${field('Match ID', 'CA-7F3K9Q', 'text', m.id, 'mono')}</div>
-          ${field('or opponent username', '@kingslayer')}
-          <div class="box" style="margin-bottom:14px">
-            <div class="kv"><small>Host</small><b class="row" style="gap:6px;justify-content:flex-end">${av(m, 'sm')}@${m.user} · ${m.rating} ${flag(m.country)}</b></div>
-            <div class="kv"><small>Stake</small><b>${money(m.stake)} each</b></div>
-            <div class="kv"><small>Pot</small><b>${money(m.stake * 2)}</b></div>
-            <div class="kv"><small>Time control</small><b>5+0 blitz</b></div>
-            <div class="kv"><small>You play</small><b>White</b></div>
-          </div>
-          <button class="btn pri block" data-act="join">Join and stake ${fmt$(m.stake)} USDT</button>
-          <p class="note">Invalid IDs show a clear error. You can't join your own match.</p>
+          <label class="field" style="margin-top:16px"><span>Match ID</span><input class="input mono" id="join-id" placeholder="CA-7F3K9Q" value="${id || (NET.ok ? '' : MATCHES[0].id)}" autocomplete="off"></label>
+          <p class="note err" id="join-err" style="margin:-6px 0 10px"></p>
+          ${m ? `<div class="box" style="margin-bottom:14px">
+            <div class="kv"><small>Host</small><b class="row" style="gap:6px;justify-content:flex-end">${av(m, 'sm')}@${m.user} ${flag(m.country)}</b></div>
+            <div class="kv"><small>Stake</small><b>${money(m.stake, m.token)} each</b></div>
+            <div class="kv"><small>Pot</small><b>${money(m.stake * 2, m.token)}</b></div>
+            <div class="kv"><small>Time control</small><b>${m.tc}</b></div>
+            <div class="kv"><small>You play</small><b>${m.you}</b></div>
+          </div>` : '<p class="note" style="margin-bottom:14px">Paste the match ID your friend sent you, or pick an open match on the right.</p>'}
+          <button class="btn pri block" data-act="join">${m ? `Join and stake ${fmt$(m.stake)} ${m.token}` : 'Join match'}</button>
+          <p class="note">You can't join your own match, or one that already has two players.</p>
         </section>
         ${matchesCard()}
       </div>`;
@@ -380,119 +399,135 @@
     },
 
     waiting() {
+      const g = G(), link = inviteLink(g.id);
       return `<section class="card stack">
         ${back()}
-        <div class="idbox"><div><small>Match ID</small><b>CA-5J8T2B</b></div><span class="sp"></span><button class="btn ghost sm" data-copy="CA-5J8T2B">${I.copy} Copy</button></div>
+        <div class="idbox"><div><small>Match ID</small><b id="match-id">${g.id}</b></div><span class="sp"></span><button class="btn ghost sm" data-copy="${g.id}">${I.copy} Copy</button></div>
         <div class="players">
-          ${pcard(ME, 'White', '<span class="badge ok">Connected</span>')}
+          ${pcard(g.me, colorName(g.me.color), connBadge(g.me))}
           <div class="vs">VS</div>
-          <div class="pcard ghosted"><span class="av lg ghost-av">?</span><b>Opponent</b><small>Waiting to join…</small><span class="badge wait">Not connected</span></div>
+          ${g.opp ? pcard(g.opp, colorName(g.opp.color), connBadge(g.opp)) : `<div class="pcard ghosted"><span class="av lg ghost-av">?</span><b>Opponent</b><small>Waiting to join…</small><span class="badge wait">Not connected</span></div>`}
         </div>
-        <div class="box"><div class="kv"><small>Stake</small><b>${money(S.stake)} each · pot ${money(S.stake * 2)}</b></div></div>
+        <div class="box"><div class="kv"><small>Stake</small><b>${money(g.stake, g.token)} each · pot ${money(g.stake * 2, g.token)}</b></div><div class="kv"><small>Time control</small><b>${g.tc}</b></div></div>
+        <label class="field"><span>Invite link</span><span class="at-wrap"><input class="input mono" id="invite" readonly value="${link}"><button type="button" class="btn ghost sm" data-copy="${link}" style="margin-right:4px">${I.copy}</button></span></label>
         <div class="row">
-          <button class="btn ghost" data-copy="CA-5J8T2B">${I.copy} Copy Match ID</button>
-          <button class="btn ghost" data-copy="https://chessarena.app/m/CA-5J8T2B">${I.link} Copy invite link</button>
+          ${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : ''}
           <span class="sp"></span>
           <button class="btn pri" disabled>Start Game</button>
         </div>
-        <p class="note">Start Game unlocks when your opponent connects. <a data-go="opponent">Simulate the opponent joining →</a></p>
+        <p class="note">${g.online ? 'Send the link or the match ID to your opponent. This page moves on by itself when they join.' : 'The game server is offline, so this is a preview. <a data-go="opponent">Simulate the opponent joining →</a>'}</p>
       </section>`;
     },
 
     opponent() {
+      const g = G(), opp = g.opp || { ...OPP, color: 'b' };
       return `<section class="card stack">
         ${back()}
         <div class="row"><h2 style="font-family:var(--fh);font-size:22px">Opponent connected</h2><span class="badge ok">Live</span></div>
-        <p class="muted">Deposit your stake to lock the game. The match starts when both stakes are confirmed.</p>
+        <p class="muted">Deposit your stake to lock the game. The match starts when both stakes are in.</p>
         <div class="players">
-          ${pcard(ME, 'White', '<span class="badge ok">Connected</span>')}
+          ${pcard(g.me, colorName(g.me.color), connBadge(g.me))}
           <div class="vs">VS</div>
-          ${pcard(OPP, 'Black', '<span class="badge ok">Connected</span>')}
+          ${pcard(opp, colorName(opp.color), connBadge(opp))}
         </div>
-        <div class="box"><div class="kv"><small>Stake</small><b>${money(S.stake)} each</b></div><div class="kv"><small>Pot</small><b>${money(S.stake * 2)}</b></div><div class="kv"><small>Time control</small><b>5+0</b></div><div class="kv"><small>Match ID</small><b class="mono">CA-5J8T2B</b></div></div>
-        <div class="row"><button class="btn pri" data-go="escrow">Go to deposit ${I.arrow}</button><button class="btn ghost" data-copy="https://chessarena.app/m/CA-5J8T2B">${I.link} Invite link</button></div>
+        <div class="box"><div class="kv"><small>Stake</small><b>${money(g.stake, g.token)} each</b></div><div class="kv"><small>Pot</small><b>${money(g.stake * 2, g.token)}</b></div><div class="kv"><small>Time control</small><b>${g.tc}</b></div><div class="kv"><small>Match ID</small><b class="mono">${g.id}</b></div></div>
+        <div class="row"><button class="btn pri" data-go="escrow">Go to deposit ${I.arrow}</button>${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : ''}</div>
       </section>`;
     },
 
     escrow() {
+      const g = G(), opp = g.opp || { ...OPP, color: 'b' };
+      const mine = g.online && !!g.me.deposited, theirs = g.online && !!opp.deposited;
+      const step = (n, txt) => `<li class="${mine ? 'done' : n === 1 ? 'on' : ''}"><i>${mine ? '✓' : n}</i>${txt}</li>`;
       return `<section class="card stack">
-        <div class="row"><span class="pill">${tk()}Stake: ${fmt$(S.stake)} ${S.token} each</span><span class="muted mono row" style="font-size:12px;gap:6px">${I.xlayer}Arena escrow 0xA7e3…C4f1 · X Layer</span></div>
+        <div class="row"><span class="pill">${tk(g.token)}Stake: ${fmt$(g.stake)} ${g.token} each</span><span class="muted mono row" style="font-size:12px;gap:6px">${I.xlayer}Arena escrow · X Layer</span></div>
         <div class="grid2">
           <div class="pcard left">
-            <div class="who">${av(ME)}<div><b>Your deposit</b><small>Status: <span id="my-st" class="badge wait">Pending</span></small></div></div>
-            <ol class="steps" id="my-steps"><li class="on"><i>1</i>Approve ${tk()}${S.token} spending</li><li><i>2</i>Deposit ${fmt$(S.stake)} ${S.token} into escrow</li><li><i>3</i>Confirmed on X Layer</li></ol>
-            <button class="btn pri block" id="dep-btn" data-act="deposit">Deposit ${fmt$(S.stake)} ${S.token}</button>
-            <p class="note mono" id="my-tx">Your Privy wallet asks you to approve. Gas is paid in OKB.</p>
+            <div class="who">${av(g.me)}<div><b>Your deposit</b><small>Status: <span id="my-st" class="badge ${mine ? 'ok' : 'wait'}">${mine ? 'Confirmed' : 'Pending'}</span></small></div></div>
+            <ol class="steps" id="my-steps">${step(1, `Approve ${tk(g.token)}${g.token} spending`)}${step(2, `Deposit ${fmt$(g.stake)} ${g.token} into escrow`)}${step(3, 'Confirmed on X Layer')}</ol>
+            <button class="btn pri block" id="dep-btn" data-act="deposit" ${mine ? 'disabled' : ''}>${mine ? I.check + ' Deposited' : `Deposit ${fmt$(g.stake)} ${g.token}`}</button>
+            <p class="note" id="my-tx">${g.online ? 'Deposits are simulated for now. The real escrow on X Layer comes next.' : 'Your Privy wallet asks you to approve. Gas is paid in OKB.'}</p>
           </div>
           <div class="pcard left">
-            <div class="who">${av(OPP)}<div><b>@${OPP.user}'s deposit</b><small>Status: <span id="op-st" class="badge wait">Not yet</span></small></div></div>
-            <p class="muted" id="op-note" style="font-size:13px;margin-top:14px">Waiting for their confirmation…</p>
+            <div class="who">${av(opp)}<div><b>@${opp.user}'s deposit</b><small>Status: <span id="op-st" class="badge ${theirs ? 'ok' : 'wait'}">${theirs ? 'Confirmed' : 'Not yet'}</span></small></div></div>
+            <p class="muted" id="op-note" style="font-size:13px;margin-top:14px">${theirs ? 'Their stake is in.' : 'Waiting for their deposit…'}</p>
           </div>
         </div>
         <div class="box startbox" style="display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap">
-          <div style="flex:1"><b>Game start</b><div class="muted" style="font-size:12.5px">The game starts after both deposits confirm. The prize is released only after the TapeOut circuits confirm the result. If your opponent never deposits, cancel for a full refund.</div></div>
-          <button class="btn pri" id="start-btn" data-go="live" disabled>Start Game</button>
+          <div style="flex:1"><b>Game start</b><div class="muted" style="font-size:12.5px">${g.online ? 'The game starts by itself the moment both deposits are in.' : 'The game starts after both deposits confirm. If your opponent never deposits, cancel for a full refund.'}</div></div>
+          ${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : '<button class="btn pri" id="start-btn" data-go="live" disabled>Start Game</button>'}
         </div>
       </section>`;
     },
 
     live() {
+      const g = G(), opp = g.opp || { ...OPP, color: 'b' }, me = g.me;
+      const flip = me.color === 'b';
+      const fen = g.online ? NET.match.fen : MID_FEN;
+      const bar = (p, you) => `<div class="pbar">${av(p)}<div class="who"><div><b>@${p.user}${you ? ' (you)' : ''} ${flag(p.country)}</b><small>${p.rating || 1500} · ${colorName(p.color)}${g.online && p.connected === false ? ' · <span class="off-t">offline</span>' : ''}</small></div></div><span class="clock" data-clock="${p.color}">--:--</span></div>`;
       return `<div class="livegrid">
         <section class="card">
           <div class="live-board">
-            <div class="pbar">${av(OPP)}<div class="who"><div><b>@${OPP.user} ${flag(OPP.country)}</b><small>${OPP.rating} · Black</small></div></div><span class="clock" id="clk-b">03:58</span></div>
-            ${framed(`<div id="live-board">${board(fenGrid(MID_FEN), { cls: 'play', marks: { last: ['g1', 'g8'] } })}</div>`)}
-            <div class="pbar">${av(ME)}<div class="who"><div><b>@${ME.user} (you) ${flag(ME.country)}</b><small>${ME.rating} · White</small></div></div><span class="clock run" id="clk-w">04:12</span></div>
+            ${bar(opp, false)}
+            ${framed(`<div id="live-board">${board(fenGrid(fen), { cls: 'play', flip, marks: {} })}</div>`)}
+            ${bar(me, true)}
           </div>
         </section>
         <section class="card stack">
-          ${cardH('Match', '', '<span class="badge live">Live</span>')}
-          <div class="box"><div class="kv"><small>Pot</small><b>${money(S.stake * 2)} in escrow</b></div><div class="kv"><small>Network</small><b class="row" style="gap:6px;justify-content:flex-end">${I.xlayer}X Layer · 196</b></div><div class="kv"><small>Match</small><b class="mono">CA-5J8T2B</b></div><div class="kv"><small>Time</small><b>5+0</b></div></div>
-          <div class="status-line" id="live-status">Your move · White</div>
+          ${cardH(g.online ? 'Match' : 'Practice vs bot', '', `<span class="badge live">${g.online ? 'Live' : 'Offline'}</span>`)}
+          <div class="box"><div class="kv"><small>Pot</small><b>${money(g.stake * 2, g.token)} ${g.online ? 'at stake' : 'in escrow'}</b></div><div class="kv"><small>Match</small><b class="mono">${g.id}</b></div><div class="kv"><small>Time</small><b>${g.tc}</b></div></div>
+          <div class="status-line" id="live-status">Loading the board…</div>
           <div class="moves" id="moves"></div>
           <div class="tape">
-            <div class="tape-h">${I.chip}<b>TapeOut verification</b><span class="badge ok">On-chain</span></div>
-            <div class="kv"><small>Board state</small><b class="mono">LATCH register · 265 bits</b></div>
-            <div class="kv"><small>Move validator</small><b class="mono">Circuit #4217 · NAND</b></div>
-            <div class="tape-st" id="tape-st">${I.check}<span>12 of 12 moves verified on X Layer</span></div>
+            <div class="tape-h">${I.chip}<b>${g.online ? 'Referee' : 'TapeOut verification'}</b><span class="badge ok">${g.online ? 'Server' : 'On-chain'}</span></div>
+            <div class="tape-st" id="tape-st">${I.check}<span>${g.online ? 'Every move is checked by the game server' : 'Every move verified'}</span></div>
           </div>
-          <div class="sig" id="sig">${I.check}<span>Every move is signed by the player who made it</span></div>
           <div class="row"><button class="btn ghost sm" data-act="draw">Offer draw</button><button class="btn danger sm" data-act="resign">${I.flag} Resign</button></div>
-          <p class="note">Click a white piece, then a highlighted square. @${OPP.user} replies automatically.</p>
+          <p class="note">${g.online ? 'Click a piece, then a highlighted square. TapeOut on-chain checks come next.' : 'The game server is offline, so you are playing a bot. Start the server to play a real opponent.'}</p>
         </section>
       </div>`;
     },
 
     result() {
-      const r = S.result;
-      const win = r.winner === 'you', draw = r.winner === 'draw';
-      const pot = S.stake * 2, f = fee(S.stake), net = pot - f;
-      const winner = win ? ME : OPP;
-      const title = draw ? 'Draw · stakes refunded' : `Winner: @${winner.user} (${win ? 'White' : 'Black'})`;
+      const g = G();
+      let win, draw, reason, winnerP, winColor, moves;
+      if (g.online && NET.match.status === 'over') {
+        const r = NET.match.result || {};
+        draw = !r.winner; win = r.winner === g.you; reason = r.reason || '';
+        winColor = r.winner; winnerP = win ? g.me : g.opp; moves = NET.match.history.length;
+      } else {
+        const r = S.result;
+        draw = r.winner === 'draw'; win = r.winner === 'you'; reason = r.reason;
+        winColor = win ? 'w' : 'b'; winnerP = win ? g.me : (g.opp || OPP); moves = window.__liveMoves || 34;
+      }
+      const pot = g.stake * 2, f = fee(g.stake), net = pot - f, t = g.token;
+      const title = draw ? 'Draw · stakes refunded' : `Winner: @${winnerP.user} (${colorName(winColor)})`;
+      const m = g.online ? NET.match : null;
+      const rem = !m ? '<button class="btn quiet" data-go="create">New match</button>'
+        : m.next ? '<button class="btn quiet" disabled>Opening rematch…</button>'
+        : m.rematch === g.you ? '<button class="btn quiet" disabled>Rematch requested…</button>'
+        : m.rematch ? '<button class="btn pri" data-act="rematch">Accept rematch</button>'
+        : '<button class="btn quiet" data-act="rematch">Rematch</button>';
       return `<section class="card">
         ${back()}
         <div class="res-hero">
-          <div class="res-mark">${draw ? '½' : av(winner, 'xl')}<span class="seal">${draw ? '½' : win ? '✓' : '✕'}</span></div>
-          <div><h2>${title}</h2><p>Reason: ${r.reason} · Match CA-5J8T2B · 5+0</p></div>
+          <div class="res-mark">${draw ? '½' : av(winnerP, 'xl')}<span class="seal">${draw ? '½' : win ? '✓' : '✕'}</span></div>
+          <div><h2>${title}</h2><p>Reason: ${reason} · Match ${g.id} · ${g.tc}</p></div>
         </div>
         <div class="grid2">
           <div class="pcard left">
             <b>Payout</b><small>${draw ? 'Refund to each player' : win ? 'Total payout to you' : 'Your result'}</small>
-            <div class="payout ${!win && !draw ? 'neg' : ''}">${tk()}${draw ? fmt$(S.stake) + ' ' + S.token : win ? fmt$(net) + ' ' + S.token : '−' + fmt$(S.stake) + ' ' + S.token}</div>
-            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${S.token} − 2.5% fee (${fmt$(f)} ${S.token}). Released after the TapeOut outcome circuit confirmed the result.</p>
-            <div style="margin-top:12px" class="row"><span id="settle" class="badge wait"><span class="spin" style="width:10px;height:10px"></span>Transaction confirming…</span></div>
+            <div class="payout ${!win && !draw ? 'neg' : ''}">${tk(t)}${draw ? fmt$(g.stake) + ' ' + t : win ? fmt$(net) + ' ' + t : '−' + fmt$(g.stake) + ' ' + t}</div>
+            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${t} − 2.5% fee (${fmt$(f)} ${t}).${g.online ? ' Payouts are simulated until the X Layer escrow is live.' : ''}</p>
           </div>
           <div class="pcard proof left">
-            <b class="row" style="gap:6px">${I.chip}Verified on-chain by TapeOut</b><small>Anyone can check this result on X Layer</small>
-            <div class="kv"><small>Moves verified</small><b class="good-t">${(window.__liveMoves || 34)} of ${(window.__liveMoves || 34)} ✓</b></div>
-            <div class="kv"><small>Outcome circuit</small><b class="good-t">${r.reason} confirmed ✓</b></div>
-            <div class="kv"><small>Processor</small><b class="hash">0x3fA1…9C2e</b></div>
-            <div class="kv"><small>Circuits</small><b class="hash">#4216 board · #4217 moves · #4218 outcome</b></div>
-            <div class="kv"><small>Signed by</small><b>@${ME.user} ✓ · @${OPP.user} ✓</b></div>
-            <div class="kv"><small>Settlement tx</small><b class="hash">0x4b7d…e019</b></div>
+            <b class="row" style="gap:6px">${I.chip}${g.online ? 'Checked by the referee' : 'Verified on-chain by TapeOut'}</b><small>${g.online ? 'The server checked every move with full chess rules' : 'Anyone can check this result on X Layer'}</small>
+            <div class="kv"><small>Moves checked</small><b class="good-t">${moves} of ${moves} ✓</b></div>
+            <div class="kv"><small>Result</small><b class="good-t">${reason} ✓</b></div>
+            <div class="kv"><small>Players</small><b>@${g.me.user} · @${(g.opp || OPP).user}</b></div>
           </div>
         </div>
-        <div class="row" style="margin-top:18px"><button class="btn pri" data-go="lobby">Back to lobby</button><button class="btn ghost" data-act="explorer">${I.xlayer} View on X Layer explorer</button><button class="btn ghost" data-go="live">Replay game</button><button class="btn quiet" data-go="waiting">Rematch</button></div>
+        <div class="row" style="margin-top:18px"><button class="btn pri" data-go="lobby">Back to lobby</button><button class="btn ghost" data-go="live">See final position</button>${rem}</div>
       </section>`;
     },
 
@@ -621,13 +656,23 @@
   document.addEventListener('click', (e) => {
     const menu = $('#mb-menu');
     if (!e.target.closest('#mb-menu,[data-menu]')) menu.hidden = true;
-    const t = e.target.closest('[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-prev],[data-next],[data-menu],[data-frame],[data-copy],[data-toggle],[data-av],[data-country],.seg button,.stake-grid button,#live-board .sq');
+    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-prev],[data-next],[data-menu],[data-frame],[data-copy],[data-toggle],[data-av],[data-country],.seg button,.stake-grid button,#live-board .sq');
     if (!e.target.closest('#cp')) { const pop = $('.cp-pop'); if (pop) pop.hidden = true; }
     if (!t) return;
     if (t.matches('[data-stop]') && !e.target.closest('[data-go],[data-act],button')) return;
     const inside = e.target.closest('[data-stop]');
     if (t.matches('.modal-bg') && inside) return;
 
+    if (t.hasAttribute('data-promo')) {
+      const box = t.closest('.promo'); if (box) box.remove();
+      if (t.dataset.promo) playMove(t.dataset.from, t.dataset.to, t.dataset.promo);
+      return;
+    }
+    if (t.dataset.join) {
+      if (!S.wallet) return go('signin');
+      S.matchId = t.dataset.join; sstore.set('ca.match', t.dataset.join); S.practice = false;
+      return netSend({ t: 'join', id: t.dataset.join });
+    }
     if (t.matches('#live-board .sq')) return clickSquare(t.dataset.sq);
     if (t.dataset.setStyle) { setStyle(t.dataset.setStyle); return render(); }
     if (t.dataset.setMode) { setMode(t.dataset.setMode); return render(); }
@@ -667,6 +712,7 @@
       if (g === 'stake') S.stake = +t.dataset.v;
       if (g === 'token') { S.token = t.dataset.v; return render(); }
       if (g === 'tc') S.tc = t.dataset.v;
+      if (g === 'color') S.color = t.dataset.v;
       if (g) updSum();
     }
   });
@@ -736,9 +782,22 @@
   const later = (ms, fn) => { const t = setTimeout(fn, ms); cleanup.push(() => clearTimeout(t)); };
 
   function act(a, el) {
+    if (a === 'gen' && NET.ok) {
+      el.disabled = true; el.innerHTML = '<span class="spin"></span> Creating…';
+      netSend({ t: 'create', stake: S.stake, token: S.token, tc: S.tc, color: S.color === 'r' ? 'random' : S.color || 'w' });
+      return;
+    }
     if (a === 'gen') {
       const id = 'CA-' + Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
       $('#gen-out').innerHTML = `<div class="idbox" style="margin-top:14px"><div><small>Your match ID</small><b>${id}</b></div><span class="sp"></span><button class="btn ghost sm" data-copy="${id}">${I.copy}</button><button class="btn pri sm" data-go="waiting">Open room</button></div>`;
+      return;
+    }
+    if (a === 'deposit' && G().online) {
+      // Send straight away: a state update from the other player re-renders this
+      // screen, which would cancel any delayed send.
+      el.disabled = true;
+      el.innerHTML = '<span class="spin"></span> Confirming…';
+      netSend({ t: 'deposit', id: NET.match.id });
       return;
     }
     if (a === 'deposit') {
@@ -797,13 +856,33 @@
       saved = { user: ME.user, country: ME.country, avatar: ME.avatar };
       store.set('ca.profile', JSON.stringify(saved));
       S.wallet = true; store.set('ca.wallet', '1');
+      if (NET.ok) NET.ws.send(JSON.stringify({ t: 'profile', user: ME.user, country: ME.country, avatar: ME.avatar }));
       toast('Welcome to the Arena, @' + u);
       return go('lobby');
     }
-    if (a === 'join') { S.stake = MATCHES[0].stake; return go('opponent'); }
+    if (a === 'join') {
+      if (!NET.ok) { S.stake = MATCHES[0].stake; return go('opponent'); }
+      const id = (($('#join-id') || {}).value || '').toUpperCase().trim();
+      if (!/^CA-[A-Z0-9]{6}$/.test(id)) { const e = $('#join-err'); if (e) e.textContent = 'Match IDs look like CA-7F3K9Q'; return; }
+      S.matchId = id; sstore.set('ca.match', id); S.practice = false;
+      return netSend({ t: 'join', id });
+    }
+    if (a === 'find') {
+      const id = (($('#lobby-id') || {}).value || '').toUpperCase().trim();
+      return go(id ? 'join/' + id : 'join');
+    }
+    if (a === 'practice') { S.practice = true; return go('live'); }
+    if (a === 'cancel') return netSend({ t: 'cancel', id: NET.match && NET.match.id });
+    if (a === 'rematch') return netSend({ t: 'rematch', id: NET.match && NET.match.id });
+    if (a === 'draw-accept' || a === 'draw-decline') return netSend({ t: a, id: NET.match && NET.match.id });
     if (a === 'signout') { S.wallet = false; store.set('ca.wallet', '0'); toast('Signed out'); return go('signin'); }
     if (a === 'register') { toast('Registered for the X Layer Rapid Cup · 100 USDC paid'); el.disabled = true; el.innerHTML = I.check + ' Registered'; return; }
-    if (a === 'resign') return finish('opp', 'Resignation');
+    if (a === 'resign') {
+      if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.innerHTML = 'Tap again to resign'; later(3000, () => { el.dataset.sure = ''; el.innerHTML = I.flag + ' Resign'; }); return; }
+      if (L && L.online) return netSend({ t: 'resign', id: NET.match.id });
+      return finish('opp', 'Resignation');
+    }
+    if (a === 'draw' && L && L.online) { netSend({ t: 'draw-offer', id: NET.match.id }); return toast('Draw offered'); }
     if (a === 'draw') {
       toast('Draw offer sent to ' + '@' + OPP.user);
       later(1800, () => toast('@' + OPP.user + ' declined the draw'));
@@ -813,101 +892,260 @@
 
   }
 
-  // ---------------- live match (chess.js) ----------------
+  // ---------------- game server connection ----------------
+  // The server is the referee: it holds the game, checks moves and runs the clocks.
+  // Each browser tab is one player (its id lives in sessionStorage, so a refresh keeps your seat).
+  const sstore = {
+    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
+  };
+  const NET = { ws: null, ok: false, pid: sstore.get('ca.pid'), match: null, lobby: [], online: 0, offset: 0 };
+  if (!NET.pid) { NET.pid = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join(''); sstore.set('ca.pid', NET.pid); }
+  S.matchId = sstore.get('ca.match') || '';
+  const netSend = (msg) => { if (NET.ok) NET.ws.send(JSON.stringify(msg)); else toast('Not connected to the game server'); };
+
+  function netConnect() {
+    if (location.protocol === 'file:') return;
+    let ws;
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { return; }
+    NET.ws = ws;
+    ws.onopen = () => {
+      NET.ok = true;
+      ws.send(JSON.stringify({ t: 'hello', pid: NET.pid, user: ME.user, country: ME.country, avatar: ME.avatar }));
+      if (S.matchId) ws.send(JSON.stringify({ t: 'watch', id: S.matchId }));
+      netBadge();
+      if (['live', 'lobby', 'create', 'join', 'waiting'].includes(current())) render();
+    };
+    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
+    ws.onclose = () => { const was = NET.ok; NET.ok = false; netBadge(); if (was) toast('Lost the game server. Reconnecting…'); setTimeout(netConnect, 1500); };
+  }
+  function netBadge() {
+    document.querySelectorAll('.net').forEach((el) => { el.classList.toggle('srv-off', !NET.ok); el.title = NET.ok ? 'Connected to the game server' : 'Game server offline'; });
+  }
+  function onNet(m) {
+    if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
+    if (m.t === 'lobby') {
+      NET.lobby = m.matches; NET.online = m.online;
+      const card = $('#mcard'); if (card) card.outerHTML = matchesCard();
+      return;
+    }
+    if (m.t === 'created') { S.matchId = m.id; sstore.set('ca.match', m.id); S.practice = false; return; }
+    if (m.t === 'error') {
+      if (m.for === 'watch') { S.matchId = ''; sstore.set('ca.match', ''); return; }
+      const box = $('#join-err'); if (box && m.for === 'join') box.textContent = m.msg;
+      if (m.for !== 'move' || m.msg !== 'Illegal move') toast(m.msg);
+    }
+  }
+  const ACTIVE = ['waiting', 'ready', 'live'];
+  function applyState(m) {
+    const cur = NET.match;
+    // Which match is "ours": the one we chose, or any active one over a finished one.
+    if (cur && cur.id !== m.id) {
+      const chosen = m.id === S.matchId;
+      const better = !ACTIVE.includes(cur.status) && ACTIVE.includes(m.status);
+      if (!chosen && !better) return;
+    }
+    const prevStatus = cur && cur.id === m.id ? cur.status : null;
+    NET.match = m;
+    S.matchId = m.id; sstore.set('ca.match', m.id);
+    const id = current();
+    if (m.status !== prevStatus) {
+      S.practice = false;
+      if (m.status === 'cancelled') { toast('The match was cancelled'); NET.match = null; S.matchId = ''; sstore.set('ca.match', ''); if (['waiting', 'opponent', 'escrow'].includes(id)) go('lobby'); return; }
+      if (m.status === 'waiting') return go('waiting');
+      if (m.status === 'ready') { if (prevStatus === 'waiting' || prevStatus === null) toast(`@${(G().opp || {}).user || 'opponent'} joined`); return id === 'escrow' ? render() : go('opponent'); }
+      if (m.status === 'live') { if (prevStatus) toast('Both stakes are in. Game on!'); return id === 'live' ? render() : go('live'); }
+      if (m.status === 'over') {
+        if (prevStatus === 'live') {
+          const r = m.result;
+          toast(!r.winner ? `Draw · ${r.reason}` : (r.winner === m.you ? 'You win' : 'You lose') + ' · ' + r.reason);
+          if (id === 'live') { syncLive(m); later(1600, () => go('result')); return; }
+        }
+        if (id === 'result' || id === 'live') return id === 'live' ? syncLive(m) : render();
+        return;
+      }
+    }
+    if (id === 'live') return syncLive(m);
+    if (['waiting', 'opponent', 'escrow', 'result'].includes(id)) render();
+  }
+
+  /** The current match as the screens need it; demo data when there is no live match. */
+  function G() {
+    const m = NET.match;
+    if (!m || S.practice || !m.you) {
+      return { online: false, id: 'CA-5J8T2B', you: 'w', me: { ...ME, color: 'w' }, opp: { ...OPP, color: 'b' }, tc: S.tc, stake: S.stake, token: S.token };
+    }
+    const o = m.you === 'w' ? 'b' : 'w';
+    const me = { ...(m.players[m.you] || ME), color: m.you };
+    if (!m.players[m.you] || !m.players[m.you].avatar) me.avatar = ME.avatar;
+    return { online: true, m, id: m.id, you: m.you, me, opp: m.players[o] ? { ...m.players[o], color: o } : null, tc: m.tc, stake: m.stake, token: m.token };
+  }
+  const colorName = (c) => (c === 'w' ? 'White' : 'Black');
+  const connBadge = (p) => (p && p.connected === false ? '<span class="badge bad">Offline</span>' : '<span class="badge ok">Connected</span>');
+  const inviteLink = (id) => location.origin + location.pathname + '#/join/' + id;
+
+  // ---------------- live match ----------------
   let chessMod = null;
   function loadChess() {
     if (chessMod !== null) return Promise.resolve(chessMod);
-    return import('https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm').then((m) => (chessMod = m)).catch(() => (chessMod = false));
+    return import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm').then((m) => (chessMod = m)).catch(() => (chessMod = false));
   }
   let L = null;
-  const fmt = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  const clockTxt = (ms) => {
+    ms = Math.max(0, ms);
+    if (ms < 10000) return '0:' + (ms / 1000).toFixed(1).padStart(4, '0');
+    const s = Math.ceil(ms / 1000);
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
 
   function initLive() {
-    L = { game: null, sel: null, moves: [], last: ['g1', 'g8'], clock: { w: 252, b: 238 }, over: false, verified: OPENING.length };
-    renderMoves();
+    const g = G();
+    L = { online: g.online && ['live', 'over'].includes(NET.match.status), game: null, sel: null, moves: [], last: [], over: false, you: g.me.color, hist: [], verified: 0, clock: { w: 252000, b: 238000 }, turnAt: Date.now() };
     loadChess().then((mod) => {
       if (current() !== 'live' || !L) return;
-      if (!mod || !mod.Chess) { $('#live-status').textContent = 'Preview (rules engine offline)'; return; }
+      if (!mod || !mod.Chess) { $('#live-status').textContent = 'The chess rules failed to load. Check your connection.'; return; }
       L.game = new mod.Chess();
+      if (L.online) return syncLive(NET.match, true);
       OPENING.forEach((m) => L.game.move(m));
+      L.last = ['g1', 'g8']; L.verified = L.game.history().length; L.turnAt = Date.now();
       drawLive();
     });
-    const timer = setInterval(() => {
-      if (!L || !L.game || L.over) return;
-      const s = L.game.turn();
-      L.clock[s] = Math.max(0, L.clock[s] - 1);
-      drawClocks();
-      if (L.clock[s] === 0) finish(s === 'w' ? 'opp' : 'you', 'Timeout');
-    }, 1000);
+    const timer = setInterval(drawClocks, 200);
     cleanup.push(() => { clearInterval(timer); L = null; });
   }
 
-  function drawClocks() {
-    const t = L.game ? L.game.turn() : 'w';
-    for (const s of ['w', 'b']) {
-      const el = $('#clk-' + s); if (!el) continue;
-      el.textContent = fmt(L.clock[s]);
-      el.className = 'clock' + (t === s && !L.over ? ' run' : '') + (L.clock[s] < 30 ? ' low' : '');
+  /** Bring the board in line with the server's view of the game. */
+  function syncLive(m, first) {
+    if (!L || !L.game) return;
+    if (!L.online) { L.online = ['live', 'over'].includes(m.status); if (!L.online) return; first = true; }
+    const prevLen = L.hist.length;
+    L.game.load(m.fen);
+    L.hist = m.history.slice();
+    L.you = m.you || 'w';
+    L.last = m.lastMove ? [m.lastMove.from, m.lastMove.to] : [];
+    const mine = L.pending && m.lastMove && L.pending === m.lastMove.from + m.lastMove.to;
+    if (!first && m.history.length > prevLen && m.lastMove && !mine) L.anim = m.lastMove;
+    L.pending = null;
+    L.verified = L.hist.length;
+    L.over = m.status !== 'live';
+    if (L.sel) {
+      const p = L.game.get(L.sel);
+      if (!p || p.color !== L.you || L.game.turn() !== L.you || L.over) { L.sel = null; L.moves = []; }
+      else L.moves = L.game.moves({ square: L.sel, verbose: true });
     }
+    drawLive();
+  }
+
+  function clockMs(c) {
+    if (L.online && NET.match) {
+      const k = NET.match.clock;
+      let v = k[c];
+      if (NET.match.status === 'live' && k.turn === c) v -= Date.now() + NET.offset - k.at;
+      return v;
+    }
+    let v = L.clock[c];
+    if (!L.over && L.game && L.game.turn() === c) v -= Date.now() - L.turnAt;
+    return v;
+  }
+  function drawClocks() {
+    if (!L) return;
+    const turn = L.game ? L.game.turn() : 'w';
+    document.querySelectorAll('[data-clock]').forEach((el) => {
+      const c = el.dataset.clock, ms = clockMs(c);
+      el.textContent = clockTxt(ms);
+      el.className = 'clock' + (turn === c && !L.over ? ' run' : '') + (ms < 20000 ? ' low' : '');
+    });
+    if (!L.online && !L.over && L.game && clockMs(turn) <= 0) finish(turn === 'w' ? 'opp' : 'you', 'Timeout');
   }
 
   function drawLive() {
     if (!L || !L.game) return;
     const g = L.game;
-    const marks = { last: L.last, sel: L.sel ? L.sel : null, mv: [], cap: [] };
-    L.moves.forEach((m) => (m.captured ? marks.cap : marks.mv).push(m.to));
-    if (g.inCheck()) {
-      const t = g.turn();
-      g.board().forEach((row) => row.forEach((p) => { if (p && p.type === 'k' && p.color === t) marks.chk = p.square; }));
-    }
-    $('#live-board').innerHTML = board(g.board(), { cls: 'play', marks });
+    const marks = { last: L.last, sel: L.sel, mv: [], cap: [] };
+    L.moves.forEach((m) => (m.captured || m.flags.includes('e') ? marks.cap : marks.mv).push(m.to));
+    if (g.inCheck()) g.board().forEach((row) => row.forEach((p) => { if (p && p.type === 'k' && p.color === g.turn()) marks.chk = p.square; }));
+    $('#live-board').innerHTML = board(g.board(), { cls: 'play', flip: L.you === 'b', marks });
     if (L.anim) { slide(L.anim); L.anim = null; }
-    $('#live-status').innerHTML = L.over ? 'Game over' : g.turn() === 'w'
-      ? (g.inCheck() ? 'Check! Your move · White' : 'Your move · White')
-      : `<span class="spin"></span>${'@' + OPP.user} is thinking…`;
+    $('#live-status').innerHTML = statusText();
     renderMoves(); drawClocks();
+  }
+  function statusText() {
+    const g = L.game, m = L.online ? NET.match : null;
+    const oppName = '@' + ((G().opp || OPP).user);
+    if (m && m.status === 'over') {
+      const r = m.result || {};
+      return !r.winner ? `Game over · draw (${r.reason})` : `Game over · ${r.winner === L.you ? 'you win' : oppName + ' wins'} (${r.reason})`;
+    }
+    if (L.over) return 'Game over';
+    if (m && m.drawOffer && m.drawOffer !== L.you) return `<span>${oppName} offers a draw</span><button class="btn pri sm" data-act="draw-accept">Accept</button><button class="btn ghost sm" data-act="draw-decline">Decline</button>`;
+    const extra = m && m.drawOffer === L.you ? ' · draw offered' : '';
+    if (g.turn() === L.you) return (g.inCheck() ? 'Check! ' : '') + 'Your move · ' + colorName(L.you) + extra;
+    const off = m && G().opp && G().opp.connected === false ? ' <span class="off-t">(offline, their clock is running)</span>' : '';
+    return `<span class="spin"></span>${oppName} is thinking…${off}${extra}`;
   }
 
   function renderMoves() {
     const el = $('#moves'); if (!el) return;
-    const h = L && L.game ? L.game.history() : OPENING;
+    const h = !L ? OPENING : L.online ? L.hist : L.game ? L.game.history() : OPENING;
     let out = '';
     for (let i = 0; i < h.length; i += 2) {
       const lastRow = i + 2 >= h.length;
       const v = (k) => (h[k] && k < (L && L.verified != null ? L.verified : h.length) ? '<i class="vf">✓</i>' : '');
       out += `<div><span>${i / 2 + 1}.</span><span class="${lastRow && h.length - 1 === i ? 'cur' : ''}">${h[i]}${v(i)}</span><span class="${lastRow && h[i + 1] ? 'cur' : ''}">${h[i + 1] || ''}${v(i + 1)}</span></div>`;
     }
-    el.innerHTML = out; el.scrollTop = el.scrollHeight;
+    el.innerHTML = out || '<div><span></span><span class="muted">No moves yet</span><span></span></div>';
+    el.scrollTop = el.scrollHeight;
     window.__liveMoves = h.length;
   }
 
   function clickSquare(sq) {
-    if (!L || !L.game || L.over || L.game.turn() !== 'w') return;
-    const g = L.game, p = g.get(sq);
-    const target = L.moves.find((m) => m.to === sq);
-    if (L.sel && target) {
-      L.anim = g.move({ from: L.sel, to: sq, promotion: 'q' });
-      L.last = [L.sel, sq]; L.sel = null; L.moves = [];
-      const n = Math.ceil(g.history().length / 2);
-      $('#sig').innerHTML = `${I.check}<span>Move ${n} signed by you · sig 0x${Math.random().toString(16).slice(2, 6)}…${Math.random().toString(16).slice(2, 6)}</span>`;
-      drawLive();
-      verifyMove();
-      if (!checkEnd()) later(1100 + Math.random() * 900, oppMove);
-      return;
+    if (!L || !L.game || L.over || $('.promo')) return;
+    const g = L.game;
+    if (g.turn() !== L.you || L.pending) return;
+    const cands = L.moves.filter((m) => m.to === sq);
+    if (L.sel && cands.length) {
+      if (cands.some((m) => m.promotion)) return promoPick(L.sel, sq);
+      return playMove(L.sel, sq, 'q');
     }
-    if (p && p.color === 'w') { L.sel = sq; L.moves = g.moves({ square: sq, verbose: true }); }
+    const p = g.get(sq);
+    if (p && p.color === L.you) { L.sel = L.sel === sq ? null : sq; L.moves = L.sel ? g.moves({ square: sq, verbose: true }) : []; }
     else { L.sel = null; L.moves = []; }
     drawLive();
   }
+  function promoPick(from, to) {
+    const host = $('#live-board');
+    const box = document.createElement('div');
+    box.className = 'promo';
+    box.innerHTML = '<p>Promote to</p>' + ['q', 'r', 'b', 'n'].map((t) => `<button type="button" data-promo="${t}" data-from="${from}" data-to="${to}"><span class="pc cl ${L.you}">${GLYPH[t]}</span></button>`).join('') + '<button type="button" class="promo-x" data-promo="">Cancel</button>';
+    host.appendChild(box);
+  }
+  function playMove(from, to, promotion) {
+    const g = L.game;
+    let mv = null;
+    try { mv = g.move({ from, to, promotion }); } catch (e) { mv = null; }
+    if (!mv) return;
+    L.sel = null; L.moves = []; L.last = [from, to]; L.anim = mv;
+    if (L.online) {
+      L.hist.push(mv.san);
+      L.pending = from + to;
+      netSend({ t: 'move', id: NET.match.id, from, to, promotion });
+      drawLive();
+      return;
+    }
+    const now = Date.now(); L.clock[L.you] -= now - L.turnAt; L.turnAt = now;
+    drawLive();
+    verifyMove();
+    if (!checkEnd()) later(1100 + Math.random() * 900, oppMove);
+  }
 
-  /** Slide the moved piece from its old square; a capture leaves an ink splash. */
+  /** Slide the moved piece from its old square; a capture leaves a splash. */
   function slide(m) {
     const bd = $('#live-board .board'); if (!bd || REDUCED) return;
-    const size = bd.clientWidth / 8;
+    const size = bd.clientWidth / 8, f = L && L.you === 'b' ? -1 : 1;
     const col = (q) => q.charCodeAt(0) - 97, row = (q) => 8 - +q[1];
     const pc = bd.querySelector(`[data-sq="${m.to}"] .pc`); if (!pc) return;
     pc.style.transition = 'none';
-    pc.style.transform = `translate(${(col(m.from) - col(m.to)) * size}px, ${(row(m.from) - row(m.to)) * size}px)`;
+    pc.style.transform = `translate(${(col(m.from) - col(m.to)) * size * f}px, ${(row(m.from) - row(m.to)) * size * f}px)`;
     pc.getBoundingClientRect();
     pc.style.transition = 'transform .32s cubic-bezier(.2,.8,.25,1)';
     pc.style.transform = '';
@@ -918,28 +1156,29 @@
     }
   }
 
-  /** Each move goes to the TapeOut move-validator circuit before it counts. */
+  /** Practice mode only: a stand-in for the TapeOut check after each move. */
   function verifyMove() {
-    if (!L || !L.game) return;
+    if (!L || !L.game || L.online) return;
     const n = L.game.history().length;
     const st = $('#tape-st');
-    if (st) { st.className = 'tape-st busy'; st.innerHTML = `<span class="spin"></span><span>Verifying move ${Math.ceil(n / 2)} on TapeOut circuit #4217…</span>`; }
+    if (st) { st.className = 'tape-st busy'; st.innerHTML = `<span class="spin"></span><span>Verifying move ${Math.ceil(n / 2)}…</span>`; }
     later(650, () => {
       if (!L) return;
       L.verified = n;
       const el = $('#tape-st');
-      if (el) { el.className = 'tape-st'; el.innerHTML = `${I.check}<span>${n} of ${n} moves verified · tx 0x${Math.random().toString(16).slice(2, 6)}…</span>`; }
+      if (el) { el.className = 'tape-st'; el.innerHTML = `${I.check}<span>${n} of ${n} moves verified</span>`; }
       renderMoves();
     });
   }
 
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
   function oppMove() {
-    if (!L || !L.game || L.over) return;
+    if (!L || !L.game || L.over || L.online) return;
     const g = L.game, ms = g.moves({ verbose: true });
     if (!ms.length) return;
     const score = (m) => (m.san.includes('#') ? 100 : 0) + (m.captured ? VAL[m.captured] * 3 - VAL[m.piece] : 0) + (m.san.includes('+') ? 1.5 : 0) + Math.random() * 1.2;
     const best = ms.reduce((a, b) => (score(b) > score(a) ? b : a));
+    const now = Date.now(); L.clock.b -= now - L.turnAt; L.turnAt = now;
     g.move(best);
     L.anim = best;
     L.last = [best.from, best.to];
@@ -969,4 +1208,6 @@
   if (!location.hash) history.replaceState(null, '', '#/' + current());
   render();
   if (jp()) showLoader(); else document.getElementById('loader').hidden = true;
+  netConnect();
+  netBadge();
 })();

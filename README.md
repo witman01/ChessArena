@@ -13,11 +13,15 @@ This repo holds the **clickable mockup** (M0), built for the X Layer TapeOut Acc
 ## Run locally
 
 ```
-cd mockup
-python -m http.server 5210
+npm install
+npm start
 ```
 
-Open http://127.0.0.1:5210. Everything onchain in the mockup is simulated.
+Open http://127.0.0.1:5210. The Node server serves the app and runs live games over WebSocket (`/ws`). It is the referee: it holds every game, checks every move with chess.js, runs the clocks, and decides checkmate, stalemate, draws, resignations and timeouts.
+
+To play yourself, open two tabs, two browsers, or a private window. Each tab is its own player. Create a match in one, then open the invite link in the other.
+
+`npm test` plays scripted games between two simulated players and checks the referee. Stakes and deposits are still simulated; X Layer and TapeOut come next.
 
 See `DESIGN.md` for the plan, the hackathon rules and how Chess Arena uses TapeOut.
 
