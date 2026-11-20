@@ -277,18 +277,19 @@
           <div class="hero-stats"><div><b>12,840</b><small>Matches settled</small></div><div><b>${I.usdt}1.42M</b><small>Paid out</small></div><div><b>0%</b><small>Fee at launch</small></div></div>
         </div>
       </section>
-      <section class="how">
-        <div class="how-h"><div><span class="eyebrow">How it works</span><h3>From stake to payout in four moves</h3></div><button class="btn ghost sm" data-act="intro">${I.play} Watch the intro</button></div>
-        <div class="flow">${HOW.map((h, i) => `<article class="fstep" style="--i:${i}">
-            <div class="fs-top"><span class="fs-ic">${h.ic}</span><span class="fs-n">0${i + 1}</span></div>
-            <h4>${h.t}</h4><p>${h.d}</p><span class="fs-tag">${h.tag}</span>
-          </article>`).join('')}</div>
+      <section class="how2">
+        <div class="h2-head">
+          <span class="h2-k">How it works</span>
+          <h3>From stake to payout<br><em>in four moves.</em></h3>
+          <p>No middleman holds your money and no one can sneak in an illegal move. Here is the whole journey of a match.</p>
+          <button class="h2-btn" data-act="intro">${I.play}<span>Watch the intro</span></button>
+        </div>
+        <ol class="h2-steps">${HOW.map((h, i) => `<li class="h2-s" style="--i:${i}">
+            <div class="h2-ic">${h.ic}<b>${i + 1}</b></div>
+            <div class="h2-t"><h4>${h.t}</h4><p>${h.d}</p></div>
+            <div class="h2-vis">${h.vis}</div>
+          </li>`).join('')}</ol>
       </section>
-      <section class="feat-band">
-        ${[[I.chat, 'Group chat', 'Talk to every player online, post a challenge and get a game in seconds.', 'chat'],
-          [I.trophy, 'Anti-cheat tournaments', 'Knockouts and arenas where every move of every game is checked.', 'tournaments'],
-          [I.doc, 'Read the whitepaper', 'How the circuit, the referee and the escrow fit together.', 'paper']]
-          .map(([ic, t, d, k]) => `<a class="card fb" ${k === 'paper' ? 'href="whitepaper.html"' : k === 'chat' ? 'data-chat-toggle' : `data-go="${k}"`}><span class="fb-ic">${ic}</span><span><b>${t}</b><small>${d}</small></span><span class="fb-go">${I.arrow}</span></a>`).join('')}
       </section>`;
     },
 
@@ -604,7 +605,11 @@
     return `<header class="top card">
       <a class="brand" data-go="landing">${logo()}<span><b>Chess Arena</b><small>PvP · Stake · Win</small></span></a>
       <div class="top-r">
-        <span class="net"><i></i>${I.xlayer}X Layer Mainnet</span>
+        <nav class="navl" aria-label="Main">
+          <a data-chat-toggle title="Group chat">${I.chat}<span>Chat</span></a>
+          <a data-go="tournaments" title="Anti-cheat tournaments" class="${current() === 'tournaments' ? 'on' : ''}">${I.trophy}<span>Tournaments</span></a>
+          <a href="whitepaper.html" title="Whitepaper">${I.doc}<span>Whitepaper</span></a>
+        </nav>
         <button class="icon-btn snd ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music" title="Koto music">♪</button>
         <button class="icon-btn mode-btn" data-toggle-mode aria-label="Toggle light and dark">${S.mode === 'dark' ? I.sun : I.moon}</button>
         <button class="icon-btn" data-go="settings" aria-label="Settings" title="Settings">${I.gear}</button>
@@ -694,6 +699,7 @@
       c.innerHTML = st.html;
       c.style.animation = 'none'; c.offsetWidth; c.style.animation = '';
       ISL.el.className = 'island ' + st.cls;
+      document.body.classList.toggle('isl-wide', st.cls !== 'idle');
       // Width animates only between fixed values, so measure the content first.
       const w = Math.min(c.scrollWidth + 30, innerWidth - 24);
       ISL.el.style.width = Math.max(44, w) + 'px';
@@ -836,8 +842,6 @@
     if (t.hasAttribute('data-toggle-mode')) { setMode(S.mode === 'dark' ? 'light' : 'dark'); return render(); }
     if (t.hasAttribute('data-sound') && !jp()) return toast('Switch to the Japanese style to hear the koto');
     if (t.hasAttribute('data-sound')) { setSound(!soundOn); return toast(soundOn ? 'Koto music on' : 'Music off'); }
-    if (t.hasAttribute('data-intro-start')) return startIntro(t.dataset.introStart !== 'mute');
-    if (t.hasAttribute('data-intro-snd')) return introSound(!SFX.on);
     if (t.hasAttribute('data-intro-skip') || t.hasAttribute('data-intro-done')) return closeIntro();
     if (t.dataset.rot) return rotTo(+t.dataset.rot, true);
     if (t.dataset.step) return stepStake(+t.dataset.step);
@@ -1432,10 +1436,10 @@
     cleanup.push(() => clearInterval(ROT.t));
   }
   const HOW = [
-    { ic: I.coins, t: 'Stake', d: 'Both players lock the same stake in USDT or USDC in an escrow contract on X Layer. OKB pays the gas.', tag: 'Escrow · X Layer' },
-    { ic: I.knight, t: 'Play', d: 'Real-time chess on clocks the server keeps, with a private chat to your opponent.', tag: 'Live · 1 to 10 minutes' },
-    { ic: I.chip, t: 'Verify', d: 'Every move has to pass MoveCheck, a 4,130-gate NAND circuit taped out with TapeOut.', tag: 'TapeOut · NAND gates' },
-    { ic: I.trophy, t: 'Get paid', d: 'The referee signs the result and the escrow pays the winner the whole pot. A draw refunds both.', tag: '0% fee at launch' },
+    { ic: I.coins, t: 'Stake', d: 'Both players lock the same stake in USDT or USDC in an escrow contract on X Layer. OKB pays the gas.', vis: `<span class="hv-chip">${I.usdt}50</span><span class="hv-plus">+</span><span class="hv-chip">${I.usdt}50</span><span class="hv-eq">${I.lock}100 locked</span>` },
+    { ic: I.knight, t: 'Play', d: 'Real-time chess on clocks the server keeps, with a private chat to your opponent.', vis: `<span class="hv-clk">04:57</span><span class="hv-mv">Nf3</span><span class="hv-mv">e5</span><span class="hv-mv on">Bc4</span>` },
+    { ic: I.chip, t: 'Verify', d: 'Every move has to pass MoveCheck, a 4,130-gate NAND circuit taped out with TapeOut.', vis: `<span class="hv-gates">${'<i></i>'.repeat(18)}</span><span class="hv-ok">${I.check}legal</span>` },
+    { ic: I.trophy, t: 'Get paid', d: 'The referee signs the result and the escrow pays the winner the whole pot. A draw refunds both.', vis: `<span class="hv-win">+${I.usdt}100</span><span class="hv-fee">0% fee</span>` },
   ];
 
   // ---------- stake entry ----------
@@ -1713,7 +1717,7 @@
   };
   const play = (k, delay = 0) => {
     if (!SFX.on || !SFX.ctx) return;
-    const f = () => { try { SOUNDS[k](); } catch (e) {} };
+    const f = () => { if (SFX.ctx.state !== 'running') return; try { SOUNDS[k](); } catch (e) {} };
     delay ? setTimeout(f, delay) : f();
   };
   function padStart() {
@@ -1807,13 +1811,7 @@
     el.innerHTML = `
       <div class="in-bg" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><div class="in-floor"></div><canvas class="in-embers"></canvas><div class="in-vignette"></div></div>
       <div class="in-prog" aria-hidden="true"><i></i></div>
-      <div class="in-top"><button class="in-snd" data-intro-snd aria-label="Mute"><span class="eq"><i></i><i></i><i></i><i></i></span></button><button class="in-skip" data-intro-skip>Skip intro ${I.chevR}</button></div>
-      <section class="sc sc0 on" data-n="0">
-        <div class="in-halo"><img class="in-logo" src="img/logo-full.png" alt=""><i></i><i></i></div>
-        <p class="in-kicker">Real-time staked chess · X Layer</p>
-        <button class="in-enter" data-intro-start>${I.play}<span>Enter the Arena</span></button>
-        <button class="in-quiet" data-intro-start="mute">Watch without sound</button>
-      </section>
+      <div class="in-top"><button class="in-skip" data-intro-skip>Skip intro ${I.chevR}</button></div>
       <section class="sc sc1" data-n="1">
         <img class="in-logo" src="img/logo-full.png" alt="">
         <h1 class="in-title">${letters('Chess Arena')}</h1>
@@ -1859,7 +1857,7 @@
       </section>
       <section class="sc sc5" data-n="5">
         <img class="in-logo sm" src="img/logo-full.png" alt="">
-        <h2 class="in-big">${words('Play. Verify.|Get paid.')}</h2>
+        <h2 class="in-big">${words('Play. Verify. Get paid.')}</h2>
         <p class="in-sub">Real-time staked chess on X Layer. Every move checked by a TapeOut circuit.</p>
         <button class="btn pri lg in-cta" data-intro-done>Launch App ${I.arrow}</button>
         ${powered()}
@@ -1869,13 +1867,17 @@
     INTRO.el = el;
     if (REDUCED) { el.querySelectorAll('.sc').forEach((x) => x.classList.toggle('on', x.dataset.n === '5')); el.classList.add('still'); return; }
     embers(el);
-  }
-  function startIntro(sound) {
-    const el = INTRO.el; if (!el || el.classList.contains('run')) return;
-    SFX.on = sound;
-    if (sound) { sfxInit(); padStart(); }
-    introSound(sound);
-    playIntro(el, INTRO.run);
+    // Play straight away. Browsers only allow sound once the visitor has interacted with the page,
+    // so sound starts at the first tap, click or key press (and right away if the browser already allows it).
+    SFX.on = true; sfxInit(); padStart();
+    const unlock = () => { sfxInit(); padStart(); };
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, unlock, { once: true, capture: true }));
+    // Wait for fonts and images so the first scene is seen from its first frame.
+    const run = INTRO.run;
+    let started = false;
+    const begin = () => { if (started || INTRO.run !== run) return; started = true; playIntro(el, run); };
+    if (document.readyState === 'complete') setTimeout(begin, 150);
+    else { addEventListener('load', () => setTimeout(begin, 150), { once: true }); setTimeout(begin, 3500); }
   }
   async function playIntro(el, run) {
     const alive = () => INTRO.run === run && el.isConnected;
