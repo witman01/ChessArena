@@ -584,7 +584,6 @@
       <a class="brand" data-go="landing">${logo()}<span><b>Chess Arena</b><small>PvP · Stake · Win</small></span></a>
       <div class="top-r">
         <span class="net"><i></i>${I.xlayer}X Layer Mainnet</span>
-        <div class="seg sm style-seg"><button data-set-style="classic" class="${jp() ? '' : 'on'}">Classic</button><button data-set-style="japan" class="${jp() ? 'on' : ''}">Japanese</button></div>
         <button class="icon-btn snd ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music" title="Koto music">♪</button>
         <button class="icon-btn mode-btn" data-toggle-mode aria-label="Toggle light and dark">${S.mode === 'dark' ? I.sun : I.moon}</button>
         <button class="icon-btn" data-go="settings" aria-label="Settings" title="Settings">${I.gear}</button>
@@ -629,13 +628,151 @@
     $('#mb-menu').innerHTML = FRAMES.map((f, i) => `<button data-frame="${f.id}" class="${f.id === id ? 'on' : ''}"><span>${String(i + 1).padStart(2, '0')}</span>${f.name}</button>`).join('');
   }
 
-  function toast(msg) {
-    const t = document.createElement('div');
-    t.className = 'toast';
-    t.innerHTML = (jp() ? '<span class="toast-seal">♞</span>' : '') + '<span></span>';
-    t.lastChild.textContent = msg;
-    $('#toasts').appendChild(t);
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 2400);
+  function toast(msg, kind = 'info') { islandNote(msg, kind); }
+
+  // ---------------- dynamic island ----------------
+  // A glass pill at the top centre. It shows what is happening right now and
+  // morphs (width, height, content) when the state changes or a notification arrives.
+  const ISL = { el: null, note: null, noteT: 0, key: '', go: null };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function islandBase() {
+    const m = NET.match;
+    if (m && m.you && !S.practice && m.status !== 'cancelled') {
+      const g = G(), opp = g.opp;
+      if (m.status === 'waiting') return { cls: 'wait', go: 'waiting', html: `<i class="isl-dot pulse"></i><span>Waiting for an opponent</span><b class="mono isl-dim">${m.id}</b>` };
+      if (m.status === 'ready') return { cls: 'ready', go: 'escrow', html: `${opp ? av(opp, 'sm') : ''}<span>@${esc(opp ? opp.user : 'opponent')} is in</span><b class="isl-dim">${g.me.deposited ? 'Waiting for their deposit' : 'Deposit to start'}</b>` };
+      if (m.status === 'live' && opp) {
+        const mine = m.clock.turn === m.you;
+        return { cls: 'live' + (mine ? ' mine' : ''), go: 'live', html: `${av(g.me, 'sm')}<b class="mono isl-clk" data-c="${m.you}">--:--</b><span class="isl-turn">${mine ? 'Your move' : 'Their move'}</span><b class="mono isl-clk" data-c="${opp.color}">--:--</b>${av(opp, 'sm')}` };
+      }
+      if (m.status === 'over' && m.result) {
+        const r = m.result, t = m.token, net = m.stake * 2 - fee(m.stake);
+        if (!r.winner) return { cls: 'over draw', go: 'result', html: `<span class="isl-ic">½</span><span>Draw</span><b class="isl-dim">Stakes back</b>` };
+        return r.winner === m.you
+          ? { cls: 'over won', go: 'result', html: `<span class="isl-ic">${I.trophy}</span><span>You won</span><b class="isl-up">+${fmt$(net)} ${t}</b>` }
+          : { cls: 'over lost', go: 'result', html: `<span class="isl-ic">♚</span><span>You lost</span><b class="isl-down">−${fmt$(m.stake)} ${t}</b>` };
+      }
+    }
+    return { cls: 'idle', go: S.wallet ? 'lobby' : 'landing', html: `${I.xlayer}<span>${NET.ok ? NET.online + ' online' : 'Chess Arena'}</span><i class="isl-dot ${NET.ok ? '' : 'off'}"></i>` };
+  }
+  function islandNote(msg, kind) {
+    const icon = { win: I.trophy, lose: '♚', ok: I.check, warn: '!', info: I.check }[kind] || I.check;
+    ISL.note = { cls: 'note ' + kind, go: null, html: `<span class="isl-ic">${icon}</span><span class="isl-msg">${esc(msg)}</span>` };
+    clearTimeout(ISL.noteT);
+    ISL.noteT = setTimeout(() => { ISL.note = null; islandTick(); }, kind === 'win' || kind === 'lose' ? 3600 : 2600);
+    islandTick();
+  }
+  function islandClock(c) {
+    const m = NET.match; if (!m) return '';
+    let v = m.clock[c];
+    if (m.status === 'live' && m.clock.turn === c) v -= Date.now() + NET.offset - m.clock.at;
+    return clockTxt(v);
+  }
+  function islandTick() {
+    if (!ISL.el) return;
+    const st = ISL.note || islandBase();
+    const key = st.cls + '|' + st.html;
+    if (key !== ISL.key) {
+      ISL.key = key; ISL.go = st.go;
+      const c = ISL.el.firstElementChild;
+      c.innerHTML = st.html;
+      c.style.animation = 'none'; c.offsetWidth; c.style.animation = '';
+      ISL.el.className = 'island ' + st.cls;
+      // Width animates only between fixed values, so measure the content first.
+      const w = Math.min(c.scrollWidth + 30, innerWidth - 24);
+      ISL.el.style.width = Math.max(44, w) + 'px';
+    }
+    ISL.el.querySelectorAll('.isl-clk').forEach((el) => { el.textContent = islandClock(el.dataset.c); });
+  }
+  function islandInit() {
+    const el = document.createElement('div');
+    el.id = 'island'; el.className = 'island idle'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<div class="isl-c"></div>';
+    el.addEventListener('click', () => { if (ISL.go) go(ISL.go); });
+    document.body.appendChild(el);
+    ISL.el = el;
+    islandTick();
+    setInterval(islandTick, 250);
+    addEventListener('resize', () => { ISL.key = ''; islandTick(); });
+  }
+
+  // ---------------- win and lose effects ----------------
+  // Winner: ribbons, streamers and confetti all over the screen, plus a Victory ribbon.
+  // Loser: the screen drains to grey, chess pieces tumble down, and a Defeat ribbon.
+  const FX = { cv: null, ctx: null, parts: [], raf: 0, t0: 0 };
+  function celebrate(kind, sub) {
+    const banner = document.createElement('div');
+    banner.className = 'ribbon-banner ' + kind;
+    banner.innerHTML = `<div class="rb"><b>${{ win: 'Victory', lose: 'Defeat', draw: 'Draw' }[kind]}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+    document.body.appendChild(banner);
+    setTimeout(() => banner.classList.add('out'), 2900);
+    setTimeout(() => banner.remove(), 3500);
+    if (kind === 'lose') { document.body.classList.add('defeat'); setTimeout(() => document.body.classList.remove('defeat'), 3200); }
+    if (!FX.cv) { FX.cv = document.createElement('canvas'); FX.cv.id = 'fx'; document.body.appendChild(FX.cv); FX.ctx = FX.cv.getContext('2d'); }
+    const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    FX.cv.width = W * dpr; FX.cv.height = H * dpr; FX.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const R = (a, b) => a + Math.random() * (b - a);
+    const few = REDUCED ? 0.25 : W < 600 ? 0.6 : 1;
+    FX.parts = [];
+    if (kind === 'win' || kind === 'draw') {
+      const pal = kind === 'win' ? ['#2D3327', '#c9a86a', '#f3e6cf', '#e8b84a', '#3c7a4b', '#ffffff', '#b23b2e', '#6b4b32'] : ['#c9a86a', '#d9d4c7', '#ffffff', '#8a7d6c'];
+      const conf = Math.round((kind === 'win' ? 220 : 70) * few);
+      for (let i = 0; i < conf; i++) {
+        const left = i % 2 === 0, cannon = i < conf * 0.6;
+        FX.parts.push(cannon
+          ? { t: 'c', x: left ? -10 : W + 10, y: H * R(0.55, 0.95), vx: (left ? 1 : -1) * R(380, 900), vy: -R(500, 1050), rot: R(0, 6), vr: R(-12, 12), w: R(7, 13), h: R(4, 8), col: pal[i % pal.length], tilt: R(0, 6), vt: R(6, 14), d: R(0, 0.6) }
+          : { t: 'c', x: R(0, W), y: -R(10, H * 0.6), vx: R(-60, 60), vy: R(60, 180), rot: R(0, 6), vr: R(-8, 8), w: R(7, 12), h: R(4, 7), col: pal[i % pal.length], tilt: R(0, 6), vt: R(5, 12), d: R(0, 1.2) });
+      }
+      const streams = Math.round((kind === 'win' ? 26 : 8) * few);
+      for (let i = 0; i < streams; i++) FX.parts.push({ t: 's', x: R(0, W), y: -R(20, H * 0.5), vy: R(110, 220), sway: R(30, 70), ph: R(0, 6), f: R(1.5, 3), col: pal[i % pal.length], w: R(4, 7), trail: [], d: R(0, 0.8) });
+    } else {
+      const glyphs = ['♟', '♞', '♝', '♜', '♛', '♚'];
+      const n = Math.round(26 * few);
+      for (let i = 0; i < n; i++) FX.parts.push({ t: 'g', x: R(0, W), y: -R(30, H * 0.7), vy: R(90, 200), vx: R(-30, 30), rot: R(0, 6), vr: R(-2, 2), sz: R(26, 54), g: glyphs[i % glyphs.length], d: R(0, 0.9), a: R(0.35, 0.7) });
+    }
+    FX.t0 = performance.now();
+    cancelAnimationFrame(FX.raf);
+    let last = FX.t0;
+    const step = (now) => {
+      const dt = Math.min(0.033, (now - last) / 1000), age = (now - FX.t0) / 1000;
+      last = now;
+      const c = FX.ctx;
+      c.clearRect(0, 0, W, H);
+      let alive = 0;
+      for (const p of FX.parts) {
+        if (age < p.d) { alive++; continue; }
+        if (p.t === 'c') {
+          p.vy += 900 * dt; p.vx *= 1 - 1.6 * dt; p.vy *= 1 - 0.9 * dt;
+          p.x += p.vx * dt + Math.sin(age * 4 + p.tilt) * 0.6; p.y += p.vy * dt;
+          p.rot += p.vr * dt; p.tilt += p.vt * dt;
+          if (p.y < H + 30) {
+            alive++;
+            c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(1, Math.cos(p.tilt));
+            c.fillStyle = p.col; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore();
+          }
+        } else if (p.t === 's') {
+          p.y += p.vy * dt;
+          const x = p.x + Math.sin(age * p.f + p.ph) * p.sway;
+          p.trail.push([x, p.y]); if (p.trail.length > 18) p.trail.shift();
+          if (p.trail.length > 1 && p.trail[0][1] < H + 20) {
+            alive++;
+            c.beginPath(); c.moveTo(p.trail[0][0], p.trail[0][1]);
+            for (let k = 1; k < p.trail.length; k++) c.lineTo(p.trail[k][0], p.trail[k][1]);
+            c.strokeStyle = p.col; c.lineWidth = p.w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+          }
+        } else {
+          p.vy += 160 * dt; p.y += p.vy * dt; p.x += p.vx * dt; p.rot += p.vr * dt;
+          if (p.y < H + 60) {
+            alive++;
+            c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.globalAlpha = p.a;
+            c.font = `${p.sz}px 'Segoe UI Symbol','DejaVu Sans',serif`; c.fillStyle = '#3a3733'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(p.g, 0, 0); c.restore();
+          }
+        }
+      }
+      if (alive && age < 7) FX.raf = requestAnimationFrame(step); else c.clearRect(0, 0, W, H);
+    };
+    FX.raf = requestAnimationFrame(step);
   }
 
   function setStyle(s) {
@@ -957,8 +1094,10 @@
       if (m.status === 'live') { if (prevStatus) toast('Both stakes are in. Game on!'); return id === 'live' ? render() : go('live'); }
       if (m.status === 'over') {
         if (prevStatus === 'live') {
-          const r = m.result;
-          toast(!r.winner ? `Draw · ${r.reason}` : (r.winner === m.you ? 'You win' : 'You lose') + ' · ' + r.reason);
+          const r = m.result, net = m.stake * 2 - fee(m.stake);
+          if (!r.winner) { celebrate('draw', 'Stakes refunded · ' + r.reason); toast('Draw · ' + r.reason, 'info'); }
+          else if (r.winner === m.you) { celebrate('win', `+${fmt$(net)} ${m.token} · ${r.reason}`); toast('You won by ' + r.reason.toLowerCase(), 'win'); }
+          else { celebrate('lose', `−${fmt$(m.stake)} ${m.token} · ${r.reason}`); toast('You lost by ' + r.reason.toLowerCase(), 'lose'); }
           if (id === 'live') { syncLive(m); later(1600, () => go('result')); return; }
         }
         if (id === 'result' || id === 'live') return id === 'live' ? syncLive(m) : render();
@@ -1199,8 +1338,11 @@
     L.over = true;
     S.result = { winner, reason };
     if (L.game) drawLive();
-    toast(winner === 'draw' ? reason + ' · stakes refunded' : (winner === 'you' ? 'You win' : '@' + OPP.user + ' wins') + ' by ' + reason.toLowerCase());
-    later(1500, () => go('result'));
+    const net = S.stake * 2 - fee(S.stake);
+    if (winner === 'draw') { celebrate('draw', 'Stakes refunded'); toast(reason + ' · stakes refunded'); }
+    else if (winner === 'you') { celebrate('win', `+${fmt$(net)} ${S.token} · ${reason}`); toast('You won by ' + reason.toLowerCase(), 'win'); }
+    else { celebrate('lose', `−${fmt$(S.stake)} ${S.token} · ${reason}`); toast('You lost by ' + reason.toLowerCase(), 'lose'); }
+    later(1600, () => go('result'));
   }
 
   // ---------------- boot ----------------
@@ -1208,6 +1350,8 @@
   if (!location.hash) history.replaceState(null, '', '#/' + current());
   render();
   if (jp()) showLoader(); else document.getElementById('loader').hidden = true;
+  islandInit();
   netConnect();
   netBadge();
+  window.__celebrate = celebrate;
 })();
