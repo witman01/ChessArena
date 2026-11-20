@@ -54,6 +54,41 @@ const sockets = new Map();
 /** pid -> profile */
 const profiles = new Map();
 
+// ---------------- chat ----------------
+// One group room ("arena") for everyone, plus a private room per match for its two players.
+const ARENA = 'arena';
+const arenaChat = [];
+const CHAT_KEEP = 120;
+const chatTimes = new Map(); // pid -> recent send times, for rate limiting
+let chatSeq = 0;
+/** Photos are too big to copy into every message; chat shows the generated avatar for those. */
+const chatAvatar = (a) => (a && a.startsWith('https://api.dicebear.com/') ? a : '');
+function chatAllowed(pid) {
+  const now = Date.now();
+  const t = (chatTimes.get(pid) || []).filter((x) => now - x < 8000);
+  if (t.length >= 6) { chatTimes.set(pid, t); return false; }
+  t.push(now); chatTimes.set(pid, t);
+  return true;
+}
+function chatMsg(pid, extra) {
+  const pr = profiles.get(pid) || { user: 'guest', country: 'US', avatar: '' };
+  return { id: ++chatSeq, user: pr.user, country: pr.country, avatar: chatAvatar(pr.avatar), at: Date.now(), ...extra };
+}
+function cleanText(t) {
+  return String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 280);
+}
+function pushArena(msg) {
+  arenaChat.push(msg);
+  if (arenaChat.length > CHAT_KEEP) arenaChat.splice(0, arenaChat.length - CHAT_KEEP);
+  const out = JSON.stringify({ t: 'chat', room: ARENA, msg });
+  for (const set of sockets.values()) for (const ws of set) if (ws.readyState === 1) ws.send(out);
+}
+function pushMatchChat(m, msg) {
+  (m.chat ||= []).push(msg);
+  if (m.chat.length > CHAT_KEEP) m.chat.splice(0, m.chat.length - CHAT_KEEP);
+  for (const c of ['w', 'b']) if (m.players[c]) toPid(m.players[c].pid, { t: 'chat', room: m.id, msg });
+}
+
 const TCS = { '1+0': [60, 0], '3+2': [180, 2], '5+0': [300, 0], '10+0': [600, 0] };
 if (process.env.ARENA_TEST) TCS.test = [2, 0]; // a 2-second clock for the automated timeout test only
 const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -66,7 +101,7 @@ function newId() {
 }
 function cleanProfile(p = {}) {
   const user = String(p.user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20) || 'guest';
-  const country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'GH';
+  const country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'US';
   let avatar = typeof p.avatar === 'string' ? p.avatar : '';
   if (!(avatar.startsWith('https://api.dicebear.com/') || avatar.startsWith('data:image/jpeg;base64,')) || avatar.length > 120000) avatar = '';
   return { user, country, avatar };
@@ -98,7 +133,7 @@ function view(m, pid) {
   const pl = (c) => {
     const p = m.players[c];
     if (!p) return null;
-    return { ...(profiles.get(p.pid) || { user: 'guest', country: 'GH', avatar: '' }), connected: online(p.pid), deposited: p.deposited, rating: 1500 };
+    return { ...(profiles.get(p.pid) || { user: 'guest', country: 'US', avatar: '' }), connected: online(p.pid), deposited: p.deposited, rating: 1500 };
   };
   return {
     id: m.id, stake: m.stake, token: m.token, tc: m.tc, status: m.status, you: colorOf(m, pid),
@@ -121,7 +156,8 @@ function lobby() {
     const c = m.players.w ? 'w' : 'b';
     return { id: m.id, stake: m.stake, token: m.token, tc: m.tc, hostColor: c, host: profiles.get(m.players[c].pid) || null };
   });
-  const msg = JSON.stringify({ t: 'lobby', matches: open, online: sockets.size });
+  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar) }; });
+  const msg = JSON.stringify({ t: 'lobby', matches: open, online: sockets.size, people });
   for (const set of sockets.values()) for (const ws of set) if (ws.readyState === 1) ws.send(msg);
 }
 
@@ -163,6 +199,7 @@ function handle(ws, msg) {
     if (!sockets.has(ws.pid)) sockets.set(ws.pid, new Set());
     sockets.get(ws.pid).add(ws);
     send(ws, { t: 'hello-ok' });
+    send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });
     // Resume any unfinished match this player is in, newest first.
     const mine = [...matches.values()].filter((m) => colorOf(m, ws.pid) && m.status !== 'over' && m.status !== 'cancelled').pop();
     if (mine) broadcast(mine);
@@ -173,6 +210,39 @@ function handle(ws, msg) {
   if (!pid) return send(ws, { t: 'error', msg: 'Say hello first' });
 
   if (msg.t === 'profile') { profiles.set(pid, cleanProfile(msg)); for (const m of matches.values()) if (colorOf(m, pid)) broadcast(m); lobby(); return; }
+
+  if (msg.t === 'chat' && (msg.room || ARENA) === ARENA) {
+    const text = cleanText(msg.text);
+    if (!text) return;
+    if (!chatAllowed(pid)) return send(ws, { t: 'error', msg: 'Slow down a little', for: 'chat' });
+    pushArena(chatMsg(pid, { kind: 'text', text }));
+    return;
+  }
+  if (msg.t === 'chat') {
+    const m = matches.get(String(msg.room || '').toUpperCase());
+    if (!m || !colorOf(m, pid)) return send(ws, { t: 'error', msg: 'You are not in that match', for: 'chat' });
+    const text = cleanText(msg.text);
+    if (!text) return;
+    if (!chatAllowed(pid)) return send(ws, { t: 'error', msg: 'Slow down a little', for: 'chat' });
+    pushMatchChat(m, chatMsg(pid, { kind: 'text', text }));
+    return;
+  }
+  if (msg.t === 'chat-sync') {
+    const room = String(msg.room || ARENA).toUpperCase();
+    if (room === 'ARENA') return send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });
+    const m = matches.get(room);
+    if (m && colorOf(m, pid)) send(ws, { t: 'chat-history', room: m.id, msgs: m.chat || [] });
+    return;
+  }
+  if (msg.t === 'chat-invite') {
+    // Post your open match into the group chat so anyone can take the challenge.
+    const m = matches.get(String(msg.id || '').toUpperCase());
+    if (!m || !colorOf(m, pid) || m.status !== 'waiting') return send(ws, { t: 'error', msg: 'Create a match first, then share it', for: 'chat' });
+    if (!chatAllowed(pid)) return send(ws, { t: 'error', msg: 'Slow down a little', for: 'chat' });
+    const c = m.players.w ? 'w' : 'b';
+    pushArena(chatMsg(pid, { kind: 'invite', match: { id: m.id, stake: m.stake, token: m.token, tc: m.tc, hostColor: c } }));
+    return;
+  }
 
   if (msg.t === 'create') {
     try {

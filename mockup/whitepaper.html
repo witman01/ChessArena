@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chess Arena Whitepaper</title>
+<meta name="description" content="Chess Arena whitepaper: real-time staked chess on X Layer, with every move checked by a TapeOut NAND circuit and stakes held in an escrow contract.">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  /* Palette: #1A120E #3A2418 #6B4A2E #A88462 #D5C4AE #4A4A46 */
+  :root {
+    --bg: #f6f0e7; --paper: #fffaf3; --ink: #1A120E; --ink2: #3A2418; --muted: #6f6253; --line: #e4d8c6;
+    --accent: #6B4A2E; --gold: #A88462; --sand: #D5C4AE; --stone: #4A4A46; --code: #f1e8da;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #120c09; --paper: #1A120E; --ink: #efe3d1; --ink2: #D5C4AE; --muted: #a8998a; --line: #3A2418; --accent: #C9A27A; --gold: #A88462; --code: #24180f; }
+  }
+  :root[data-theme="dark"] { --bg: #120c09; --paper: #1A120E; --ink: #efe3d1; --ink2: #D5C4AE; --muted: #a8998a; --line: #3A2418; --accent: #C9A27A; --gold: #A88462; --code: #24180f; }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.7 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); }
+  .cover { position: relative; overflow: hidden; color: #efe3d1; background: radial-gradient(90% 80% at 50% 0%, #6B4A2E 0%, #3A2418 38%, #1A120E 75%); padding: 56px 16px 72px; text-align: center; }
+  .cover::after { content: ''; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, var(--bg)); }
+  .cover .back { position: absolute; left: 16px; top: 16px; color: #D5C4AE; font-size: 14px; text-decoration: none; padding: 6px 12px; border: 1px solid rgba(213, 196, 174, .25); border-radius: 99px; }
+  .cover img { width: 150px; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .5)); transform: rotate(-4deg); }
+  .cover .k { margin-top: 22px; font-size: 12px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #A88462; }
+  .cover h1 { font: 700 clamp(34px, 6vw, 58px)/1.1 'Libre Baskerville', Georgia, serif; margin: 12px auto 14px; max-width: 760px; }
+  .cover p { max-width: 620px; margin: 0 auto; color: #D5C4AE; font-size: 17px; }
+  .cover .meta { margin-top: 22px; font-size: 13px; color: rgba(213, 196, 174, .7); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 80px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; position: relative; z-index: 1; }
+  nav.toc { position: sticky; top: 20px; align-self: start; font-size: 13.5px; padding-top: 8px; }
+  nav.toc b { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  nav.toc a { display: block; color: var(--ink2); text-decoration: none; padding: 5px 0 5px 12px; border-left: 2px solid var(--line); }
+  nav.toc a:hover { border-color: var(--gold); color: var(--ink); }
+  article { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: clamp(22px, 4vw, 48px); box-shadow: 0 20px 60px -40px rgba(26, 18, 14, .5); }
+  h2 { font: 700 clamp(22px, 3vw, 28px)/1.25 'Libre Baskerville', serif; margin: 48px 0 12px; scroll-margin-top: 20px; }
+  h2:first-child { margin-top: 0; }
+  h2 span { color: var(--gold); font-size: .7em; margin-right: 8px; }
+  h3 { font-size: 17px; margin: 26px 0 6px; }
+  p, li { color: var(--ink2); }
+  p + p { margin-top: 12px; }
+  ul, ol { padding-left: 22px; margin: 10px 0; }
+  li + li { margin-top: 4px; }
+  .lead { font-size: 18px; color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 22px 0; }
+  .stats div { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--bg); }
+  .stats b { display: block; font: 700 24px 'Libre Baskerville', serif; color: var(--accent); }
+  .stats small { color: var(--muted); font-size: 12.5px; line-height: 1.4; display: block; }
+  .flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 20px 0; }
+  .flow div { position: relative; padding: 12px 10px 12px 22px; background: var(--code); font-size: 13px; line-height: 1.4; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); }
+  .flow div:first-child { padding-left: 12px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); border-radius: 8px 0 0 8px; }
+  .flow div:last-child { background: var(--accent); color: var(--paper); }
+  .flow b { display: block; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  code, pre { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 13px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 12px; overflow-x: auto; line-height: 1.55; margin: 12px 0; }
+  .note { border-left: 3px solid var(--gold); background: var(--bg); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; font-size: 14.5px; }
+  .tablewrap { overflow-x: auto; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 40px; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav.toc { display: none; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flow { grid-template-columns: 1fr; } .flow div, .flow div:first-child { clip-path: none; border-radius: 8px; padding: 10px 12px; } }
+</style>
+</head>
+<body>
+<header class="cover">
+  <a class="back" href="./?nointro#/landing">← Back to the arena</a>
+  <img src="img/logo-full.png" alt="Chess Arena">
+  <div class="k">Whitepaper · v0.1 · November 2026</div>
+  <h1>Chess Arena: staked chess that can't be cheated</h1>
+  <p>Real-time chess for stakes in USDT or USDC on X Layer. Every move is checked by a NAND circuit taped out with TapeOut, and the pot moves only on a signed, verifiable result.</p>
+  <div class="meta">Built for the X Layer TapeOut Accelerate hackathon · Chain ID 196</div>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <b>Contents</b>
+    <a href="#abstract">Abstract</a>
+    <a href="#problem">The problem</a>
+    <a href="#design">How Chess Arena works</a>
+    <a href="#movecheck">The MoveCheck circuit</a>
+    <a href="#referee">The referee and its signature</a>
+    <a href="#escrow">The escrow contract</a>
+    <a href="#social">Chat and matchmaking</a>
+    <a href="#tournaments">Tournaments</a>
+    <a href="#economics">Economics</a>
+    <a href="#security">Security and trust</a>
+    <a href="#status">What is live today</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#risks">Risks and limits</a>
+  </nav>
+
+  <article>
+    <h2 id="abstract"><span>01</span>Abstract</h2>
+    <p class="lead">Chess Arena turns a game of chess into a small, fair contract between two people. Both players lock the same stake, they play in real time, and the winner takes the whole pot.</p>
+    <p>Each part is built so that neither player has to trust the other:</p>
+    <ul>
+      <li>A legality circuit, <b>MoveCheck</b>, decides whether every move is allowed. It is 4,130 NAND gates, written in TapeOut's TAP-02 netlist format so it can live on X Layer.</li>
+      <li>A referee signs the final result.</li>
+      <li>An escrow contract on X Layer pays out only against that signature, and refunds both players if a game is never settled.</li>
+    </ul>
+    <p>Chess is a game of skill, so the outcome is decided by the players, not by chance. The protocol takes no fee at launch.</p>
+    <div class="stats">
+      <div><b>4,130</b><small>NAND gates in MoveCheck</small></div>
+      <div><b>6.48M</b><small>move checks matched a reference, with zero mismatches</small></div>
+      <div><b>0%</b><small>fee at launch; hard cap of 3% in the contract</small></div>
+      <div><b>196</b><small>X Layer mainnet chain ID</small></div>
+    </div>
+
+    <h2 id="problem"><span>02</span>The problem</h2>
+    <p>Online chess for money has two old problems:</p>
+    <ul>
+      <li><b>Custody.</b> A website holds your money and decides who won. You trust that it pays, stays solvent and doesn't freeze your balance.</li>
+      <li><b>Cheating.</b> Illegal moves sent by a modified client, results claimed after a disconnect, or "I won" disputes with no record. Without a neutral record, the louder player wins.</li>
+    </ul>
+    <p>Smart contracts can hold the money, but a contract alone can't watch a chess game. Chess Arena fills that gap with a public legality circuit and a signed record of the game.</p>
+
+    <h2 id="design"><span>03</span>How Chess Arena works</h2>
+    <div class="flow">
+      <div><b>1 · Match</b>Create a match or accept a challenge from the group chat</div>
+      <div><b>2 · Stake</b>Both lock the same USDT or USDC stake in escrow</div>
+      <div><b>3 · Play</b>Real-time game; every move passes MoveCheck</div>
+      <div><b>4 · Sign</b>The referee signs the result and the game hash</div>
+      <div><b>5 · Settle</b>The escrow pays the winner; a draw refunds both</div>
+    </div>
+    <p>Players sign in with <b>Privy</b>, which creates a wallet on X Layer for them, so there's no seed phrase. Stakes are stablecoins (USDT, USD₮0 or USDC, all 6 decimals). Gas is paid in OKB.</p>
+    <p>The game server runs the clocks, applies moves and broadcasts the board to both players over WebSocket. The server is the referee, but it is a constrained one:</p>
+    <ul>
+      <li>a move is applied only if the MoveCheck circuit accepts it;</li>
+      <li>the referee only ever signs the result of the exact move list it played;</li>
+      <li>that move list is committed in the signature as a hash, which anyone can recheck.</li>
+    </ul>
+
+    <h2 id="movecheck"><span>04</span>The MoveCheck circuit</h2>
+    <p><a href="https://github.com/TapeOutProtocol/TAPs">TapeOut</a> lets anyone "tape out" a digital circuit to X Layer: a netlist of NAND gates that a processor contract evaluates on-chain. Each gate burns one transistor token, so the size of a circuit has a real cost. MoveCheck is our circuit.</p>
+    <h3>Inputs and outputs</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Bits</th><th>Meaning</th></tr>
+      <tr><td><code>0–255</code></td><td>Board: 64 squares × 4 bits (piece type 0–6, bit 3 = black)</td></tr>
+      <tr><td><code>256</code></td><td>Side to move</td></tr>
+      <tr><td><code>257–268</code></td><td>From square and to square (6 bits each)</td></tr>
+      <tr><td><code>269–272</code></td><td>Castling rights K, Q, k, q</td></tr>
+      <tr><td><code>273–276</code></td><td>En passant: available flag and file</td></tr>
+      <tr><td>Outputs</td><td><code>ok</code>, <code>capture</code>, <code>promotion</code>, <code>castle</code>, <code>enPassant</code></td></tr>
+    </table></div>
+    <h3>What it decides</h3>
+    <p>A move is <code>ok</code> only when all of these hold:</p>
+    <ul>
+      <li>the piece belongs to the side to move;</li>
+      <li>its movement pattern fits;</li>
+      <li>sliding pieces have a clear path;</li>
+      <li>it doesn't land on its own piece;</li>
+      <li>the pawn, en passant, promotion and castling rules hold.</li>
+    </ul>
+    <p>Two rules need the whole position and stay with the referee: a move can't leave your own king in check, and you can't castle out of or through check.</p>
+    <h3>How we know it is right</h3>
+    <ul>
+      <li>Our TAP-02 evaluator passes all <b>301 of 301</b> of TapeOut's official test vectors.</li>
+      <li>On X Layer mainnet, <b>60 of 60</b> random evaluations across 10 real circuits matched TapeOut's own <code>eval</code>.</li>
+      <li>Over 1,583 positions, every (from, to) pair was checked: <b>6,483,968 of 6,483,968</b> agree with a reference generator on all five outputs.</li>
+      <li>That reference agrees with chess.js on all 49,329 legal moves.</li>
+      <li>A simulated <code>tapeout</code> on mainnet passes every TAP-02 check. On a fork of mainnet, MoveCheck taped out as circuit #106 for 12.07M gas, and the stored netlist is byte-identical.</li>
+    </ul>
+    <p>Checking one move on-chain costs about 9.6M gas, roughly 0.0002 OKB at current prices, and it is free as a read-only call. That makes it practical as a public check that anyone can run on any disputed move.</p>
+
+    <h2 id="referee"><span>05</span>The referee and its signature</h2>
+    <p>When a game ends (checkmate, resignation, timeout, stalemate, agreement and the other draw rules), the referee signs an EIP-712 message that <code>ChessArenaEscrow.settle()</code> verifies:</p>
+<pre>domain  = { name: "ChessArena", version: "1", chainId: 196, verifyingContract: escrow }
+Result  = { matchId: bytes32, outcome: uint8, gameHash: bytes32 }
+matchId  = keccak256("CA-7F3K9Q")          // the arena match code
+outcome  = 1 white · 2 black · 3 draw
+gameHash = keccak256("e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#")   // the full move list in SAN</pre>
+    <p>A few properties follow from this:</p>
+    <ul>
+      <li><b>One match, one result.</b> A signature can't be replayed on another match, chain or contract.</li>
+      <li><b>Anyone can submit it.</b> The winner, the loser or a third party can call <code>settle</code>. The money only ever goes to the winner, or back to both players.</li>
+      <li><b>The game itself is committed.</b> The move list behind <code>gameHash</code> can be replayed through MoveCheck by anyone.</li>
+    </ul>
+
+    <h2 id="escrow"><span>06</span>The escrow contract</h2>
+    <p><code>ChessArenaEscrow</code> is a Solidity 0.8.24 contract built on OpenZeppelin's <code>ReentrancyGuard</code>, <code>Ownable2Step</code> and <code>EIP712</code>.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Function</th><th>What it does</th></tr>
+      <tr><td><code>createMatch(id, token, stake, asWhite)</code></td><td>Locks the creator's stake in an allowed token.</td></tr>
+      <tr><td><code>joinMatch(id)</code></td><td>Locks the same stake from the opponent; the match is live. You can't join your own match.</td></tr>
+      <tr><td><code>cancelMatch(id)</code></td><td>Before anyone joins, the creator takes the stake back.</td></tr>
+      <tr><td><code>settle(id, outcome, gameHash, sig)</code></td><td>With a valid referee signature, pays the winner the pot (minus the fee, which is 0 today) or refunds both on a draw. It pays out only once.</td></tr>
+      <tr><td><code>refundExpired(id)</code></td><td>If a live match isn't settled within the timeout (1 day), either player takes both stakes back.</td></tr>
+      <tr><td><code>checkMove(bytes)</code></td><td>Asks the taped-out MoveCheck circuit on X Layer about a move.</td></tr>
+    </table></div>
+    <p>The test suite covers payouts, draws, fees, forged and altered signatures, replays across matches, double settlement, cancellation, joining rules, token allow-listing and timeout refunds. All 16 tests pass.</p>
+
+    <h2 id="social"><span>07</span>Chat and matchmaking</h2>
+    <p>Chess Arena has two kinds of chat:</p>
+    <ul>
+      <li><b>The Arena chat</b> is a group room for everyone online. It shows who is online and when each message was sent.</li>
+      <li><b>The match chat</b> is private to the two players.</li>
+    </ul>
+    <p>From the Arena chat, a player can post a <b>challenge</b>: a card with the stake, token and time control. Anyone can accept it with one tap, and the game starts after both deposits. When you create a match you can choose to post it there automatically.</p>
+    <p>Messages are limited to 280 characters, rate-limited on the server, and shown as plain text.</p>
+
+    <h2 id="tournaments"><span>08</span>Tournaments</h2>
+    <p>Tournaments (knockout, Swiss and arena formats) reuse the same pieces: every game in every round passes MoveCheck and ends in a signed result.</p>
+    <p>This is where anti-cheat matters most. A bracket is only as fair as its least honest game, and here every game leaves a record that can be checked.</p>
+
+    <h2 id="economics"><span>09</span>Economics</h2>
+    <ul>
+      <li><b>Players:</b> stake 10 to 500 USDT or USDC per match (or any custom amount). The winner takes the whole pot. A draw refunds both in full.</li>
+      <li><b>Protocol fee:</b> 0% at launch. The owner can turn on a fee later, but the contract caps it at 3% (<code>MAX_FEE_BPS = 300</code>). Any change is an on-chain event that everyone can see.</li>
+      <li><b>Gas:</b> paid in OKB on X Layer. Creating, joining and settling are ordinary token transfers.</li>
+      <li><b>TapeOut:</b> taping out MoveCheck burns 4,130 transistor tokens once, plus the 0.0013 OKB tape-out fee.</li>
+      <li><b>Later revenue:</b> sponsored tournaments and premium board styles, neither of which touches player stakes.</li>
+    </ul>
+
+    <h2 id="security"><span>10</span>Security and trust</h2>
+    <p>What you have to trust, and what you don't:</p>
+    <div class="tablewrap"><table>
+      <tr><th>Risk</th><th>How it's handled</th></tr>
+      <tr><td>The site runs off with stakes</td><td>Stakes sit in the escrow contract, not with us. The contract can only pay the winner, refund both, or refund after the timeout.</td></tr>
+      <tr><td>A player sends an illegal move</td><td>MoveCheck rejects it before it reaches the board, and chess.js adds the king-safety rule.</td></tr>
+      <tr><td>A forged or altered result</td><td>The escrow verifies the referee's EIP-712 signature over the match, outcome and game hash.</td></tr>
+      <tr><td>The referee goes offline</td><td>After the timeout, either player can take both stakes back.</td></tr>
+      <tr><td>The referee lies about a result</td><td>The signed game hash commits to the move list, so a false result is publicly provable. Optimistic challenges are on the roadmap.</td></tr>
+      <tr><td>Engine assistance</td><td>Not solved by any legality check. The plan is fair-play analysis in tournaments and rating-based matchmaking.</td></tr>
+    </table></div>
+
+    <h2 id="status"><span>11</span>What is live today</h2>
+    <div class="note">This is a hackathon build, and we want to be exact about which parts are real.</div>
+    <ul>
+      <li><b>Working:</b>
+        <ul>
+          <li>two-player real-time play, with the server as referee;</li>
+          <li>MoveCheck run on every move;</li>
+          <li>EIP-712-signed results;</li>
+          <li>the Arena and match chats, and challenges;</li>
+          <li>the escrow contract, with its tests passing;</li>
+          <li>MoveCheck taped out on a fork of X Layer mainnet.</li>
+        </ul>
+      </li>
+      <li><b>Simulated in the app for now:</b>
+        <ul>
+          <li>deposits and payouts, until the escrow is deployed and wired in;</li>
+          <li>Privy sign-in, which is a stand-in screen;</li>
+          <li>the tournament screens.</li>
+        </ul>
+      </li>
+      <li><b>Next on mainnet:</b>
+        <ul>
+          <li>tape out MoveCheck on X Layer;</li>
+          <li>deploy the escrow (testnet first);</li>
+          <li>connect deposits and settlement in the app.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h2 id="roadmap"><span>12</span>Roadmap</h2>
+    <ol>
+      <li><b>Mainnet circuit.</b> Tape out MoveCheck on X Layer and publish its circuit ID.</li>
+      <li><b>Real stakes.</b> Deploy <code>ChessArenaEscrow</code>, then add Privy wallets, deposits and one-tap settlement.</li>
+      <li><b>Tournaments.</b> Entry fees held in escrow, brackets, and prize splits that are paid out by signed results.</li>
+      <li><b>Challenge window (v2).</b> A result can be challenged by submitting the signed move list, and the escrow checks the disputed move with MoveCheck on-chain.</li>
+      <li><b>Hosting on DeWEB.</b> Serve the front end from X Layer DeWEB, so the arena can't be taken down.</li>
+    </ol>
+
+    <h2 id="risks"><span>13</span>Risks and limits</h2>
+    <ul>
+      <li>Smart contracts can have bugs. The escrow is small and tested, but it hasn't been audited yet.</li>
+      <li>The referee is a single signer today. Its powers are limited to signing results of games it actually refereed, and players can always fall back on the timeout refund.</li>
+      <li>Staking on games of skill is regulated differently around the world. Players are responsible for following their local laws, and the app lets players set their own stake limits.</li>
+      <li>Stablecoins carry issuer risk.</li>
+    </ul>
+    <p style="margin-top:28px"><a href="./?nointro#/landing">← Back to Chess Arena</a></p>
+  </article>
+</div>
+<footer>Chess Arena · Powered by TapeOut · Built on X Layer · Built by witman</footer>
+<script>
+  // Follow the arena's saved light/dark choice.
+  try { var m = localStorage.getItem('ca.mode'); if (m) document.documentElement.dataset.theme = m; } catch (e) {}
+</script>
+</body>
+</html>

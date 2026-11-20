@@ -65,8 +65,8 @@ To tape out on mainnet:
 **Also from the ecosystem:** host the front end on **DeWEB**, so it can't be taken down, and keep match records and game hashes as on-chain data.
 
 **Revenue:**
-- a 2.5% fee on each match pot;
-- a 5% cut of tournament entry fees;
+- no fee at launch: the winner takes the whole pot (the contract can never charge more than 3%);
+- no cut of tournament entry fees at launch;
 - later: sponsored tournaments and premium styles.
 
 Players keep coming back for fair, skill-based stakes, ratings and tournaments.
@@ -122,8 +122,8 @@ Checking every chess move onchain costs too much for a live game, so v1 uses a
 4. **Later (v2):** an optimistic window. A result can be challenged by submitting
    the signed move list, and an onchain verifier checks the disputed move.
 
-The protocol takes a small fee (for example 2.5%), set in the contract and
-visible to everyone.
+There is no fee at launch. The contract has a hard cap of 3%, and any fee the
+owner sets is visible to everyone on chain.
 
 ## 6. Contract: `ChessArena.sol`
 

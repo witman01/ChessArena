@@ -18,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** A scripted player: keeps the last state and lets the test wait for conditions. */
 function player(name, pid = name.padEnd(20, '0')) {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
-  const p = { ws, name, state: null, errors: [], created: null, lobby: [] };
+  const p = { ws, name, state: null, errors: [], created: null, lobby: [], chat: {} };
   p.ready = new Promise((r) => ws.on('open', () => { ws.send(JSON.stringify({ t: 'hello', pid, user: name, country: 'NG' })); r(); }));
   ws.on('message', (d) => {
     const m = JSON.parse(d);
@@ -26,6 +26,8 @@ function player(name, pid = name.padEnd(20, '0')) {
     if (m.t === 'error') p.errors.push(m.msg);
     if (m.t === 'created') p.created = m.id;
     if (m.t === 'lobby') p.lobby = m.matches;
+    if (m.t === 'chat-history') p.chat[m.room] = m.msgs;
+    if (m.t === 'chat') (p.chat[m.room] ||= []).push(m.msg);
   });
   p.send = (msg) => ws.send(JSON.stringify(msg));
   p.until = async (fn, what, ms = 3000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn(p)) return true; await sleep(20); } throw new Error(`${name}: timed out waiting for ${what}`); };
@@ -141,6 +143,30 @@ try {
   ok(B2.state.history.at(-1) === 'bxa8=N', 'refreshing puts the player back into the same game');
   await A.until((p) => p.state.players.b.connected === true, 'online again');
   ok(true, 'and they show as online again');
+
+  console.log('Chat');
+  A.send({ t: 'chat', room: 'arena', text: '  hello   arena <b>hi</b>  ' });
+  await C.until((p) => (p.chat.arena || []).some((m) => m.user === 'alice'), 'arena message');
+  const am = C.chat.arena.find((m) => m.user === 'alice');
+  ok(am.text === 'hello arena <b>hi</b>' && am.country === 'NG' && typeof am.at === 'number', 'a group message reaches everyone, trimmed, with sender, country and time');
+  const idc = await newGame(A, B2);
+  A.send({ t: 'chat', room: idc, text: 'good luck' });
+  await B2.until((p) => (p.chat[idc] || []).some((m) => m.text === 'good luck'), 'match message');
+  await sleep(150);
+  ok(!(C.chat[idc] || []).length, 'a match chat reaches only its two players');
+  C.send({ t: 'chat', room: idc, text: 'let me in' });
+  await C.until((p) => p.errors.includes('You are not in that match'), 'outsider refused');
+  ok(true, 'an outsider cannot post in a match chat');
+  A.created = null;
+  A.send({ t: 'create', stake: 25, token: 'USDT', tc: '3+2', color: 'b' });
+  await A.until((p) => p.created, 'created for invite');
+  A.send({ t: 'chat-invite', id: A.created });
+  await C.until((p) => (p.chat.arena || []).some((m) => m.kind === 'invite' && m.match.id === A.created), 'invite');
+  ok(C.chat.arena.find((m) => m.kind === 'invite').match.stake === 25, 'a challenge posted to the group chat carries the stake and match ID');
+  for (let i = 0; i < 8; i++) C.send({ t: 'chat', room: 'arena', text: 'spam ' + i });
+  await C.until((p) => p.errors.includes('Slow down a little'), 'rate limit');
+  ok(true, 'chat is rate limited');
+  A.send({ t: 'cancel', id: A.created });
 
   console.log('Clock');
   const id6 = await newGame(A, B2, { tc: 'test' });

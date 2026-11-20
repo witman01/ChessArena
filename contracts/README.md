@@ -5,7 +5,7 @@ Stakes for Chess Arena on X Layer, in USDT, USD₮0 or USDC.
 The money flow:
 1. Both players lock the same stake.
 2. The game is played under the referee, which checks every move with the TapeOut MoveCheck circuit.
-3. The pot moves only with the referee's EIP-712 signature over `(matchId, outcome, gameHash)`. The winner gets the pot minus a 2.5% fee; a draw refunds both players in full.
+3. The pot moves only with the referee's EIP-712 signature over `(matchId, outcome, gameHash)`. The winner gets the whole pot (there is no fee at launch, and the contract caps any future fee at 3%); a draw refunds both players in full.
 
 Safety exits:
 - the creator can cancel before anyone joins;

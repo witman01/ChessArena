@@ -50,14 +50,25 @@ describe('ChessArenaEscrow', function () {
     expect(await usdt.balanceOf(await escrow.getAddress())).to.equal(U(500));
   });
 
-  it('pays the winner the pot minus 2.5% and the fee to the treasury', async () => {
+  it('pays the winner the whole pot while there is no fee', async () => {
+    await live(50);
+    expect(await escrow.feeBps()).to.equal(0n);
+    const r = await sign('b', ['f3', 'e5', 'g4', 'Qh4#']);
+    await expect(escrow.connect(carol).settle(id, r.outcome, r.gameHash, r.signature))
+      .to.emit(escrow, 'MatchSettled').withArgs(id, B, r.gameHash, bob.address, U(100), 0n);
+    expect(await usdt.balanceOf(bob.address)).to.equal(U(10_000 - 50 + 100));
+    expect(await usdt.balanceOf(alice.address)).to.equal(U(10_000 - 50));
+    expect(await usdt.balanceOf(treasury.address)).to.equal(0n);
+    expect(await usdt.balanceOf(await escrow.getAddress())).to.equal(0n);
+  });
+
+  it('sends a fee to the treasury only if the owner sets one', async () => {
+    await escrow.setFee(100, treasury.address); // 1%
     await live(100);
     const r = await sign('b', ['f3', 'e5', 'g4', 'Qh4#']);
     await expect(escrow.connect(carol).settle(id, r.outcome, r.gameHash, r.signature))
-      .to.emit(escrow, 'MatchSettled').withArgs(id, B, r.gameHash, bob.address, U(195), U(5));
-    expect(await usdt.balanceOf(bob.address)).to.equal(U(10_000 - 100 + 195));
-    expect(await usdt.balanceOf(alice.address)).to.equal(U(10_000 - 100));
-    expect(await usdt.balanceOf(treasury.address)).to.equal(U(5));
+      .to.emit(escrow, 'MatchSettled').withArgs(id, B, r.gameHash, bob.address, U(198), U(2));
+    expect(await usdt.balanceOf(treasury.address)).to.equal(U(2));
     expect(await usdt.balanceOf(await escrow.getAddress())).to.equal(0n);
   });
 
@@ -140,11 +151,11 @@ describe('ChessArenaEscrow', function () {
     expect(await usdt.balanceOf(bob.address)).to.equal(U(10_000));
   });
 
-  it('keeps admin powers with the owner, and caps the fee at 10%', async () => {
+  it('keeps admin powers with the owner, and caps the fee at 3%', async () => {
     await expect(escrow.connect(alice).setReferee(alice.address)).to.be.revertedWithCustomError(escrow, 'OwnableUnauthorizedAccount');
-    await expect(escrow.setFee(1001, treasury.address)).to.be.revertedWithCustomError(escrow, 'BadConfig');
-    await escrow.setFee(500, treasury.address);
-    expect(await escrow.feeBps()).to.equal(500n);
+    await expect(escrow.setFee(301, treasury.address)).to.be.revertedWithCustomError(escrow, 'BadConfig');
+    await escrow.setFee(300, treasury.address);
+    expect(await escrow.feeBps()).to.equal(300n);
   });
 
   it('asks the TapeOut MoveCheck circuit about a move', async () => {

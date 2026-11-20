@@ -35,13 +35,13 @@ contract ChessArenaEscrow is EIP712, ReentrancyGuard, Ownable2Step {
     }
 
     bytes32 public constant RESULT_TYPEHASH = keccak256("Result(bytes32 matchId,uint8 outcome,bytes32 gameHash)");
-    uint16 public constant MAX_FEE_BPS = 1000; // 10%
+    uint16 public constant MAX_FEE_BPS = 300; // 3%, a hard cap the owner can never exceed
 
     mapping(bytes32 => Match) public matches;
     mapping(address => bool) public allowedToken;
     address public referee;
     address public treasury;
-    uint16 public feeBps = 250; // 2.5% of the pot, winners only (draws are refunded in full)
+    uint16 public feeBps = 0; // no fee at launch; winners only if one is ever set (draws are always refunded in full)
     uint64 public settleTimeout = 1 days;
 
     /// @notice The TapeOut MoveCheck circuit: a processor contract and circuit id on X Layer.

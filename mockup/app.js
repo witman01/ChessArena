@@ -187,19 +187,22 @@
   let saved = {};
   try { saved = JSON.parse(store.get('ca.profile') || '{}') || {}; } catch (e) {}
   let guest = ''; try { guest = sessionStorage.getItem('ca.guest') || ''; if (!guest) { guest = 'guest_' + (1000 + Math.floor(Math.random() * 9000)); sessionStorage.setItem('ca.guest', guest); } } catch (e) { guest = 'guest'; }
-  const ME = { user: saved.user || guest, country: saved.country || 'GH', avatar: saved.avatar || '', rating: 1580 };
-  const OPP = { user: 'kingslayer', country: 'NG', rating: 1640 };
+  const ME = { user: saved.user || guest, country: saved.country || 'US', avatar: saved.avatar || '', rating: 1580 };
+  const OPP = { user: 'kingslayer', country: 'US', rating: 1640 };
   const TAKEN = ['kingslayer', 'adaeze', 'tobi_gm', 'sumi_ink', 'oyelowo', 'magnus', 'admin', 'chessarena'];
   const MATCHES = [
-    { id: 'CA-7F3K9Q', stake: 50, tc: '5+0', user: 'kingslayer', country: 'NG', rating: 1640, st: 'wait' },
-    { id: 'CA-2N8P4A', stake: 100, tc: '3+2', user: 'adaeze', country: 'KE', rating: 1712, st: 'ready' },
+    { id: 'CA-7F3K9Q', stake: 50, tc: '5+0', user: 'kingslayer', country: 'US', rating: 1640, st: 'wait' },
+    { id: 'CA-2N8P4A', stake: 100, tc: '3+2', user: 'mei_chen', country: 'CN', rating: 1712, st: 'ready' },
     { id: 'CA-9K1X7R', stake: 250, tc: '10+0', user: 'tobi_gm', country: 'GH', rating: 1890, st: 'live' },
     { id: 'CA-4H6M2T', stake: 25, tc: '1+0', user: 'sumi_ink', country: 'JP', rating: 1502, st: 'wait' },
     { id: 'CA-8Q3W5E', stake: 500, tc: '5+3', user: 'oyelowo', country: 'ZA', rating: 2011, st: 'done' },
   ];
   const BADGE = { wait: 'Waiting', ready: 'Ready', live: 'In progress', done: 'Settled' };
   const STAKES = [10, 25, 50, 100, 250, 500];
-  const fee = (s) => +(s * 2 * 0.025).toFixed(2);
+  // No fee at launch: the winner takes the whole pot. The escrow contract caps any future fee at 3%.
+  const FEE_BPS = 0;
+  const fee = (s) => +(s * 2 * FEE_BPS / 10000).toFixed(2);
+  const feeNote = () => (FEE_BPS ? `${FEE_BPS / 100}% fee` : 'no fee at launch');
   const fmt$ = (n) => n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const tk = (t = S.token) => (t === 'USDC' ? I.usdc : I.usdt);
   const money = (n, t = S.token) => tk(t) + fmt$(n) + ' ' + t;
@@ -208,7 +211,7 @@
   function matchesCard() {
     if (NET.ok) {
       const list = NET.lobby.map((m) => {
-        const h = m.host || { user: 'guest', country: 'GH' };
+        const h = m.host || { user: 'guest', country: 'US' };
         const mine = NET.match && NET.match.id === m.id;
         return `<div class="mitem ${mine ? '' : 'joinable'}" ${mine ? '' : `data-join="${m.id}"`}>${av(h)}
           <div class="mi-txt"><span class="id">${m.id}</span><small>${flag(h.country)}@${h.user} · ${m.tc} · plays ${colorName(m.hostColor)}</small></div>
@@ -253,25 +256,39 @@
   // ---------------- screens ----------------
   const screens = {
     landing() {
-      return `<section class="card hero">
-        <div>
-          <span class="eyebrow">Skill, not luck</span>
-          <h2 class="display">Bet on yourself.<br>Win in Chess Arena.</h2>
-          <p class="lead">Stake USDT or USDC and play in real time. TapeOut circuits on X Layer check every move and the final result on-chain, so nobody can cheat, and the prize goes to the winner only once the result is verified.</p>
-          <div class="row"><button class="btn pri lg" data-go="${S.wallet ? 'create' : 'signin'}">Create Match</button><button class="btn ghost lg" data-go="${S.wallet ? 'join' : 'signin'}">Join Match</button></div>
-          <div class="chips"><span class="chip">${I.xlayer}Settles on X Layer</span><span class="chip">${I.usdt}Stakes in USDT</span><span class="chip">${I.usdc}or USDC</span><span class="chip">${I.chip}Verified by TapeOut</span></div>
+      const on = (i) => (i === 0 ? 'on' : '');
+      return `<section class="card hero hero2">
+        <div class="hero-l">
+          ${powered()}
+          <div class="rot" id="rot">${HERO_SLIDES.map((sl, i) => `<div class="rot-s ${on(i)}" aria-hidden="${i ? 'true' : 'false'}">
+            <span class="eyebrow">${sl.eb}</span>
+            <h2 class="display">${words(sl.h)}</h2>
+            <p class="lead">${sl.p}</p></div>`).join('')}</div>
+          <div class="rot-dots">${HERO_SLIDES.map((_, i) => `<button type="button" data-rot="${i}" class="${on(i)}" aria-label="Message ${i + 1}"><i></i></button>`).join('')}</div>
+          <div class="row"><button class="btn pri lg" data-go="${S.wallet ? 'create' : 'signin'}">Create Match ${I.arrow}</button><button class="btn ghost lg" data-go="${S.wallet ? 'join' : 'signin'}">Join Match</button></div>
+          <div class="chips"><span class="chip">${I.xlayer}Settles on X Layer</span><span class="chip">${I.usdt}USDT</span><span class="chip">${I.usdc}USDC</span><span class="chip">${I.chip}Verified by TapeOut</span></div>
         </div>
         <div class="hero-r">
-          <div class="hero-board"><img class="hero-sticker" src="img/logo-full.png" alt="">${framed(board(fenGrid(MID_FEN), { marks: { last: ['g1', 'g8'] } }))}</div>
-          <div class="hero-stats"><div><b>12,840</b><small>Matches settled</small></div><div><b>${I.usdt}1.42M</b><small>Paid out</small></div><div><b>418k</b><small>Moves verified</small></div></div>
+          <div class="hero-board"><img class="hero-sticker" src="img/logo-full.png" alt="">${framed(board(fenGrid(MID_FEN), { marks: { last: ['g1', 'g8'] } }))}
+            <div class="hb-float f1">${av({ user: 'mei_chen' }, 'sm')}<span><b>@mei_chen ${flag('CN')}</b><small>gg! rematch for 100?</small></span></div>
+            <div class="hb-float f2"><span class="hb-ok">${I.check}</span><span><b>Move 23 verified</b><small>MoveCheck · 4,130 gates</small></span></div>
+            <div class="hb-float f3">${I.trophy}<span><b>+100 USDT</b><small>won by checkmate</small></span></div>
+          </div>
+          <div class="hero-stats"><div><b>12,840</b><small>Matches settled</small></div><div><b>${I.usdt}1.42M</b><small>Paid out</small></div><div><b>0%</b><small>Fee at launch</small></div></div>
         </div>
       </section>
-      <section class="feat3 feat4">
-        ${[['Stake', 'Both players lock the same stake in USDT or USDC. OKB covers gas.'],
-          ['Play', 'Real-time chess. Every move is signed by the player who made it.'],
-          ['Verify', 'TapeOut NAND and LATCH circuits hold the board and check every move and the result on-chain.'],
-          ['Get paid', 'Only a verified result releases the prize. No trusted referee, no cheating.']]
-          .map(([t, d], i) => `<div class="card feat"><span class="feat-ic">${i + 1}</span><div><h3>${t}</h3><p>${d}</p></div></div>`).join('')}
+      <section class="how">
+        <div class="how-h"><div><span class="eyebrow">How it works</span><h3>From stake to payout in four moves</h3></div><button class="btn ghost sm" data-act="intro">${I.play} Watch the intro</button></div>
+        <div class="flow">${HOW.map((h, i) => `<article class="fstep" style="--i:${i}">
+            <div class="fs-top"><span class="fs-ic">${h.ic}</span><span class="fs-n">0${i + 1}</span></div>
+            <h4>${h.t}</h4><p>${h.d}</p><span class="fs-tag">${h.tag}</span>
+          </article>`).join('')}</div>
+      </section>
+      <section class="feat-band">
+        ${[[I.chat, 'Group chat', 'Talk to every player online, post a challenge and get a game in seconds.', 'chat'],
+          [I.trophy, 'Anti-cheat tournaments', 'Knockouts and arenas where every move of every game is checked.', 'tournaments'],
+          [I.doc, 'Read the whitepaper', 'How the circuit, the referee and the escrow fit together.', 'paper']]
+          .map(([ic, t, d, k]) => `<a class="card fb" ${k === 'paper' ? 'href="whitepaper.html"' : k === 'chat' ? 'data-chat-toggle' : `data-go="${k}"`}><span class="fb-ic">${ic}</span><span><b>${t}</b><small>${d}</small></span><span class="fb-go">${I.arrow}</span></a>`).join('')}
       </section>`;
     },
 
@@ -301,12 +318,13 @@
 
     lobby() {
       return `<div class="split">
-        <section class="card">${cardH('Quick actions', '')}
+        <section class="card">
           ${signedIn()}
           <div class="tabs"><button class="btn pri sm" data-go="create">Create Match</button><button class="btn ghost sm" data-go="join">Join Match</button><button class="btn ghost sm" data-go="tournaments">Tournaments</button></div>
           <label class="field"><span>Join by match ID</span><input class="input mono" id="lobby-id" placeholder="CA-7F3K9Q" autocomplete="off"></label>
           <button class="btn pri block" data-act="find">Find match</button>
           <button class="btn ghost block" style="margin-top:8px" data-act="practice">Practice against the bot</button>
+          <button class="btn ghost block" style="margin-top:8px" data-chat-toggle>${I.chat} Open the group chat</button>
           <div class="hr"></div>
           <div class="row" style="justify-content:space-between"><div><small class="muted">Record</small><div><b>14W</b> · 6L · 2D</div></div><div style="text-align:right"><small class="muted">Net winnings</small><div class="row" style="color:var(--good);font-weight:700;gap:4px;justify-content:flex-end">+${I.usdt}1,240.00</div></div></div>
         </section>
@@ -316,17 +334,24 @@
 
     create() {
       return `<div class="split">
-        <section class="card">${cardH('New match', '')}
+        <section class="card">
           ${signedIn()}
-          <div class="field" style="margin-top:16px"><span>Stake per player</span><div class="stake-grid" data-group="stake">${STAKES.map((v) => `<button type="button" data-v="${v}" class="${v === S.stake ? 'on' : ''}">${tk()}${fmt$(v)}</button>`).join('')}</div></div>
-          <label class="field"><span>Or a custom amount</span><span class="at-wrap">${tk()}<input id="stake-custom" class="input" inputmode="decimal" placeholder="e.g. 1,000"></span></label>
-          <div class="field"><span>Token</span><div class="seg" data-group="token"><button class="${S.token === 'USDT' ? 'on' : ''}" data-v="USDT">${I.usdt}USDT</button><button class="${S.token === 'USDC' ? 'on' : ''}" data-v="USDC">${I.usdc}USDC</button></div></div>
-          <div class="field"><span>Time control</span><div class="seg" data-group="tc">${['1+0', '3+2', '5+0', '10+0'].map((v) => `<button data-v="${v}" class="${v === S.tc ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-          <div class="field"><span>Your colour</span><div class="seg" data-group="color">${[['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(([v, n]) => `<button data-v="${v}" class="${(S.color || 'w') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
-          <div class="sum" id="sum"></div>
-          <button class="btn pri block" style="margin-top:14px" data-act="gen">Generate Match ID</button>
+          <div class="stk" id="stk">
+            <div class="stk-top"><span>Stake per player</span><div class="seg sm" data-group="token"><button class="${S.token === 'USDT' ? 'on' : ''}" data-v="USDT">${I.usdt}USDT</button><button class="${S.token === 'USDC' ? 'on' : ''}" data-v="USDC">${I.usdc}USDC</button></div></div>
+            <div class="stk-main">
+              <button type="button" class="stk-step" data-step="-1" aria-label="Lower the stake">${I.chevL}</button>
+              <label class="stk-val"><span class="stk-tk">${tk()}</span><input id="stake-in" inputmode="decimal" value="${S.stake}" aria-label="Stake amount" autocomplete="off"><em>${S.token}</em></label>
+              <button type="button" class="stk-step" data-step="1" aria-label="Raise the stake">${I.chevR}</button>
+            </div>
+            <input type="range" class="stk-range" id="stake-range" min="5" max="1000" step="5" value="${Math.min(1000, S.stake)}" aria-label="Stake slider" style="--v:${stakePct()}%">
+            <div class="stake-grid stk-quick" data-group="stake">${STAKES.map((v) => `<button type="button" data-v="${v}" class="${v === S.stake ? 'on' : ''}">${fmt$(v)}</button>`).join('')}</div>
+          </div>
+          <div class="chev" id="sum"></div>
+          <div class="field"><span>Time control</span><div class="seg full" data-group="tc">${['1+0', '3+2', '5+0', '10+0'].map((v) => `<button data-v="${v}" class="${v === S.tc ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+          <div class="field"><span>Your colour</span><div class="seg full" data-group="color">${[['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(([v, n]) => `<button data-v="${v}" class="${(S.color || 'w') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+          <label class="post-chk"><input type="checkbox" id="post-chat" ${S.postChat !== false ? 'checked' : ''}><span>Also post it to the group chat, so anyone can take it</span></label>
+          <button class="btn pri block lg" style="margin-top:12px" data-act="gen">Create match ${I.arrow}</button>
           <div id="gen-out"></div>
-          <p class="note">A new unique ID is generated every time.</p>
         </section>
         ${matchesCard()}
       </div>`;
@@ -335,7 +360,7 @@
     join() {
       const id = (routeParam() || '').toUpperCase();
       const lm = NET.ok ? NET.lobby.find((x) => x.id === id) : null;
-      const m = lm ? { user: (lm.host || {}).user || 'guest', country: (lm.host || {}).country || 'GH', avatar: (lm.host || {}).avatar, rating: 1500, stake: lm.stake, token: lm.token, tc: lm.tc, you: lm.hostColor === 'w' ? 'Black' : 'White' }
+      const m = lm ? { user: (lm.host || {}).user || 'guest', country: (lm.host || {}).country || 'US', avatar: (lm.host || {}).avatar, rating: 1500, stake: lm.stake, token: lm.token, tc: lm.tc, you: lm.hostColor === 'w' ? 'Black' : 'White' }
         : NET.ok ? null : { ...MATCHES[0], token: S.token, you: 'White' };
       return `<div class="split">
         <section class="card">${cardH('Join', '')}
@@ -393,45 +418,35 @@
             <div class="bk-col"><small>Final</small><div class="bk-m bk-tbd"><div class="bk-p"><span>Winner SF1</span></div><div class="bk-p"><span>Winner SF2</span></div></div></div>
           </div>
           <button class="btn pri block" data-act="register">Register · pay 100 USDC</button>
-          <p class="note">The platform keeps 5% of entry fees. Prizes are paid from the pool only after the TapeOut circuits confirm each result.</p>
+          <p class="note">No platform cut at launch: the whole pool goes to the players. Prizes are paid only after the TapeOut circuit has checked every move.</p>
         </section>
       </div>`;
     },
 
     waiting() {
       const g = G(), link = inviteLink(g.id);
-      return `<section class="card stack">
-        ${back()}
+      return `<section class="card room">
+        <div class="room-h">${back()}<span class="sp"></span><span class="badge wait">Waiting for an opponent</span></div>
+        ${versus(g, g.opp)}
         <div class="idbox"><div><small>Match ID</small><b id="match-id">${g.id}</b></div><span class="sp"></span><button class="btn ghost sm" data-copy="${g.id}">${I.copy} Copy</button></div>
-        <div class="players">
-          ${pcard(g.me, colorName(g.me.color), connBadge(g.me))}
-          <div class="vs">VS</div>
-          ${g.opp ? pcard(g.opp, colorName(g.opp.color), connBadge(g.opp)) : `<div class="pcard ghosted"><span class="av lg ghost-av">?</span><b>Opponent</b><small>Waiting to join…</small><span class="badge wait">Not connected</span></div>`}
-        </div>
-        <div class="box"><div class="kv"><small>Stake</small><b>${money(g.stake, g.token)} each · pot ${money(g.stake * 2, g.token)}</b></div><div class="kv"><small>Time control</small><b>${g.tc}</b></div></div>
         <label class="field"><span>Invite link</span><span class="at-wrap"><input class="input mono" id="invite" readonly value="${link}"><button type="button" class="btn ghost sm" data-copy="${link}" style="margin-right:4px">${I.copy}</button></span></label>
         <div class="row">
-          ${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : ''}
+          <button class="btn pri" data-act="post-invite">${I.chat} Post to group chat</button>
+          ${navigator.share ? `<button class="btn ghost" data-act="share" data-link="${link}">${I.link} Share</button>` : ''}
           <span class="sp"></span>
-          <button class="btn pri" disabled>Start Game</button>
+          ${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : ''}
         </div>
-        <p class="note">${g.online ? 'Send the link or the match ID to your opponent. This page moves on by itself when they join.' : 'The game server is offline, so this is a preview. <a data-go="opponent">Simulate the opponent joining →</a>'}</p>
+        <p class="note">${g.online ? 'Send the link, or post the challenge to the group chat. This page moves on by itself when someone joins.' : 'The game server is offline, so this is a preview. <a data-go="opponent">Simulate the opponent joining →</a>'}</p>
       </section>`;
     },
 
     opponent() {
       const g = G(), opp = g.opp || { ...OPP, color: 'b' };
-      return `<section class="card stack">
-        ${back()}
-        <div class="row"><h2 style="font-family:var(--fh);font-size:22px">Opponent connected</h2><span class="badge ok">Live</span></div>
-        <p class="muted">Deposit your stake to lock the game. The match starts when both stakes are in.</p>
-        <div class="players">
-          ${pcard(g.me, colorName(g.me.color), connBadge(g.me))}
-          <div class="vs">VS</div>
-          ${pcard(opp, colorName(opp.color), connBadge(opp))}
-        </div>
-        <div class="box"><div class="kv"><small>Stake</small><b>${money(g.stake, g.token)} each</b></div><div class="kv"><small>Pot</small><b>${money(g.stake * 2, g.token)}</b></div><div class="kv"><small>Time control</small><b>${g.tc}</b></div><div class="kv"><small>Match ID</small><b class="mono">${g.id}</b></div></div>
-        <div class="row"><button class="btn pri" data-go="escrow">Go to deposit ${I.arrow}</button>${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : ''}</div>
+      return `<section class="card room">
+        <div class="room-h">${back()}<span class="sp"></span><span class="badge ok">Opponent connected</span></div>
+        ${versus(g, opp)}
+        <p class="muted center-t">Deposit your stake to lock the game. The match starts when both stakes are in.</p>
+        <div class="row" style="justify-content:center"><button class="btn pri lg" data-go="escrow">Go to deposit ${I.arrow}</button>${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : ''}<button class="btn ghost" data-chat-toggle="match">${I.chat} Say hi</button></div>
       </section>`;
     },
 
@@ -439,13 +454,15 @@
       const g = G(), opp = g.opp || { ...OPP, color: 'b' };
       const mine = g.online && !!g.me.deposited, theirs = g.online && !!opp.deposited;
       const step = (n, txt) => `<li class="${mine ? 'done' : n === 1 ? 'on' : ''}"><i>${mine ? '✓' : n}</i>${txt}</li>`;
-      return `<section class="card stack">
-        <div class="row"><span class="pill">${tk(g.token)}Stake: ${fmt$(g.stake)} ${g.token} each</span><span class="muted mono row" style="font-size:12px;gap:6px">${I.xlayer}Arena escrow · X Layer</span></div>
+      return `<section class="card room">
+        <div class="room-h"><span class="pill">${tk(g.token)}Stake: ${fmt$(g.stake)} ${g.token} each</span><span class="sp"></span><span class="muted mono row" style="font-size:12px;gap:6px">${I.xlayer}Arena escrow · X Layer</span></div>
+        ${versus(g, opp, { me: mine ? 'ok' : 'wait', opp: theirs ? 'ok' : 'wait' })}
+        <div class="chev big">${chevron([['You deposit', fmt$(g.stake)], ['Escrow holds', fmt$(g.stake * 2)], ['Winner gets', fmt$(g.stake * 2 - fee(g.stake))]], g.token)}</div>
         <div class="grid2">
           <div class="pcard left">
             <div class="who">${av(g.me)}<div><b>Your deposit</b><small>Status: <span id="my-st" class="badge ${mine ? 'ok' : 'wait'}">${mine ? 'Confirmed' : 'Pending'}</span></small></div></div>
             <ol class="steps" id="my-steps">${step(1, `Approve ${tk(g.token)}${g.token} spending`)}${step(2, `Deposit ${fmt$(g.stake)} ${g.token} into escrow`)}${step(3, 'Confirmed on X Layer')}</ol>
-            <button class="btn pri block" id="dep-btn" data-act="deposit" ${mine ? 'disabled' : ''}>${mine ? I.check + ' Deposited' : `Deposit ${fmt$(g.stake)} ${g.token}`}</button>
+            ${mine ? `<div class="s2 done ok"><div class="s2-fill"></div><span class="s2-txt">${I.check} Deposited</span><span class="s2-knob">${I.check}</span></div>` : slider('deposit', `Slide to deposit ${fmt$(g.stake)} ${g.token}`)}
             <p class="note" id="my-tx">${g.online ? 'Deposits are simulated for now. The real escrow on X Layer comes next.' : 'Your Privy wallet asks you to approve. Gas is paid in OKB.'}</p>
           </div>
           <div class="pcard left">
@@ -483,6 +500,7 @@
             <div class="tape-st" id="tape-st">${I.check}<span>${g.online ? refereeLine() : 'Every move verified'}</span></div>
           </div>
           <div class="row"><button class="btn ghost sm" data-act="draw">Offer draw</button><button class="btn danger sm" data-act="resign">${I.flag} Resign</button></div>
+          ${g.online ? `<div class="mchat"><div class="mchat-h">${I.chat}<b>Match chat</b><small>Only you two can see this</small></div>${chatBox(g.id, 'Message @' + esc(opp.user))}</div>` : ''}
           <p class="note">${g.online ? 'Click a piece, then a highlighted square. Each move must pass the TapeOut MoveCheck circuit.' : 'The game server is offline, so you are playing a bot. Start the server to play a real opponent.'}</p>
         </section>
       </div>`;
@@ -518,7 +536,7 @@
           <div class="pcard left">
             <b>Payout</b><small>${draw ? 'Refund to each player' : win ? 'Total payout to you' : 'Your result'}</small>
             <div class="payout ${!win && !draw ? 'neg' : ''}">${tk(t)}${draw ? fmt$(g.stake) + ' ' + t : win ? fmt$(net) + ' ' + t : '−' + fmt$(g.stake) + ' ' + t}</div>
-            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${t} − 2.5% fee (${fmt$(f)} ${t}).${g.online ? ' Payouts are simulated until the X Layer escrow is live.' : ''}</p>
+            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${t}${f ? ` − fee ${fmt$(f)} ${t}` : ' · no fee at launch, the winner takes it all'}.${g.online ? ' Payouts are simulated until the X Layer escrow is live.' : ''}</p>
           </div>
           <div class="pcard proof left">
             <b class="row" style="gap:6px">${I.chip}${g.online ? 'Checked and signed' : 'Verified on-chain by TapeOut'}</b><small>${g.online ? 'Every move passed the TapeOut MoveCheck circuit; the referee signed the result' : 'Anyone can check this result on X Layer'}</small>
@@ -594,7 +612,7 @@
       </div>
     </header>`;
   }
-  const footer = () => `<footer class="foot"><span>Chess Arena · ${FRAMES.length} screens · Real-time · ${jp() ? 'Japanese' : 'Classic'} · ${S.mode === 'dark' ? 'Dark' : 'Light'}</span><span>${jp() ? 'Music: Koto performance by Torsodog (CC BY 3.0) · Shika no Tōne, Araki Kodō III (public domain) · ' : ''}<span class="row" style="display:inline-flex;gap:5px">${I.xlayer}Settles on <b>X Layer</b></span> · Built by <b>witman</b></span></footer>`;
+  const footer = () => `<footer class="foot">${powered()}<span><a href="whitepaper.html">Whitepaper</a> · <a data-act="intro">Replay the intro</a> · ${jp() ? 'Music: Koto performance by Torsodog (CC BY 3.0) · Shika no Tōne, Araki Kodō III (public domain) · ' : ''}Built by <b>witman</b></span></footer>`;
 
   let cleanup = [];
   let navBusy = false;
@@ -617,18 +635,13 @@
     const id = FRAMES.some((f) => f.id === current()) ? current() : 'landing';
     const f = FRAMES[frameIndex(id)];
     const app = $('#app');
-    app.innerHTML = `<div class="page">${header()}<div class="ph"><div><h1>${brush(f.name)}</h1><p>${f.sub}</p></div></div><div class="enter">${screens[id]()}</div>${footer()}</div>`;
-    $('#mb-num').textContent = String(frameIndex(id) + 1).padStart(2, '0');
-    $('#mb-name').textContent = f.name;
+    app.innerHTML = `<div class="page">${header()}<div class="enter">${screens[id]()}</div>${footer()}</div>`;
     document.title = (id === 'landing' ? '' : f.name + ' · ') + 'Chess Arena';
     if (id === 'create') updSum();
+    if (id === 'landing') startRotator();
+    renderChatLists();
     if (id === 'live') initLive();
     if (id === 'result') { const t = setTimeout(() => { const el = $('#settle'); if (el) { el.className = 'badge ok'; el.innerHTML = 'Settled · block 4,812,337'; } }, 2200); cleanup.push(() => clearTimeout(t)); }
-    buildMenu(id);
-  }
-
-  function buildMenu(id) {
-    $('#mb-menu').innerHTML = FRAMES.map((f, i) => `<button data-frame="${f.id}" class="${f.id === id ? 'on' : ''}"><span>${String(i + 1).padStart(2, '0')}</span>${f.name}</button>`).join('');
   }
 
   function toast(msg, kind = 'info') { islandNote(msg, kind); }
@@ -703,13 +716,15 @@
   // Winner: ribbons, streamers and confetti all over the screen, plus a Victory ribbon.
   // Loser: the screen drains to grey, chess pieces tumble down, and a Defeat ribbon.
   const FX = { cv: null, ctx: null, parts: [], raf: 0, t0: 0 };
-  function celebrate(kind, sub) {
+  function celebrate(kind, sub, opts = {}) {
+    if (opts.banner !== false) {
     const banner = document.createElement('div');
     banner.className = 'ribbon-banner ' + kind;
     banner.innerHTML = `<div class="rb"><b>${{ win: 'Victory', lose: 'Defeat', draw: 'Draw' }[kind]}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
     document.body.appendChild(banner);
     setTimeout(() => banner.classList.add('out'), 2900);
     setTimeout(() => banner.remove(), 3500);
+    }
     if (kind === 'lose') { document.body.classList.add('defeat'); setTimeout(() => document.body.classList.remove('defeat'), 3200); }
     if (!FX.cv) { FX.cv = document.createElement('canvas'); FX.cv.id = 'fx'; document.body.appendChild(FX.cv); FX.ctx = FX.cv.getContext('2d'); }
     const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
@@ -718,7 +733,7 @@
     const few = REDUCED ? 0.25 : W < 600 ? 0.6 : 1;
     FX.parts = [];
     if (kind === 'win' || kind === 'draw') {
-      const pal = kind === 'win' ? ['#2D3327', '#c9a86a', '#f3e6cf', '#e8b84a', '#3c7a4b', '#ffffff', '#b23b2e', '#6b4b32'] : ['#c9a86a', '#d9d4c7', '#ffffff', '#8a7d6c'];
+      const pal = opts.palette || (kind === 'win' ? ['#2D3327', '#c9a86a', '#f3e6cf', '#e8b84a', '#3c7a4b', '#ffffff', '#b23b2e', '#6b4b32'] : ['#c9a86a', '#d9d4c7', '#ffffff', '#8a7d6c']);
       const conf = Math.round((kind === 'win' ? 220 : 70) * few);
       for (let i = 0; i < conf; i++) {
         const left = i % 2 === 0, cannon = i < conf * 0.6;
@@ -789,14 +804,15 @@
   function updSum() {
     const el = $('#sum'); if (!el) return;
     const f = fee(S.stake), pot = S.stake * 2;
-    el.innerHTML = `You stake <b>${money(S.stake)}</b> · opponent stakes <b>${money(S.stake)}</b><br>Winner gets <b>${money(pot - f)}</b> (2.5% fee) · draw refunds both · ${S.tc}`;
+    el.innerHTML = chevron([['You stake', fmt$(S.stake)], ['Pot', fmt$(pot)], ['Winner gets', fmt$(pot - f)]], S.token)
+      + `<p class="chev-note">${feeNote()[0].toUpperCase() + feeNote().slice(1)} · a draw refunds both · ${S.tc}</p>`;
+    const r = $('#stake-range'); if (r) r.style.setProperty('--v', stakePct() + '%');
+    if (!el.dataset.shown) { el.dataset.shown = '1'; setTimeout(() => el.classList.add('ready'), 700); }
   }
 
   // ---------------- interactions ----------------
   document.addEventListener('click', (e) => {
-    const menu = $('#mb-menu');
-    if (!e.target.closest('#mb-menu,[data-menu]')) menu.hidden = true;
-    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-prev],[data-next],[data-menu],[data-frame],[data-copy],[data-toggle],[data-av],[data-country],.seg button,.stake-grid button,#live-board .sq');
+    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
     if (!e.target.closest('#cp')) { const pop = $('.cp-pop'); if (pop) pop.hidden = true; }
     if (!t) return;
     if (t.matches('[data-stop]') && !e.target.closest('[data-go],[data-act],button')) return;
@@ -811,6 +827,7 @@
     if (t.dataset.join) {
       if (!S.wallet) return go('signin');
       S.matchId = t.dataset.join; sstore.set('ca.match', t.dataset.join); S.practice = false;
+      if (CHAT.open) chatOpen(false);
       return netSend({ t: 'join', id: t.dataset.join });
     }
     if (t.matches('#live-board .sq')) return clickSquare(t.dataset.sq);
@@ -819,12 +836,15 @@
     if (t.hasAttribute('data-toggle-mode')) { setMode(S.mode === 'dark' ? 'light' : 'dark'); return render(); }
     if (t.hasAttribute('data-sound') && !jp()) return toast('Switch to the Japanese style to hear the koto');
     if (t.hasAttribute('data-sound')) { setSound(!soundOn); return toast(soundOn ? 'Koto music on' : 'Music off'); }
-    if (t.hasAttribute('data-menu')) { menu.hidden = !menu.hidden; return; }
-    if (t.dataset.frame) { menu.hidden = true; return go(t.dataset.frame); }
-    if (t.hasAttribute('data-prev') || t.hasAttribute('data-next')) {
-      const i = frameIndex(current()) + (t.hasAttribute('data-next') ? 1 : -1);
-      return go(FRAMES[(i + FRAMES.length) % FRAMES.length].id);
-    }
+    if (t.hasAttribute('data-intro-start')) return startIntro(t.dataset.introStart !== 'mute');
+    if (t.hasAttribute('data-intro-snd')) return introSound(!SFX.on);
+    if (t.hasAttribute('data-intro-skip') || t.hasAttribute('data-intro-done')) return closeIntro();
+    if (t.dataset.rot) return rotTo(+t.dataset.rot, true);
+    if (t.dataset.step) return stepStake(+t.dataset.step);
+    if (t.hasAttribute('data-chat-toggle')) { e.preventDefault(); return chatOpen(CHAT.open && !t.dataset.chatToggle ? false : true, t.dataset.chatToggle || null); }
+    if (t.hasAttribute('data-chat-close')) return chatOpen(false);
+    if (t.dataset.chatTab) { CHAT.tab = t.dataset.chatTab; return renderChat(); }
+    if (t.hasAttribute('data-chat-challenge')) return postChallenge();
     if (t.dataset.av) {
       ME.avatar = t.dataset.av;
       document.querySelectorAll('.av-pick').forEach((b) => b.classList.toggle('on', b === t));
@@ -842,9 +862,7 @@
     if (t.dataset.act) return act(t.dataset.act, t);
     if (t.matches('.stake-grid button')) {
       t.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t));
-      S.stake = +t.dataset.v;
-      const c = $('#stake-custom'); if (c) c.value = '';
-      return updSum();
+      return setStake(+t.dataset.v);
     }
     if (t.matches('.seg button')) {
       t.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t));
@@ -873,10 +891,12 @@
   document.addEventListener('input', (e) => {
     if (e.target.id === 'ob-user') checkUser();
     if (e.target.id === 'cp-q') $('#cp-list').innerHTML = countryList(e.target.value);
-    if (e.target.id === 'stake-custom') {
+    if (e.target.id === 'stake-in') {
       const n = parseFloat(e.target.value.replace(/,/g, ''));
-      if (n > 0) { S.stake = Math.round(n * 100) / 100; document.querySelectorAll('.stake-grid button').forEach((b) => b.classList.remove('on')); updSum(); }
+      if (n > 0) setStake(Math.min(100000, Math.round(n * 100) / 100), 'input');
     }
+    if (e.target.id === 'stake-range') setStake(+e.target.value, 'range');
+    if (e.target.id === 'post-chat') S.postChat = e.target.checked;
   });
   document.addEventListener('change', (e) => {
     if (e.target.id !== 'av-file' || !e.target.files[0]) return;
@@ -913,17 +933,19 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input,select,textarea')) return;
-    if (e.key === 'ArrowRight') $('[data-next]').click();
-    if (e.key === 'ArrowLeft') $('[data-prev]').click();
-    if (e.key === 'Escape') $('#mb-menu').hidden = true;
+    if (e.key === 'Escape' && CHAT.open) chatOpen(false);
+    if (e.key === 'Escape' && $('#intro')) closeIntro();
   });
 
   const later = (ms, fn) => { const t = setTimeout(fn, ms); cleanup.push(() => clearTimeout(t)); };
 
   function act(a, el) {
+    if (a === 'intro') return openIntro();
+    if (a === 'post-invite') return postChallenge();
+    if (a === 'share') { navigator.share({ title: 'Chess Arena', text: `Play me for ${fmt$(G().stake)} ${G().token} on Chess Arena`, url: el.dataset.link }).catch(() => {}); return; }
     if (a === 'gen' && NET.ok) {
       el.disabled = true; el.innerHTML = '<span class="spin"></span> Creating…';
+      S.postNext = S.postChat !== false;
       netSend({ t: 'create', stake: S.stake, token: S.token, tc: S.tc, color: S.color === 'r' ? 'random' : S.color || 'w' });
       return;
     }
@@ -956,6 +978,7 @@
       later(3300, () => {
         steps[2].className = 'done'; steps[2].querySelector('i').textContent = '✓';
         el.innerHTML = I.check + ' Deposited';
+        const tr = el.closest('.s2'); if (tr) { tr.classList.add('ok'); tr.querySelector('.s2-knob').innerHTML = I.check; }
         $('#my-st').className = 'badge ok'; $('#my-st').textContent = 'Confirmed';
         $('#my-tx').textContent = 'tx 0x51c2…8ad0 · block 4,812,021';
         $('#op-st').className = 'badge live'; $('#op-st').textContent = 'Confirming';
@@ -1064,12 +1087,19 @@
   }
   function onNet(m) {
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
+    if (m.t === 'chat-history') { CHAT.rooms[m.room] = m.msgs || []; return renderChat(); }
+    if (m.t === 'chat') return chatIncoming(m.room, m.msg);
     if (m.t === 'lobby') {
-      NET.lobby = m.matches; NET.online = m.online;
+      NET.lobby = m.matches; NET.online = m.online; CHAT.people = m.people || [];
+      renderPeople();
       const card = $('#mcard'); if (card) card.outerHTML = matchesCard();
       return;
     }
-    if (m.t === 'created') { S.matchId = m.id; sstore.set('ca.match', m.id); S.practice = false; return; }
+    if (m.t === 'created') {
+      S.matchId = m.id; sstore.set('ca.match', m.id); S.practice = false;
+      if (S.postNext) { S.postNext = false; NET.ws.send(JSON.stringify({ t: 'chat-invite', id: m.id })); toast('Challenge posted to the group chat'); }
+      return;
+    }
     if (m.t === 'error') {
       if (m.for === 'watch') { S.matchId = ''; sstore.set('ca.match', ''); return; }
       const box = $('#join-err'); if (box && m.for === 'join') box.textContent = m.msg;
@@ -1087,6 +1117,7 @@
     }
     const prevStatus = cur && cur.id === m.id ? cur.status : null;
     NET.match = m;
+    if (m.you && !CHAT.rooms[m.id] && NET.ok) { CHAT.rooms[m.id] = []; NET.ws.send(JSON.stringify({ t: 'chat-sync', room: m.id })); }
     S.matchId = m.id; sstore.set('ca.match', m.id);
     const id = current();
     if (m.status !== prevStatus) {
@@ -1355,12 +1386,579 @@
     later(1600, () => go('result'));
   }
 
+  // =====================================================================
+  // v8: landing slides, stake entry, match room, chat, the intro film
+  // =====================================================================
+  Object.assign(I, {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+    chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
+    chevR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 5l7 7-7 7"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    swords: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 2 2M8 17l-3 3"/></svg>',
+    coins: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3"/></svg>',
+    knight: '<span class="glyph-ic" aria-hidden="true">♞</span>',
+  });
+
+  const powered = () => `<a class="powered" href="whitepaper.html" title="Read the whitepaper"><span>${I.chip}Powered by <b>TapeOut</b></span><i></i><span>${I.xlayer}Built on <b>X Layer</b></span></a>`;
+
+  // ---------- landing: sliding headlines ----------
+  const HERO_SLIDES = [
+    { eb: 'Skill, not luck', h: 'Bet on yourself.|Win in Chess Arena.', p: 'Stake USDT or USDC and play anyone in real time. The winner takes the whole pot.' },
+    { eb: 'Anti-cheat by design', h: 'Every move checked|by a TapeOut circuit.', p: 'MoveCheck, 4,130 NAND gates on X Layer, decides whether each move is legal. An illegal move never reaches the board.' },
+    { eb: 'Play the world', h: 'Shanghai. New York.|Lagos. One board.', p: 'Find an opponent in the group chat, post a challenge and be playing in seconds.' },
+    { eb: 'No fee at launch', h: 'Stake 50.|Win 100.', p: 'Both stakes wait in an escrow contract on X Layer. A signed result pays the winner everything; a draw refunds both.' },
+    { eb: 'Your keys, your stake', h: 'Locked on-chain,|not with us.', p: 'Sign in with Privy and get a wallet in one step. Gas is paid in OKB, stakes stay in your name until the game ends.' },
+  ];
+  const words = (h) => { let n = 0; return h.split('|').map((line) => line.split(' ').map((w) => `<span class="w" style="--w:${n++}"><span>${w}</span></span>`).join(' ')).join('<br>'); };
+  const letters = (t) => t.split('').map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+  const ROT = { i: 0, t: 0 };
+  function rotTo(i, byUser) {
+    const sl = document.querySelectorAll('#rot .rot-s'); if (!sl.length) return;
+    ROT.i = (i + sl.length) % sl.length;
+    sl.forEach((el, k) => {
+      if (k === ROT.i) { el.classList.remove('out'); el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); }
+      else { if (el.classList.contains('on')) el.classList.add('out'); el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
+    });
+    document.querySelectorAll('.rot-dots button').forEach((b, k) => b.classList.toggle('on', k === ROT.i));
+    if (byUser) startRotator(true);
+  }
+  function startRotator(keep) {
+    clearInterval(ROT.t);
+    if (!keep) ROT.i = 0;
+    ROT.t = setInterval(() => { if (!document.hidden && !$('#intro')) rotTo(ROT.i + 1); }, 4400);
+    cleanup.push(() => clearInterval(ROT.t));
+  }
+  const HOW = [
+    { ic: I.coins, t: 'Stake', d: 'Both players lock the same stake in USDT or USDC in an escrow contract on X Layer. OKB pays the gas.', tag: 'Escrow · X Layer' },
+    { ic: I.knight, t: 'Play', d: 'Real-time chess on clocks the server keeps, with a private chat to your opponent.', tag: 'Live · 1 to 10 minutes' },
+    { ic: I.chip, t: 'Verify', d: 'Every move has to pass MoveCheck, a 4,130-gate NAND circuit taped out with TapeOut.', tag: 'TapeOut · NAND gates' },
+    { ic: I.trophy, t: 'Get paid', d: 'The referee signs the result and the escrow pays the winner the whole pot. A draw refunds both.', tag: '0% fee at launch' },
+  ];
+
+  // ---------- stake entry ----------
+  const stakePct = () => Math.max(0, Math.min(100, Math.round((Math.min(1000, S.stake) - 5) / 995 * 100)));
+  function setStake(v, from) {
+    if (!(v > 0)) return;
+    S.stake = v;
+    const inp = $('#stake-in'); if (inp && from !== 'input') inp.value = String(v);
+    const r = $('#stake-range'); if (r && from !== 'range') r.value = Math.min(1000, v);
+    document.querySelectorAll('.stk-quick button').forEach((b) => b.classList.toggle('on', +b.dataset.v === v));
+    const val = $('.stk-val'); if (val) { val.classList.remove('bump'); void val.offsetWidth; val.classList.add('bump'); }
+    updSum();
+  }
+  function stepStake(d) {
+    const v = S.stake, step = v < 50 ? 5 : v < 200 ? 10 : v < 1000 ? 50 : 100;
+    setStake(Math.max(5, Math.round((v + d * step) / step) * step));
+  }
+  /** Money flowing left to right through arrow-shaped segments. */
+  const chevron = (items, t) => `<div class="chev-row">${items.map(([k, v], i) => `<div class="chev-i ${i === items.length - 1 ? 'win' : ''}" style="--i:${i}"><small>${k}</small><b>${tk(t)}${v}</b></div>`).join('')}</div>`;
+  /** Slide-to-confirm: drag the arrow to the end (or press it with the keyboard). */
+  const slider = (action, label) => `<div class="s2" data-slide="${action}"><div class="s2-fill"></div><span class="s2-txt">${label}</span><button type="button" class="s2-knob" aria-label="${label}">${I.arrow}</button></div>`;
+  let drag = null;
+  function slideDone(tr) {
+    if (tr.classList.contains('done')) return;
+    tr.classList.add('done');
+    const k = tr.querySelector('.s2-knob');
+    k.style.transform = `translateX(${tr.clientWidth - k.offsetWidth - 8}px)`;
+    tr.style.setProperty('--p', 1);
+    k.innerHTML = '<span class="spin"></span>';
+    act(tr.dataset.slide, tr.querySelector('.s2-txt'));
+  }
+  document.addEventListener('pointerdown', (e) => {
+    const k = e.target.closest('.s2-knob'); if (!k) return;
+    const tr = k.parentElement; if (tr.classList.contains('done')) return;
+    e.preventDefault();
+    drag = { k, tr, x0: e.clientX, max: tr.clientWidth - k.offsetWidth - 8, dx: 0 };
+    try { k.setPointerCapture(e.pointerId); } catch (err) {}
+    tr.classList.add('drag');
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    drag.dx = Math.max(0, Math.min(drag.max, e.clientX - drag.x0));
+    drag.k.style.transform = `translateX(${drag.dx}px)`;
+    drag.tr.style.setProperty('--p', (drag.dx / drag.max).toFixed(3));
+  });
+  const slideEnd = () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    d.tr.classList.remove('drag');
+    if (d.dx / d.max > 0.82) return slideDone(d.tr);
+    d.k.style.transform = ''; d.tr.style.setProperty('--p', 0);
+    if (d.dx < 6) { d.tr.classList.remove('nudge'); void d.tr.offsetWidth; d.tr.classList.add('nudge'); }
+  };
+  document.addEventListener('pointerup', slideEnd);
+  document.addEventListener('pointercancel', slideEnd);
+  document.addEventListener('keydown', (e) => {
+    const k = e.target.closest && e.target.closest('.s2-knob');
+    if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); slideDone(k.parentElement); }
+  });
+
+  // ---------- match room ----------
+  function versus(g, opp, dep) {
+    const side = (p, who) => (p ? `<div class="vs-side ${who}">
+        <div class="vs-av">${av(p, 'xl')}${dep ? `<span class="vs-dep ${dep[who]}" title="${dep[who] === 'ok' ? 'Stake locked' : 'No deposit yet'}">${dep[who] === 'ok' ? I.check : I.lock}</span>` : ''}</div>
+        <b>@${esc(p.user)}</b><small>${flag(p.country)}${regionName(p.country)}</small>
+        <span class="vs-meta">${colorName(p.color)} · ${p.rating || 1500}</span>${connBadge(p)}</div>`
+      : `<div class="vs-side opp ghost"><div class="vs-av radar"><span class="av xl ghost-av">?</span><i></i><i></i><i></i></div><b>Opponent</b><small>Waiting to join…</small><span class="badge wait">Not connected</span></div>`);
+    return `<div class="versus">${side(g.me, 'me')}
+      <div class="vs-mid"><span class="vs-x">VS</span><div class="vs-pot"><small>Pot</small><b>${tk(g.token)}${fmt$(g.stake * 2)}</b><em>${g.token}</em></div><span class="vs-tc">${g.tc}</span></div>
+      ${side(opp, 'opp')}</div>`;
+  }
+
+  // ---------- chat ----------
+  // "arena" is the group room everyone shares; each match also has a private room for its two players.
+  const CHAT = { open: false, tab: 'arena', rooms: { arena: [] }, unread: {}, people: [], el: null };
+  const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  function dayLabel(t) {
+    const d = new Date(t), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+    if (d.toDateString() === now.toDateString()) return 'Today';
+    if (d.toDateString() === y.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+  function demoChat() {
+    const now = Date.now(), M = 60000;
+    return [
+      { id: -6, user: 'jake_nyc', country: 'US', at: now - 42 * M, kind: 'text', text: 'Morning from New York. Anyone up for a 3+2?' },
+      { id: -5, user: 'mei_chen', country: 'CN', at: now - 40 * M, kind: 'text', text: 'Evening from Shanghai! I am in. 100 USDT?' },
+      { id: -4, user: 'mei_chen', country: 'CN', at: now - 39 * M, kind: 'invite', match: { id: 'CA-2N8P4A', stake: 100, token: 'USDT', tc: '3+2', hostColor: 'w' } },
+      { id: -3, user: 'tobi_gm', country: 'GH', at: now - 12 * M, kind: 'text', text: 'Every move goes through the circuit, so no funny business 😄' },
+      { id: -2, user: 'sumi_ink', country: 'JP', at: now - 4 * M, kind: 'text', text: 'gg @kingslayer, rematch tonight' },
+    ];
+  }
+  const DEMO_PEOPLE = [['jake_nyc', 'US'], ['mei_chen', 'CN'], ['tobi_gm', 'GH'], ['sumi_ink', 'JP'], ['kingslayer', 'US'], ['li_hua', 'CN'], ['adaeze', 'KE']].map(([user, country]) => ({ user, country }));
+  const myMatchId = () => (NET.match && NET.match.you && NET.match.status !== 'cancelled' && !S.practice ? NET.match.id : '');
+  const chatRoom = () => (CHAT.tab === 'match' && myMatchId() ? myMatchId() : 'arena');
+  function chatItems(room, seen = Infinity) {
+    const msgs = CHAT.rooms[room] || [];
+    if (!msgs.length) return `<div class="cx-empty">${I.chat}<b>${room === 'arena' ? 'No messages yet' : 'Say hi to your opponent'}</b><small>${room === 'arena' ? 'Start the conversation, or post a challenge with the swords button.' : 'Only the two of you can read this chat.'}</small></div>`;
+    let out = '', day = '', prev = null;
+    for (let n = 0; n < msgs.length; n++) {
+      const m = msgs[n];
+      const dl = dayLabel(m.at);
+      if (dl !== day) { out += `<div class="cx-day"><span>${dl}</span></div>`; day = dl; prev = null; }
+      const mine = m.user === ME.user;
+      const grp = prev && prev.user === m.user && m.at - prev.at < 3 * 60000 && m.kind === 'text' && prev.kind === 'text';
+      const who = mine ? { ...m, avatar: ME.avatar || m.avatar } : m;
+      let body;
+      if (m.kind === 'invite' && m.match) {
+        const x = m.match, open = NET.ok ? NET.lobby.some((l) => l.id === x.id) : true;
+        body = `<div class="cx-inv"><div class="cx-inv-h">${I.swords}<b>Challenge</b><span class="mono">${esc(x.id)}</span></div>
+          <div class="cx-inv-b"><span>${tk(x.token)}<b>${fmt$(x.stake)}</b> ${esc(x.token)}</span><span>${esc(x.tc)}</span><span>plays ${colorName(x.hostColor)}</span></div>
+          ${mine ? '<span class="cx-inv-st">Your challenge</span>' : open ? `<button class="btn pri sm block" data-join="${esc(x.id)}">Accept · stake ${fmt$(x.stake)} ${esc(x.token)}</button>` : '<span class="cx-inv-st">Taken</span>'}</div>`;
+      } else body = `<p>${esc(m.text)}</p>`;
+      out += `<div class="cm ${mine ? 'me' : ''} ${grp ? 'grp' : ''} ${m.kind === 'invite' ? 'inv' : ''} ${n >= seen ? 'new' : ''}">
+        ${grp ? '<span class="cm-av"></span>' : `<span class="cm-av">${av(who, 'sm')}</span>`}
+        <div class="cm-b">${grp ? '' : `<div class="cm-h"><b>${mine ? 'You' : '@' + esc(m.user)}</b>${flag(m.country)}</div>`}${body}<time datetime="${new Date(m.at).toISOString()}">${hhmm(m.at)}</time></div></div>`;
+      prev = m;
+    }
+    return out;
+  }
+  const chatForm = (room, ph) => `<form class="cx-form" data-room="${room}">${room === 'arena' ? `<button type="button" class="cx-chal" data-chat-challenge title="Post a challenge" aria-label="Post a challenge">${I.swords}</button>` : ''}<input class="cx-in" maxlength="280" data-ph="${ph}" placeholder="${S.wallet ? ph : 'Sign in to chat'}" autocomplete="off" aria-label="Message"><button class="cx-send" type="submit" aria-label="Send">${I.send}</button></form>`;
+  const chatBox = (room, ph) => `<div class="cx-list" data-room="${room}">${chatItems(room)}</div>${chatForm(room, ph)}`;
+  function renderChatLists() {
+    document.querySelectorAll('.cx-list[data-room]').forEach((el) => {
+      // Rebuild only when something changed, and animate only the messages that are new here.
+      const msgs = CHAT.rooms[el.dataset.room] || [];
+      const key = msgs.length + ':' + (msgs.length ? msgs[msgs.length - 1].id : '') + ':' + S.wallet + ':' + (NET.ok ? NET.lobby.map((l) => l.id).join(',') : '');
+      if (el.dataset.key === key) return;
+      const seen = el.dataset.init ? +el.dataset.count : msgs.length;
+      const near = !el.dataset.init || el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+      el.innerHTML = chatItems(el.dataset.room, seen);
+      if (near) el.scrollTop = el.scrollHeight;
+      el.dataset.init = '1'; el.dataset.key = key; el.dataset.count = msgs.length;
+    });
+    document.querySelectorAll('.cx-in').forEach((i) => { i.placeholder = S.wallet ? i.dataset.ph : 'Sign in to chat'; });
+  }
+  const unr = (room) => (CHAT.unread[room] ? `<i class="cx-n">${CHAT.unread[room]}</i>` : '');
+  function renderPeople() {
+    const el = $('#cx-people'); if (!el) return;
+    const list = NET.ok ? CHAT.people : DEMO_PEOPLE;
+    el.innerHTML = list.slice(0, 9).map((p) => `<span class="cx-p" title="@${esc(p.user)}">${av(p, 'sm')}${flag(p.country)}</span>`).join('') + (list.length > 9 ? `<span class="cx-more">+${list.length - 9}</span>` : '') + `<span class="cx-on">${NET.ok ? NET.online : list.length} online</span>`;
+  }
+  function renderChat() {
+    if (!CHAT.el) return;
+    const mid = myMatchId();
+    if (CHAT.tab === 'match' && !mid) CHAT.tab = 'arena';
+    const room = chatRoom();
+    if (CHAT.open) CHAT.unread[room] = 0;
+    const opp = mid ? G().opp : null;
+    CHAT.el.querySelector('.cx-tabs').innerHTML = `<button data-chat-tab="arena" class="${room === 'arena' ? 'on' : ''}">${I.chat}Arena${unr('arena')}</button>`
+      + (mid ? `<button data-chat-tab="match" class="${room !== 'arena' ? 'on' : ''}">${opp ? av(opp, 'sm') + '@' + esc(opp.user) : 'Match'}${unr(mid)}</button>` : '');
+    CHAT.el.querySelector('.cx-sub').innerHTML = room === 'arena'
+      ? `<i class="isl-dot ${NET.ok ? '' : 'off'}"></i>Group chat · ${NET.ok ? 'live' : 'offline preview'}`
+      : `${I.lock}Private · match ${mid}`;
+    const body = CHAT.el.querySelector('.cx-body');
+    if (body.dataset.room !== room) {
+      body.dataset.room = room;
+      body.innerHTML = (room === 'arena' ? '<div class="cx-people" id="cx-people"></div>' : '') + chatBox(room, room === 'arena' ? 'Message the arena' : 'Message your opponent');
+      renderPeople();
+    }
+    renderChatLists();
+    const total = Object.values(CHAT.unread).reduce((a, b) => a + b, 0);
+    const b = $('#cx-fab .cx-badge'); if (b) { b.hidden = !total; b.textContent = total > 9 ? '9+' : total; }
+  }
+  function chatOpen(open, tab) {
+    CHAT.open = open;
+    if (tab) CHAT.tab = tab;
+    CHAT.el.classList.toggle('open', open);
+    CHAT.el.setAttribute('aria-hidden', open ? 'false' : 'true');
+    document.body.classList.toggle('chat-open', open);
+    renderChat();
+    if (open && innerWidth > 700) setTimeout(() => { const i = CHAT.el.querySelector('.cx-in'); if (i) i.focus(); }, 260);
+  }
+  function chatIncoming(room, msg) {
+    if (!msg) return;
+    const list = (CHAT.rooms[room] ||= []);
+    if (list.some((x) => x.id === msg.id)) return;
+    list.push(msg); if (list.length > 150) list.shift();
+    const mine = msg.user === ME.user;
+    const seen = (CHAT.open && chatRoom() === room) || (room !== 'arena' && current() === 'live');
+    if (!seen && !mine) {
+      CHAT.unread[room] = (CHAT.unread[room] || 0) + 1;
+      if (room !== 'arena') islandNote(`@${msg.user}: ${msg.text}`, 'info');
+      else if (msg.kind === 'invite' && msg.match) islandNote(`@${msg.user} posted a ${fmt$(msg.match.stake)} ${msg.match.token} challenge`, 'info');
+    }
+    renderChat();
+  }
+  function postChallenge() {
+    if (!S.wallet) { toast('Sign in to post a challenge'); chatOpen(false); return go('signin'); }
+    const m = NET.match;
+    if (NET.ok && m && m.you && m.status === 'waiting') {
+      NET.ws.send(JSON.stringify({ t: 'chat-invite', id: m.id }));
+      chatOpen(true, 'arena');
+      return toast('Challenge posted to the group chat');
+    }
+    if (!NET.ok) return toast('The game server is offline');
+    S.postChat = true; chatOpen(false);
+    toast('Pick a stake. The challenge goes to the chat when you create it');
+    return go('create');
+  }
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest('.cx-form'); if (!f) return;
+    e.preventDefault();
+    const inp = f.querySelector('.cx-in'), text = inp.value.trim();
+    if (!text) return;
+    if (!S.wallet) { toast('Sign in to chat'); chatOpen(false); return go('signin'); }
+    const room = f.dataset.room;
+    if (NET.ok) NET.ws.send(JSON.stringify({ t: 'chat', room, text }));
+    else chatIncoming(room, { id: 'l' + Date.now(), user: ME.user, country: ME.country, avatar: '', at: Date.now(), kind: 'text', text });
+    inp.value = '';
+  });
+  function chatInit() {
+    const el = document.createElement('aside');
+    el.className = 'cx'; el.id = 'cx'; el.setAttribute('aria-label', 'Chat'); el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<div class="cx-head"><div class="cx-hl"><div class="cx-tabs"></div><div class="cx-sub"></div></div><button class="cx-x" data-chat-close aria-label="Close the chat">×</button></div><div class="cx-body"></div>';
+    document.body.appendChild(el);
+    CHAT.el = el;
+    const fab = document.createElement('button');
+    fab.className = 'cx-fab'; fab.id = 'cx-fab'; fab.setAttribute('data-chat-toggle', ''); fab.setAttribute('aria-label', 'Chat');
+    fab.innerHTML = `${I.chat}<span>Chat</span><i class="cx-badge" hidden></i>`;
+    document.body.appendChild(fab);
+    CHAT.rooms.arena = demoChat(); // the server's history replaces this once connected
+    renderChat();
+  }
+
+  // ---------- the intro film ----------
+  // A short motion piece shown when someone opens the site: two players from China and the USA stake,
+  // play a quick checkmate that the circuit checks move by move, the winner's ribbon pops, then a feature reel.
+  // Colours: #1A120E #3A2418 #6B4A2E #A88462 #D5C4AE #4A4A46. Sounds are synthesised with Web Audio (no files).
+  const INTRO = { el: null, run: 0, raf: 0 };
+  const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const INTRO_PAL = ['#D5C4AE', '#A88462', '#6B4A2E', '#F3E6D0', '#3A2418', '#ffffff', '#C9A27A'];
+
+  // ---- sound ----
+  const SFX = { ctx: null, master: null, on: true, pad: null, noise: null };
+  function sfxInit() {
+    if (SFX.ctx) { if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const c = SFX.ctx = new C();
+    SFX.master = c.createGain(); SFX.master.gain.value = 0.6;
+    const comp = c.createDynamicsCompressor(); SFX.master.connect(comp); comp.connect(c.destination);
+    const buf = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    SFX.noise = buf;
+  }
+  function tone(f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) {
+    const c = SFX.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(SFX.master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function hiss(dur, f0, f1, q, vol, delay = 0) {
+    const c = SFX.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = SFX.noise; f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(SFX.master); s.start(t); s.stop(t + dur + 0.05);
+  }
+  const SOUNDS = {
+    pop: () => { tone(620, 1240, 0.06, 'sine', 0.22); tone(1240, 520, 0.14, 'sine', 0.12, 0.05); },
+    tick: () => tone(2100, 1500, 0.035, 'triangle', 0.05),
+    whoosh: () => hiss(0.55, 300, 3200, 0.9, 0.22),
+    whooshDown: () => hiss(0.5, 2600, 280, 0.9, 0.18),
+    thud: () => { tone(140, 42, 0.45, 'sine', 0.65); hiss(0.16, 260, 120, 1, 0.25); },
+    tock: () => { hiss(0.05, 2600, 1800, 5, 0.4); tone(360, 190, 0.09, 'triangle', 0.22); },
+    coin: () => { tone(1568, 0, 0.3, 'sine', 0.14); tone(2349, 0, 0.42, 'sine', 0.1, 0.07); },
+    boom: () => { tone(95, 28, 1.3, 'sine', 0.8); hiss(0.7, 400, 90, 0.7, 0.35); tone(190, 60, 0.5, 'triangle', 0.15); },
+    chime: () => [659.25, 987.77, 1318.5].forEach((f, i) => tone(f, 0, 0.9, 'sine', 0.09, i * 0.07)),
+    win: () => {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => { tone(f, 0, 1.1 - i * 0.1, 'triangle', 0.15, i * 0.085); tone(f * 2, 0, 0.6, 'sine', 0.04, i * 0.085); });
+      [261.63, 392, 523.25].forEach((f) => tone(f, 0, 1.8, 'sawtooth', 0.03, 0.45));
+      hiss(1.2, 5000, 9000, 0.5, 0.05, 0.4);
+    },
+  };
+  const play = (k, delay = 0) => {
+    if (!SFX.on || !SFX.ctx) return;
+    const f = () => { try { SOUNDS[k](); } catch (e) {} };
+    delay ? setTimeout(f, delay) : f();
+  };
+  function padStart() {
+    if (!SFX.ctx || SFX.pad) return;
+    const c = SFX.ctx, g = c.createGain(), lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 520; g.gain.value = 0.0001;
+    const osc = [110, 164.81, 220.6].map((f, i) => { const o = c.createOscillator(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.frequency.value = f; o.detune.value = (i - 1) * 7; o.connect(lp); o.start(); return o; });
+    lp.connect(g); g.connect(SFX.master);
+    g.gain.exponentialRampToValueAtTime(SFX.on ? 0.05 : 0.0001, c.currentTime + 2.5);
+    SFX.pad = { g, osc };
+  }
+  function padStop() {
+    const p = SFX.pad; if (!p) return; SFX.pad = null;
+    const t = SFX.ctx.currentTime;
+    p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(Math.max(0.0001, p.g.gain.value), t); p.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    p.osc.forEach((o) => o.stop(t + 0.9));
+  }
+  function introSound(on) {
+    SFX.on = on;
+    if (on) sfxInit();
+    if (SFX.pad) SFX.pad.g.gain.setTargetAtTime(on ? 0.05 : 0.0001, SFX.ctx.currentTime, 0.2);
+    else if (on && INTRO.el && INTRO.el.classList.contains('run')) padStart();
+    const b = INTRO.el && INTRO.el.querySelector('.in-snd');
+    if (b) { b.classList.toggle('off', !on); b.setAttribute('aria-label', on ? 'Mute' : 'Sound on'); }
+  }
+
+  // ---- motion helpers ----
+  function countUp(el, to, ms, tick) {
+    if (!el) return;
+    const t0 = performance.now(); let last = -1;
+    const f = (t) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3), v = Math.round(to * e);
+      el.textContent = v.toLocaleString('en-US');
+      if (tick && Math.floor(k * 12) !== last) { last = Math.floor(k * 12); play('tick'); }
+      if (k < 1) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }
+  function shock(el, at) {
+    const r = document.createElement('i'); r.className = 'in-shock';
+    if (at) { const b = at.getBoundingClientRect(); r.style.left = b.left + b.width / 2 + 'px'; r.style.top = b.top + b.height / 2 + 'px'; }
+    el.appendChild(r); setTimeout(() => r.remove(), 1200);
+  }
+  function shake(el, big) { el.classList.remove('shake', 'shake2'); void el.offsetWidth; el.classList.add(big ? 'shake2' : 'shake'); }
+  function ibMove(bd, from, to) {
+    const a = bd.querySelector(`[data-sq="${from}"]`), b = bd.querySelector(`[data-sq="${to}"]`);
+    const pc = a && a.querySelector('.pc'); if (!pc) return;
+    pc.style.transition = 'transform .5s cubic-bezier(.3,.9,.25,1)';
+    pc.style.zIndex = 5;
+    pc.style.transform = `translate(${b.offsetLeft - a.offsetLeft}px, ${b.offsetTop - a.offsetTop}px) scale(1.18)`;
+    setTimeout(() => {
+      const old = b.querySelector('.pc');
+      if (old) { old.remove(); const sp = document.createElement('i'); sp.className = 'splash'; b.appendChild(sp); setTimeout(() => sp.remove(), 900); }
+      pc.style.transition = 'transform .18s'; pc.style.transform = ''; pc.style.zIndex = '';
+      b.appendChild(pc);
+      bd.querySelectorAll('.last').forEach((x) => x.classList.remove('last'));
+      a.classList.add('last'); b.classList.add('last');
+      play('tock');
+    }, 480);
+  }
+  /** Warm embers drifting up behind every scene. */
+  function embers(el) {
+    const cv = el.querySelector('.in-embers'), c = cv.getContext('2d');
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    let W = 0, H = 0;
+    const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    size(); addEventListener('resize', size);
+    const N = innerWidth < 600 ? 40 : 80, R = (a, b) => a + Math.random() * (b - a);
+    const ps = Array.from({ length: N }, () => ({ x: R(0, W), y: R(0, H), r: R(0.6, 2.4), vy: R(0.15, 0.7), vx: R(-0.2, 0.2), a: R(0.15, 0.7), f: R(0.5, 2), col: INTRO_PAL[Math.floor(R(0, 3))] }));
+    const step = (t) => {
+      if (!el.isConnected) { removeEventListener('resize', size); return; }
+      c.clearRect(0, 0, W, H);
+      for (const p of ps) {
+        p.y -= p.vy; p.x += p.vx + Math.sin(t / 1000 * p.f + p.r) * 0.2;
+        if (p.y < -10) { p.y = H + 10; p.x = R(0, W); }
+        c.globalAlpha = p.a * (0.6 + 0.4 * Math.sin(t / 400 * p.f));
+        c.fillStyle = p.col; c.shadowColor = p.col; c.shadowBlur = 8;
+        c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+      }
+      INTRO.raf = requestAnimationFrame(step);
+    };
+    INTRO.raf = requestAnimationFrame(step);
+  }
+
+  function openIntro() {
+    closeIntro(true);
+    INTRO.run++;
+    const you = { user: 'lin_wei', country: 'CN', rating: 1724 }, them = { user: 'jake_nyc', country: 'US', rating: 1698 };
+    const el = document.createElement('div');
+    el.id = 'intro'; el.className = 'intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Chess Arena intro');
+    el.innerHTML = `
+      <div class="in-bg" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><div class="in-floor"></div><canvas class="in-embers"></canvas><div class="in-vignette"></div></div>
+      <div class="in-prog" aria-hidden="true"><i></i></div>
+      <div class="in-top"><button class="in-snd" data-intro-snd aria-label="Mute"><span class="eq"><i></i><i></i><i></i><i></i></span></button><button class="in-skip" data-intro-skip>Skip intro ${I.chevR}</button></div>
+      <section class="sc sc0 on" data-n="0">
+        <div class="in-halo"><img class="in-logo" src="img/logo-full.png" alt=""><i></i><i></i></div>
+        <p class="in-kicker">Real-time staked chess · X Layer</p>
+        <button class="in-enter" data-intro-start>${I.play}<span>Enter the Arena</span></button>
+        <button class="in-quiet" data-intro-start="mute">Watch without sound</button>
+      </section>
+      <section class="sc sc1" data-n="1">
+        <img class="in-logo" src="img/logo-full.png" alt="">
+        <h1 class="in-title">${letters('Chess Arena')}</h1>
+        <p class="in-tag"><span>Skill,</span> <span>not luck.</span></p>
+      </section>
+      <section class="sc sc2" data-n="2">
+        <p class="in-kicker">Two players · one stake</p>
+        <div class="in-duel">
+          <div class="in-p l">${av(you, 'xl')}<b>@${you.user}</b><small>${flag(you.country)}China · ${you.rating}</small><span class="in-chip">${I.usdt}50 USDT</span></div>
+          <div class="in-vs">VS</div>
+          <div class="in-p r">${av(them, 'xl')}<b>@${them.user}</b><small>${flag(them.country)}United States · ${them.rating}</small><span class="in-chip">${I.usdt}50 USDT</span></div>
+        </div>
+        <div class="in-pot">${I.lock}<span>Locked in escrow on X Layer</span><b>${I.usdt}<em class="in-c1">0</em> USDT</b></div>
+      </section>
+      <section class="sc sc3" data-n="3">
+        <div class="in-match">
+          <div class="in-bar">${av(them, 'sm')}<b>@${them.user}</b>${flag(them.country)}<span class="in-clk">2:57</span></div>
+          <div class="in-board">${framed(board(fenGrid(START_FEN), { coords: false, cls: 'ib' }))}<div class="in-stamp">Checkmate</div></div>
+          <div class="in-bar me">${av(you, 'sm')}<b>@${you.user}</b>${flag(you.country)}<span class="in-clk">2:51</span></div>
+        </div>
+        <div class="in-log"><div class="in-log-h">${I.chip}<b>MoveCheck</b><small>TapeOut circuit</small></div><ol id="in-log"></ol></div>
+        <div class="in-win"><div class="in-rays"></div><div class="in-rb"><small>Checkmate · @${you.user} ${flag(you.country)}</small><b>You win</b><span class="in-amt">+${I.usdt}<em class="in-c2">0</em> USDT</span></div></div>
+      </section>
+      <section class="sc sc4" data-n="4">
+        <p class="in-kicker">Everything in one arena</p>
+        <div class="in-feats">
+          <div class="in-f" style="--d:0"><h5>${I.chat}Group chat</h5>
+            <div class="in-msgs">
+              <div class="im" style="--m:0">${av(them, 'sm')}<p><b>@jake_nyc ${flag('US')}</b>anyone up for 50 USDT?<time>21:04</time></p></div>
+              <div class="im me" style="--m:1"><p><b>@lin_wei ${flag('CN')}</b>I'm in. Sending a challenge<time>21:04</time></p>${av(you, 'sm')}</div>
+              <div class="im inv" style="--m:2"><span>${I.swords}CA-8Q3W5E · ${I.usdt}50 · 3+2</span><i>Accept</i></div>
+            </div></div>
+          <div class="in-f" style="--d:1"><h5>${I.arrow}Slide to stake</h5>
+            <div class="in-s2"><div class="s2-fill"></div><span>Slide to deposit 50 USDT</span><i>${I.arrow}</i></div>
+            ${chevron([['You stake', '50'], ['Pot', '100'], ['Winner', '100']], 'USDT')}</div>
+          <div class="in-f" style="--d:2"><h5>${I.chip}Verified by TapeOut</h5>
+            <div class="in-gates">${'<i></i>'.repeat(60)}</div>
+            <b class="in-g"><em class="in-c3">0</em> NAND gates</b><small>check every move, on X Layer</small></div>
+          <div class="in-f" style="--d:3"><h5>${I.xlayer}Settles on X Layer</h5>
+            <div class="in-pay"><span class="ip-pot">${I.lock}Pot ${I.usdt}100</span><span class="ip-arrow">${I.arrow}</span><span class="ip-to">${av(you, 'sm')}@lin_wei ${flag('CN')}</span></div>
+            <div class="in-fee"><b>0%</b><small>fee at launch</small></div></div>
+        </div>
+      </section>
+      <section class="sc sc5" data-n="5">
+        <img class="in-logo sm" src="img/logo-full.png" alt="">
+        <h2 class="in-big">${words('Play. Verify.|Get paid.')}</h2>
+        <p class="in-sub">Real-time staked chess on X Layer. Every move checked by a TapeOut circuit.</p>
+        <button class="btn pri lg in-cta" data-intro-done>Launch App ${I.arrow}</button>
+        ${powered()}
+      </section>`;
+    document.body.appendChild(el);
+    document.body.classList.add('intro-on');
+    INTRO.el = el;
+    if (REDUCED) { el.querySelectorAll('.sc').forEach((x) => x.classList.toggle('on', x.dataset.n === '5')); el.classList.add('still'); return; }
+    embers(el);
+  }
+  function startIntro(sound) {
+    const el = INTRO.el; if (!el || el.classList.contains('run')) return;
+    SFX.on = sound;
+    if (sound) { sfxInit(); padStart(); }
+    introSound(sound);
+    playIntro(el, INTRO.run);
+  }
+  async function playIntro(el, run) {
+    const alive = () => INTRO.run === run && el.isConnected;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const q = (s) => el.querySelector(s);
+    const scene = (n) => {
+      play('whoosh');
+      el.querySelectorAll('.sc').forEach((s) => {
+        const on = +s.dataset.n === n;
+        if (!on && s.classList.contains('on')) { s.classList.add('out'); setTimeout(() => s.classList.remove('out'), 900); }
+        s.classList.toggle('on', on);
+      });
+    };
+    el.classList.add('run');
+    // 1. the name
+    scene(1);
+    await wait(250); play('thud'); shock(el, q('.sc1 .in-logo')); shake(el);
+    for (let i = 0; i < 11; i++) play('tick', 250 + i * 45);
+    play('chime', 1050);
+    await wait(2450); if (!alive()) return;
+    // 2. the stakes
+    scene(2);
+    play('pop', 420); play('pop', 520);
+    await wait(1000); play('thud'); shake(el, true); shock(el, q('.in-vs'));
+    await wait(700); if (!alive()) return;
+    q('.sc2').classList.add('lock'); play('whooshDown'); play('coin', 650); play('coin', 760);
+    await wait(650); countUp(q('.in-c1'), 100, 900, true);
+    await wait(1600); if (!alive()) return;
+    // 3. the game
+    scene(3); await wait(950);
+    const bd = q('.ib'), log = q('#in-log');
+    const MV = [['e2', 'e4', 'e4'], ['e7', 'e5', 'e5'], ['f1', 'c4', 'Bc4'], ['b8', 'c6', 'Nc6'], ['d1', 'h5', 'Qh5'], ['g8', 'f6', 'Nf6??'], ['h5', 'f7', 'Qxf7#']];
+    for (let i = 0; i < MV.length; i++) {
+      if (!alive()) return;
+      const [a, b, san] = MV[i];
+      ibMove(bd, a, b);
+      setTimeout(() => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'}</span><b>${san}</b><em>${I.check}ok</em>`;
+        log.appendChild(li);
+      }, 520);
+      await wait(i === MV.length - 2 ? 900 : 620);
+    }
+    await wait(450); if (!alive()) return;
+    bd.querySelector('[data-sq="e8"]').classList.add('chk');
+    q('.sc3').classList.add('mate'); play('boom'); shake(el, true); shock(el, q('.in-board'));
+    await wait(1100); if (!alive()) return;
+    q('.sc3').classList.add('won');
+    play('win');
+    celebrate('win', '', { banner: false, palette: INTRO_PAL });
+    countUp(q('.in-c2'), 100, 1300, true);
+    await wait(3400); if (!alive()) return;
+    // 4. the feature reel
+    scene(4);
+    [0, 1, 2, 3].forEach((d) => play('pop', 350 + d * 180));
+    [0, 1, 2].forEach((m) => play('tick', 1000 + m * 550));
+    countUp(q('.in-c3'), 4130, 1800);
+    await wait(5600); if (!alive()) return;
+    // 5. launch
+    scene(5); play('chime', 300); play('pop', 1050);
+  }
+  function closeIntro(instant) {
+    const el = INTRO.el; if (!el) return;
+    INTRO.run++; INTRO.el = null;
+    cancelAnimationFrame(INTRO.raf);
+    document.body.classList.remove('intro-on');
+    if (SFX.ctx) padStop();
+    if (instant === true) { el.remove(); return; }
+    play('whoosh');
+    el.classList.add('bye');
+    setTimeout(() => el.remove(), 750);
+    window.scrollTo(0, 0);
+  }
+
   // ---------------- boot ----------------
   window.addEventListener('hashchange', () => transition(() => { render(); window.scrollTo(0, 0); }));
   if (!location.hash) history.replaceState(null, '', '#/' + current());
+  const introFirst = current() === 'landing' && !/[?&]nointro/.test(location.search);
   render();
-  if (jp()) showLoader(); else document.getElementById('loader').hidden = true;
+  if (jp() && !introFirst) showLoader(); else document.getElementById('loader').hidden = true;
   islandInit();
+  chatInit();
+  if (introFirst) openIntro();
   netConnect();
   netBadge();
   window.__celebrate = celebrate;
