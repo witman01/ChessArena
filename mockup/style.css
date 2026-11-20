@@ -1660,3 +1660,6 @@ body.intro-on .island, body.intro-on .cx-fab, body.intro-on .cx { opacity: 0 !im
 @media (min-width: 1240px) { .navl a { padding: 0 8px; gap: 5px; } .top-r .navl { padding-right: 6px; } }
 .me-chip span { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 901px) { body.isl-wide .navl a span { display: none; } body.isl-wide .navl a { width: 34px; padding: 0; justify-content: center; } }
+.in-launch { height: 40px; padding: 0 16px 0 18px; gap: 7px; font-size: 13px; font-weight: 700; color: #1A120E !important; background: linear-gradient(180deg, #E4D3BA, #A88462) !important; border: 0 !important; box-shadow: 0 10px 24px -10px rgba(168, 132, 98, .7); }
+.in-launch:hover { filter: brightness(1.06); }
+.in-launch svg { width: 15px; height: 15px; }

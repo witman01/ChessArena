@@ -1811,7 +1811,7 @@
     el.innerHTML = `
       <div class="in-bg" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><div class="in-floor"></div><canvas class="in-embers"></canvas><div class="in-vignette"></div></div>
       <div class="in-prog" aria-hidden="true"><i></i></div>
-      <div class="in-top"><button class="in-skip" data-intro-skip>Skip intro ${I.chevR}</button></div>
+      <div class="in-top"><button class="in-skip in-launch" data-intro-done>Launch App ${I.arrow}</button></div>
       <section class="sc sc1" data-n="1">
         <img class="in-logo" src="img/logo-full.png" alt="">
         <h1 class="in-title">${letters('Chess Arena')}</h1>
