@@ -38,21 +38,30 @@ markets.
   - product readiness and UX;
   - a demo video of 3 minutes or less covering the problem, the core features, the users and business model, and the TapeOut usage.
 
-**How Chess Arena uses TapeOut** (to confirm against the TapeOut docs):
+**Narrative (the user's):** Chess Arena runs on X Layer and uses TapeOut NAND and LATCH circuits as verifiable state machines for three things: board representation, legal-move checks and game progression. That makes anti-cheat tournaments possible, because every critical rule is enforced on-chain instead of trusted off-chain.
+- **Entry:** players pay stakes in USDT (USD₮0) or USDC, and OKB covers gas.
+- **Payouts:** the circuits (modular REFs plus hybrid on/off-chain execution) confirm valid moves and outcomes before prizes are released.
+- **Submission:** product readiness on **mainnet (chain ID 196)**, a working demo of TapeOut-verified play, and real user value through fair competitive chess.
 
-| Layer | Plan |
-| --- | --- |
-| Front end on **DeWEB** | The whole app is published to DeWEB on X Layer, so it can't be taken down or tampered with. This alone meets the requirement. |
-| **TapeCode** hybrid app | The front end is on DeWEB, and the stakes and payouts go through the ChessArena contract. |
-| **Circuit** (stretch) | A TapeOut circuit for the result check (for example, verifying the referee and player signatures or the game-hash commitment), called by the contract. |
-| Onchain data | Match records and game hashes on X Layer, readable by anyone |
+**Circuit plan (draft):** the ~25k-gate evaluation limit is the constraint, so the rules are split into small reusable REF modules.
 
-**Revenue:** a 2.5% fee on each pot. Later:
-- paid tournaments with entry fees;
-- sponsored arenas;
-- premium styles and boards.
+| Circuit | Kind | What it does | Rough size |
+| --- | --- | --- | --- |
+| #4216 Board state | LATCH register | 64 squares × 4 bits, plus side to move, castling rights and the en-passant file. That is about 265 bits, updated once per move. | small |
+| #4217 Move validator | NAND (REFs) | Decodes from, to and promotion. Checks the piece is yours, the movement pattern fits the piece, sliding pieces have a clear path, and the target isn't your own piece. Then applies the move to the register. | the largest; split into decode, geometry, path and apply REFs |
+| #4218 Outcome | NAND | Checks the claimed result (checkmate, resignation, timeout or draw) against the final state and the signed move log, then releases the prize. | medium |
+| King safety | hybrid | Checking that a move doesn't leave your own king in check is the heaviest rule. Run it off-chain (chess.js) on every move, and verify it on-chain only when a move is disputed. | on demand |
 
-Players keep coming back for skill-based stakes, ratings and payouts.
+**Fallback if the full rules don't fit in time:** verify the board state and move geometry on-chain for every move, keep king safety and checkmate as a dispute circuit, and keep the referee signatures as a backstop.
+
+**Also from the ecosystem:** host the front end on **DeWEB**, so it can't be taken down, and keep match records and game hashes as on-chain data.
+
+**Revenue:**
+- a 2.5% fee on each match pot;
+- a 5% cut of tournament entry fees;
+- later: sponsored tournaments and premium styles.
+
+Players keep coming back for fair, skill-based stakes, ratings and tournaments.
 
 ## 3. Styles
 
@@ -124,7 +133,7 @@ Events: `MatchCreated`, `MatchJoined`, `Settled`, `Cancelled`, `Reclaimed`.
 
 | Part | Choice |
 | --- | --- |
-| Chain | X Layer (EVM, gas in OKB). Testnet chain ID 1952 (check it against the OKX docs); mainnet 196 |
+| Chain | X Layer **mainnet, chain ID 196** (gas in OKB); testnet 1952 for development only |
 | Contracts | Solidity with Foundry or Hardhat; OpenZeppelin (ReentrancyGuard, EIP712, SafeERC20) |
 | Web | Next.js with wagmi and viem, OKX Wallet first, with other wallets also supported |
 | Game server | Node, WebSocket, chess.js (move checking, clocks), signs the referee results |

@@ -82,6 +82,7 @@
     { id: 'signin', name: 'Sign in', sub: 'One step with Privy' },
     { id: 'onboarding', name: 'Your profile', sub: 'Pick an avatar, a username and your country' },
     { id: 'lobby', name: 'Lobby', sub: 'Create or join a match' },
+    { id: 'tournaments', name: 'Tournaments', sub: 'Anti-cheat tournaments, every move verified on-chain' },
     { id: 'create', name: 'Create match', sub: 'Set the stake and generate a match ID' },
     { id: 'join', name: 'Join match', sub: 'Enter a match ID or username' },
     { id: 'waiting', name: 'Waiting room', sub: 'Waiting for your opponent' },
@@ -118,6 +119,9 @@
   I.gear = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   I.privy = '<svg class="tk" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor" opacity=".16"/><path d="M11 23V9h6a4.5 4.5 0 0 1 0 9h-3.2v5z" fill="currentColor"/></svg>';
   I.mail = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+  I.usdc = '<svg class="tk" viewBox="0 0 32 32" aria-label="USDC"><circle cx="16" cy="16" r="16" fill="#2775CA"/><path fill="#fff" d="M20.4 18.1c0-2.3-1.4-3.1-4.2-3.4-2-.3-2.4-.8-2.4-1.7s.7-1.5 2-1.5c1.2 0 1.8.4 2.2 1.4.1.2.2.3.4.3h1.1c.3 0 .4-.2.4-.4-.3-1.4-1.4-2.5-2.9-2.7V8.6c0-.3-.2-.4-.5-.5h-1c-.3 0-.4.2-.5.5v1.5c-1.9.3-3.1 1.5-3.1 3.1 0 2.2 1.3 3 4.1 3.4 1.9.3 2.5.7 2.5 1.8s-.9 1.8-2.2 1.8c-1.7 0-2.3-.7-2.5-1.7 0-.2-.2-.4-.4-.4h-1.2c-.3 0-.4.2-.4.4.3 1.5 1.2 2.6 3.2 2.9v1.5c0 .3.2.4.5.5h1c.3 0 .4-.2.5-.5v-1.5c1.9-.3 3.2-1.6 3.2-3.3z"/><path fill="#fff" d="M12.9 24.9c-5-1.8-7.5-7.3-5.7-12.2 1-2.7 3.1-4.7 5.7-5.7.3-.1.4-.3.4-.6v-.9c0-.3-.1-.4-.4-.5h-.2c-6 1.9-9.3 8.3-7.4 14.3 1.1 3.6 3.9 6.3 7.4 7.4.3.1.5 0 .6-.3v-1c0-.2-.2-.4-.4-.5zm6.3-19.6c-.3-.1-.5 0-.6.3v.9c0 .3.2.5.4.6 5 1.8 7.5 7.3 5.7 12.2-1 2.7-3.1 4.7-5.7 5.7-.3.1-.4.3-.4.6v.9c0 .3.1.4.4.5h.2c6-1.9 9.3-8.3 7.4-14.3-1.1-3.6-3.9-6.4-7.4-7.4z"/></svg>';
+  I.chip = '<svg class="tk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8" fill="currentColor" stroke="none"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg>';
+  I.trophy = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
   const ENSO = '<svg class="enso" viewBox="0 0 200 200" fill="none"><path d="M100 18c46 0 82 35 82 80 0 47-38 84-85 84-44 0-79-34-79-78 0-40 28-72 66-80" stroke="currentColor" stroke-width="14" stroke-linecap="round"/><path d="M84 24c-6 2-12 4-18 8" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".6"/></svg>';
 
   // ---------------- board ----------------
@@ -194,7 +198,8 @@
   const STAKES = [10, 25, 50, 100, 250, 500];
   const fee = (s) => +(s * 2 * 0.025).toFixed(2);
   const fmt$ = (n) => n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-  const money = (n) => (S.token === 'OKB' ? I.okb + fmt$(n) + ' OKB' : I.usdt + fmt$(n) + ' USDT');
+  const tk = (t = S.token) => (t === 'USDC' ? I.usdc : I.usdt);
+  const money = (n, t = S.token) => tk(t) + fmt$(n) + ' ' + t;
   const back = () => `<a data-go="lobby" class="row backlink"><span style="width:14px">${I.back}</span>Back to lobby</a>`;
 
   function matchesCard() {
@@ -236,19 +241,20 @@
         <div>
           <span class="eyebrow">Skill, not luck</span>
           <h2 class="display">Bet on yourself.<br>Win in Chess Arena.</h2>
-          <p class="lead">Create or join a match, stake from 10 to 500 USDT or more, and play in real time. Stakes sit in an escrow contract on X Layer and pay the winner the moment the game ends.</p>
+          <p class="lead">Stake USDT or USDC and play in real time. TapeOut circuits on X Layer check every move and the final result on-chain, so nobody can cheat, and the prize goes to the winner only once the result is verified.</p>
           <div class="row"><button class="btn pri lg" data-go="${S.wallet ? 'create' : 'signin'}">Create Match</button><button class="btn ghost lg" data-go="${S.wallet ? 'join' : 'signin'}">Join Match</button></div>
-          <div class="chips"><span class="chip">${I.xlayer}Settles on X Layer</span><span class="chip">${I.usdt}Stakes in USDT</span><span class="chip">Real-time play</span><span class="chip">Escrow payout</span></div>
+          <div class="chips"><span class="chip">${I.xlayer}Settles on X Layer</span><span class="chip">${I.usdt}Stakes in USDT</span><span class="chip">${I.usdc}or USDC</span><span class="chip">${I.chip}Verified by TapeOut</span></div>
         </div>
         <div class="hero-r">
           <div class="hero-board"><img class="hero-sticker" src="img/logo-full.png" alt="">${framed(board(fenGrid(MID_FEN), { marks: { last: ['g1', 'g8'] } }))}</div>
-          <div class="hero-stats"><div><b>12,840</b><small>Matches settled</small></div><div><b>${I.usdt}1.42M</b><small>Paid out in USDT</small></div><div><b>214</b><small>Live now</small></div></div>
+          <div class="hero-stats"><div><b>12,840</b><small>Matches settled</small></div><div><b>${I.usdt}1.42M</b><small>Paid out</small></div><div><b>418k</b><small>Moves verified</small></div></div>
         </div>
       </section>
-      <section class="feat3">
-        ${[['Stake', 'Both players lock the same stake, 10 to 500 USDT or more, in the Arena contract on X Layer.'],
+      <section class="feat3 feat4">
+        ${[['Stake', 'Both players lock the same stake in USDT or USDC. OKB covers gas.'],
           ['Play', 'Real-time chess. Every move is signed by the player who made it.'],
-          ['Settle', 'The result and a hash of the game go onchain. The winner is paid at once.']]
+          ['Verify', 'TapeOut NAND and LATCH circuits hold the board and check every move and the result on-chain.'],
+          ['Get paid', 'Only a verified result releases the prize. No trusted referee, no cheating.']]
           .map(([t, d], i) => `<div class="card feat"><span class="feat-ic">${i + 1}</span><div><h3>${t}</h3><p>${d}</p></div></div>`).join('')}
       </section>`;
     },
@@ -281,7 +287,7 @@
       return `<div class="split">
         <section class="card">${cardH('Quick actions', '')}
           ${signedIn()}
-          <div class="tabs"><button class="btn pri sm" data-go="create">Create Match</button><button class="btn ghost sm" data-go="join">Join Match</button></div>
+          <div class="tabs"><button class="btn pri sm" data-go="create">Create Match</button><button class="btn ghost sm" data-go="join">Join Match</button><button class="btn ghost sm" data-go="tournaments">Tournaments</button></div>
           ${field('Join by match ID', 'CA-7F3K9Q', 'text', '', 'mono')}
           ${field('or opponent username', '@kingslayer')}
           <button class="btn pri block" data-go="join">Find match</button>
@@ -296,9 +302,9 @@
       return `<div class="split">
         <section class="card">${cardH('New match', '')}
           ${signedIn()}
-          <div class="field" style="margin-top:16px"><span>Stake per player</span><div class="stake-grid" data-group="stake">${STAKES.map((v) => `<button type="button" data-v="${v}" class="${v === S.stake ? 'on' : ''}">${I.usdt}${fmt$(v)}</button>`).join('')}</div></div>
-          <label class="field"><span>Or a custom amount</span><span class="at-wrap">${I.usdt}<input id="stake-custom" class="input" inputmode="decimal" placeholder="e.g. 1,000"></span></label>
-          <div class="field"><span>Token</span><div class="seg" data-group="token"><button class="on" data-v="USDT">${I.usdt}USDT</button><button data-v="OKB">${I.okb}OKB</button></div></div>
+          <div class="field" style="margin-top:16px"><span>Stake per player</span><div class="stake-grid" data-group="stake">${STAKES.map((v) => `<button type="button" data-v="${v}" class="${v === S.stake ? 'on' : ''}">${tk()}${fmt$(v)}</button>`).join('')}</div></div>
+          <label class="field"><span>Or a custom amount</span><span class="at-wrap">${tk()}<input id="stake-custom" class="input" inputmode="decimal" placeholder="e.g. 1,000"></span></label>
+          <div class="field"><span>Token</span><div class="seg" data-group="token"><button class="${S.token === 'USDT' ? 'on' : ''}" data-v="USDT">${I.usdt}USDT</button><button class="${S.token === 'USDC' ? 'on' : ''}" data-v="USDC">${I.usdc}USDC</button></div></div>
           <div class="field"><span>Time control</span><div class="seg" data-group="tc">${['1+0', '3+2', '5+0', '10+0'].map((v) => `<button data-v="${v}" class="${v === S.tc ? 'on' : ''}">${v}</button>`).join('')}</div></div>
           <div class="field"><span>Your colour</span><div class="seg"><button class="on">White</button><button>Random</button><button>Black</button></div></div>
           <div class="sum" id="sum"></div>
@@ -328,6 +334,48 @@
           <p class="note">Invalid IDs show a clear error. You can't join your own match.</p>
         </section>
         ${matchesCard()}
+      </div>`;
+    },
+
+    tournaments() {
+      const T = [
+        { name: 'X Layer Rapid Cup', fee: 100, tok: 'USDC', pool: 12800, players: '96 / 128', st: 'wait', when: 'Starts in 2h 14m', fmt: 'Knockout · 10+0' },
+        { name: 'Arena Weekly Blitz', fee: 25, tok: 'USDT', pool: 3200, players: '128 / 128', st: 'live', when: 'Round 3 of 7', fmt: 'Swiss · 3+2' },
+        { name: 'Lagos Night Bullet', fee: 10, tok: 'USDT', pool: 640, players: '44 / 64', st: 'wait', when: 'Starts in 46m', fmt: 'Arena · 1+0' },
+        { name: 'Grandmaster Invitational', fee: 500, tok: 'USDC', pool: 30000, players: '16 / 16', st: 'done', when: 'Finished', fmt: 'Round robin · 15+10' },
+      ];
+      const P = [
+        { user: 'tobi_gm', country: 'GH', s: 1 }, { user: 'sumi_ink', country: 'JP', s: 0 }, { user: 'adaeze', country: 'KE', s: 1 }, { user: 'oyelowo', country: 'ZA', s: 0 },
+        { user: 'kingslayer', country: 'NG', s: 0 }, { user: ME.user, country: ME.country, avatar: ME.avatar, s: 1 }, { user: 'magnus_fan', country: 'NO', s: 1 }, { user: 'rook_lift', country: 'IN', s: 0 },
+      ];
+      const pl = (p, sc) => `<div class="bk-p ${sc ? 'win' : ''}">${av(p, 'sm')}<span>@${p.user}</span>${flag(p.country)}<b>${sc}</b></div>`;
+      const pair = (a, b, sa, sb) => `<div class="bk-m">${pl(a, sa)}${pl(b, sb)}</div>`;
+      return `<div class="split tour">
+        <section class="card">${cardH('Tournaments', '', `<div class="seg sm"><button class="on">All</button><button>Open</button><button>Live</button></div>`)}
+          <div class="mlist">${T.map((t, k) => `
+            <div class="mitem titem ${k === 0 ? 'sel' : ''}">
+              <span class="t-ic">${I.trophy}</span>
+              <div class="mi-txt"><b>${t.name}</b><small>${t.fmt} · ${t.when}</small><small>Entry ${tk(t.tok)}${fmt$(t.fee)} ${t.tok} · ${t.players} players</small></div>
+              <div class="mi-r"><small class="muted">Prize pool</small><b class="amt">${tk(t.tok)}${fmt$(t.pool)}</b><span class="badge ${t.st}">${{ wait: 'Registering', live: 'Live', done: 'Finished' }[t.st]}</span></div>
+            </div>`).join('')}</div>
+        </section>
+        <section class="card stack">
+          ${cardH('X Layer Rapid Cup', '', '<span class="badge wait">Registering</span>')}
+          <div class="box">
+            <div class="kv"><small>Entry fee</small><b>${money(100, 'USDC')}</b></div>
+            <div class="kv"><small>Prize pool</small><b>${money(12800, 'USDC')}</b></div>
+            <div class="kv"><small>Payouts</small><b>1st 50% · 2nd 25% · 3rd–4th 12.5%</b></div>
+            <div class="kv"><small>Format</small><b>128 players · knockout · 10+0</b></div>
+            <div class="kv"><small>Anti-cheat</small><b class="row" style="gap:6px;justify-content:flex-end">${I.chip}Every move verified by TapeOut</b></div>
+          </div>
+          <div class="bk">
+            <div class="bk-col"><small>Quarterfinals</small>${pair(P[0], P[1], 1, 0)}${pair(P[2], P[3], 1, 0)}${pair(P[4], P[5], 0, 1)}${pair(P[6], P[7], 1, 0)}</div>
+            <div class="bk-col"><small>Semifinals</small>${pair(P[0], P[2], '–', '–')}${pair(P[5], P[6], '–', '–')}</div>
+            <div class="bk-col"><small>Final</small><div class="bk-m bk-tbd"><div class="bk-p"><span>Winner SF1</span></div><div class="bk-p"><span>Winner SF2</span></div></div></div>
+          </div>
+          <button class="btn pri block" data-act="register">Register · pay 100 USDC</button>
+          <p class="note">The platform keeps 5% of entry fees. Prizes are paid from the pool only after the TapeOut circuits confirm each result.</p>
+        </section>
       </div>`;
     },
 
@@ -368,13 +416,13 @@
 
     escrow() {
       return `<section class="card stack">
-        <div class="row"><span class="pill">${I.usdt}Stake: ${fmt$(S.stake)} USDT each</span><span class="muted mono row" style="font-size:12px;gap:6px">${I.xlayer}Arena escrow 0xA7e3…C4f1 · X Layer</span></div>
+        <div class="row"><span class="pill">${tk()}Stake: ${fmt$(S.stake)} ${S.token} each</span><span class="muted mono row" style="font-size:12px;gap:6px">${I.xlayer}Arena escrow 0xA7e3…C4f1 · X Layer</span></div>
         <div class="grid2">
           <div class="pcard left">
             <div class="who">${av(ME)}<div><b>Your deposit</b><small>Status: <span id="my-st" class="badge wait">Pending</span></small></div></div>
-            <ol class="steps" id="my-steps"><li class="on"><i>1</i>Approve ${I.usdt}USDT spending</li><li><i>2</i>Deposit ${fmt$(S.stake)} USDT into escrow</li><li><i>3</i>Confirmed on X Layer</li></ol>
-            <button class="btn pri block" id="dep-btn" data-act="deposit">Deposit ${fmt$(S.stake)} USDT</button>
-            <p class="note mono" id="my-tx">Your Privy wallet asks you to approve.</p>
+            <ol class="steps" id="my-steps"><li class="on"><i>1</i>Approve ${tk()}${S.token} spending</li><li><i>2</i>Deposit ${fmt$(S.stake)} ${S.token} into escrow</li><li><i>3</i>Confirmed on X Layer</li></ol>
+            <button class="btn pri block" id="dep-btn" data-act="deposit">Deposit ${fmt$(S.stake)} ${S.token}</button>
+            <p class="note mono" id="my-tx">Your Privy wallet asks you to approve. Gas is paid in OKB.</p>
           </div>
           <div class="pcard left">
             <div class="who">${av(OPP)}<div><b>@${OPP.user}'s deposit</b><small>Status: <span id="op-st" class="badge wait">Not yet</span></small></div></div>
@@ -382,7 +430,7 @@
           </div>
         </div>
         <div class="box startbox" style="display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap">
-          <div style="flex:1"><b>Game start</b><div class="muted" style="font-size:12.5px">The game starts after both deposits confirm. If your opponent never deposits, cancel for a full refund.</div></div>
+          <div style="flex:1"><b>Game start</b><div class="muted" style="font-size:12.5px">The game starts after both deposits confirm. The prize is released only after the TapeOut circuits confirm the result. If your opponent never deposits, cancel for a full refund.</div></div>
           <button class="btn pri" id="start-btn" data-go="live" disabled>Start Game</button>
         </div>
       </section>`;
@@ -399,9 +447,15 @@
         </section>
         <section class="card stack">
           ${cardH('Match', '', '<span class="badge live">Live</span>')}
-          <div class="box"><div class="kv"><small>Pot</small><b>${money(S.stake * 2)} in escrow</b></div><div class="kv"><small>Match</small><b class="mono">CA-5J8T2B</b></div><div class="kv"><small>Time</small><b>5+0</b></div></div>
+          <div class="box"><div class="kv"><small>Pot</small><b>${money(S.stake * 2)} in escrow</b></div><div class="kv"><small>Network</small><b class="row" style="gap:6px;justify-content:flex-end">${I.xlayer}X Layer · 196</b></div><div class="kv"><small>Match</small><b class="mono">CA-5J8T2B</b></div><div class="kv"><small>Time</small><b>5+0</b></div></div>
           <div class="status-line" id="live-status">Your move · White</div>
           <div class="moves" id="moves"></div>
+          <div class="tape">
+            <div class="tape-h">${I.chip}<b>TapeOut verification</b><span class="badge ok">On-chain</span></div>
+            <div class="kv"><small>Board state</small><b class="mono">LATCH register · 265 bits</b></div>
+            <div class="kv"><small>Move validator</small><b class="mono">Circuit #4217 · NAND</b></div>
+            <div class="tape-st" id="tape-st">${I.check}<span>12 of 12 moves verified on X Layer</span></div>
+          </div>
           <div class="sig" id="sig">${I.check}<span>Every move is signed by the player who made it</span></div>
           <div class="row"><button class="btn ghost sm" data-act="draw">Offer draw</button><button class="btn danger sm" data-act="resign">${I.flag} Resign</button></div>
           <p class="note">Click a white piece, then a highlighted square. @${OPP.user} replies automatically.</p>
@@ -424,16 +478,18 @@
         <div class="grid2">
           <div class="pcard left">
             <b>Payout</b><small>${draw ? 'Refund to each player' : win ? 'Total payout to you' : 'Your result'}</small>
-            <div class="payout ${!win && !draw ? 'neg' : ''}">${I.usdt}${draw ? fmt$(S.stake) + ' USDT' : win ? fmt$(net) + ' USDT' : '−' + fmt$(S.stake) + ' USDT'}</div>
-            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} USDT − 2.5% fee (${fmt$(f)} USDT)</p>
+            <div class="payout ${!win && !draw ? 'neg' : ''}">${tk()}${draw ? fmt$(S.stake) + ' ' + S.token : win ? fmt$(net) + ' ' + S.token : '−' + fmt$(S.stake) + ' ' + S.token}</div>
+            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${S.token} − 2.5% fee (${fmt$(f)} ${S.token}). Released after the TapeOut outcome circuit confirmed the result.</p>
             <div style="margin-top:12px" class="row"><span id="settle" class="badge wait"><span class="spin" style="width:10px;height:10px"></span>Transaction confirming…</span></div>
           </div>
           <div class="pcard proof left">
-            <b>Onchain proof</b><small>Anyone can check this result</small>
-            <div class="kv"><small>Result signed by</small><b>@${ME.user} ✓ · @${OPP.user} ✓</b></div>
-            <div class="kv"><small>Game hash</small><b class="hash">0x9c1e…a7f2</b></div>
+            <b class="row" style="gap:6px">${I.chip}Verified on-chain by TapeOut</b><small>Anyone can check this result on X Layer</small>
+            <div class="kv"><small>Moves verified</small><b class="good-t">${(window.__liveMoves || 34)} of ${(window.__liveMoves || 34)} ✓</b></div>
+            <div class="kv"><small>Outcome circuit</small><b class="good-t">${r.reason} confirmed ✓</b></div>
+            <div class="kv"><small>Processor</small><b class="hash">0x3fA1…9C2e</b></div>
+            <div class="kv"><small>Circuits</small><b class="hash">#4216 board · #4217 moves · #4218 outcome</b></div>
+            <div class="kv"><small>Signed by</small><b>@${ME.user} ✓ · @${OPP.user} ✓</b></div>
             <div class="kv"><small>Settlement tx</small><b class="hash">0x4b7d…e019</b></div>
-            <div class="kv"><small>Moves</small><b>${(window.__liveMoves || 34)}</b></div>
           </div>
         </div>
         <div class="row" style="margin-top:18px"><button class="btn pri" data-go="lobby">Back to lobby</button><button class="btn ghost" data-act="explorer">${I.xlayer} View on X Layer explorer</button><button class="btn ghost" data-go="live">Replay game</button><button class="btn quiet" data-go="waiting">Rematch</button></div>
@@ -453,12 +509,13 @@
           <div class="setrow"><div><b>Piece animation</b><small>Pieces slide; captures splash</small></div><button class="toggle on" data-toggle aria-label="Animation"></button></div>
         </section>
         <section class="card">${cardH('Network and token', '')}
-          <div class="setrow"><div><b>Network</b><small>Where stakes are held and settled</small></div><div class="seg sm"><button class="on">${I.xlayer}Testnet</button><button>${I.xlayer}Mainnet</button></div></div>
-          <div class="setrow"><div><b>Default stake token</b><small>Used when you create a match</small></div><div class="seg sm"><button class="on">${I.usdt}USDT</button><button>${I.okb}OKB</button></div></div>
+          <div class="setrow"><div><b>Network</b><small>Where stakes are held and settled</small></div><div class="seg sm"><button class="on">${I.xlayer}Mainnet</button><button>${I.xlayer}Testnet</button></div></div>
+          <div class="setrow"><div><b>Default stake token</b><small>Used when you create a match</small></div><div class="seg sm" data-group="token"><button class="${S.token === 'USDT' ? 'on' : ''}" data-v="USDT">${I.usdt}USDT</button><button class="${S.token === 'USDC' ? 'on' : ''}" data-v="USDC">${I.usdc}USDC</button></div></div>
           <div class="box" style="margin:6px 0 14px">
-            <div class="kv"><small>Chain</small><b class="row" style="gap:6px;justify-content:flex-end">${I.xlayer}X Layer Testnet · 1952</b></div>
+            <div class="kv"><small>Chain</small><b class="row" style="gap:6px;justify-content:flex-end">${I.xlayer}X Layer Mainnet · 196</b></div>
             <div class="kv"><small>Gas</small><b class="row" style="gap:6px;justify-content:flex-end">${I.okb}OKB</b></div>
-            <div class="kv"><small>Stake token</small><b class="row" style="gap:6px;justify-content:flex-end">${I.usdt}USDT</b></div>
+            <div class="kv"><small>Stake tokens</small><b class="row" style="gap:6px;justify-content:flex-end">${I.usdt}USDT ${I.usdc}USDC</b></div>
+            <div class="kv"><small>TapeOut processor</small><b class="mono">0x3fA1…9C2e</b></div>
             <div class="kv"><small>Escrow contract</small><b class="mono">0xA7e3…C4f1</b></div>
           </div>
           <div class="row"><button class="btn ghost" data-go="security">Account and wallet</button><button class="btn quiet" data-act="explorer">${I.xlayer} Open explorer</button></div>
@@ -491,7 +548,7 @@
     return `<header class="top card">
       <a class="brand" data-go="landing">${logo()}<span><b>Chess Arena</b><small>PvP · Stake · Win</small></span></a>
       <div class="top-r">
-        <span class="net"><i></i>${I.xlayer}X Layer Testnet</span>
+        <span class="net"><i></i>${I.xlayer}X Layer Mainnet</span>
         <div class="seg sm style-seg"><button data-set-style="classic" class="${jp() ? '' : 'on'}">Classic</button><button data-set-style="japan" class="${jp() ? 'on' : ''}">Japanese</button></div>
         <button class="icon-btn snd ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music" title="Koto music">♪</button>
         <button class="icon-btn mode-btn" data-toggle-mode aria-label="Toggle light and dark">${S.mode === 'dark' ? I.sun : I.moon}</button>
@@ -608,7 +665,7 @@
       t.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t));
       const g = t.parentElement.dataset.group;
       if (g === 'stake') S.stake = +t.dataset.v;
-      if (g === 'token') S.token = t.dataset.v;
+      if (g === 'token') { S.token = t.dataset.v; return render(); }
       if (g === 'tc') S.tc = t.dataset.v;
       if (g) updSum();
     }
@@ -745,6 +802,7 @@
     }
     if (a === 'join') { S.stake = MATCHES[0].stake; return go('opponent'); }
     if (a === 'signout') { S.wallet = false; store.set('ca.wallet', '0'); toast('Signed out'); return go('signin'); }
+    if (a === 'register') { toast('Registered for the X Layer Rapid Cup · 100 USDC paid'); el.disabled = true; el.innerHTML = I.check + ' Registered'; return; }
     if (a === 'resign') return finish('opp', 'Resignation');
     if (a === 'draw') {
       toast('Draw offer sent to ' + '@' + OPP.user);
@@ -765,7 +823,7 @@
   const fmt = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 
   function initLive() {
-    L = { game: null, sel: null, moves: [], last: ['g1', 'g8'], clock: { w: 252, b: 238 }, over: false };
+    L = { game: null, sel: null, moves: [], last: ['g1', 'g8'], clock: { w: 252, b: 238 }, over: false, verified: OPENING.length };
     renderMoves();
     loadChess().then((mod) => {
       if (current() !== 'live' || !L) return;
@@ -816,7 +874,8 @@
     let out = '';
     for (let i = 0; i < h.length; i += 2) {
       const lastRow = i + 2 >= h.length;
-      out += `<div><span>${i / 2 + 1}.</span><span class="${lastRow && h.length - 1 === i ? 'cur' : ''}">${h[i]}</span><span class="${lastRow && h[i + 1] ? 'cur' : ''}">${h[i + 1] || ''}</span></div>`;
+      const v = (k) => (h[k] && k < (L && L.verified != null ? L.verified : h.length) ? '<i class="vf">✓</i>' : '');
+      out += `<div><span>${i / 2 + 1}.</span><span class="${lastRow && h.length - 1 === i ? 'cur' : ''}">${h[i]}${v(i)}</span><span class="${lastRow && h[i + 1] ? 'cur' : ''}">${h[i + 1] || ''}${v(i + 1)}</span></div>`;
     }
     el.innerHTML = out; el.scrollTop = el.scrollHeight;
     window.__liveMoves = h.length;
@@ -832,7 +891,8 @@
       const n = Math.ceil(g.history().length / 2);
       $('#sig').innerHTML = `${I.check}<span>Move ${n} signed by you · sig 0x${Math.random().toString(16).slice(2, 6)}…${Math.random().toString(16).slice(2, 6)}</span>`;
       drawLive();
-      if (!checkEnd()) later(700 + Math.random() * 900, oppMove);
+      verifyMove();
+      if (!checkEnd()) later(1100 + Math.random() * 900, oppMove);
       return;
     }
     if (p && p.color === 'w') { L.sel = sq; L.moves = g.moves({ square: sq, verbose: true }); }
@@ -858,6 +918,21 @@
     }
   }
 
+  /** Each move goes to the TapeOut move-validator circuit before it counts. */
+  function verifyMove() {
+    if (!L || !L.game) return;
+    const n = L.game.history().length;
+    const st = $('#tape-st');
+    if (st) { st.className = 'tape-st busy'; st.innerHTML = `<span class="spin"></span><span>Verifying move ${Math.ceil(n / 2)} on TapeOut circuit #4217…</span>`; }
+    later(650, () => {
+      if (!L) return;
+      L.verified = n;
+      const el = $('#tape-st');
+      if (el) { el.className = 'tape-st'; el.innerHTML = `${I.check}<span>${n} of ${n} moves verified · tx 0x${Math.random().toString(16).slice(2, 6)}…</span>`; }
+      renderMoves();
+    });
+  }
+
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
   function oppMove() {
     if (!L || !L.game || L.over) return;
@@ -869,6 +944,7 @@
     L.anim = best;
     L.last = [best.from, best.to];
     drawLive();
+    verifyMove();
     checkEnd();
   }
 
