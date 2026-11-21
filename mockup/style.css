@@ -1720,3 +1720,19 @@ button.cx-p:hover { transform: translateY(-2px); z-index: 1; }
 .cx-tt small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-thread time { font-size: 10.5px; color: var(--muted); }
 .cx-none { font-size: 12.5px; color: var(--muted); padding: 6px 8px; }
+
+/* email alerts */
+.al-card { margin-top: 18px; }
+.al-card .card-h svg { width: 15px; height: 15px; }
+.al-row { display: flex; gap: 8px; margin-top: 12px; }
+.al-row .input { flex: 1; min-width: 0; }
+#al-code { letter-spacing: .3em; font-size: 18px; text-align: center; max-width: 180px; }
+.al-ok { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--rs); background: var(--good-soft); margin-bottom: 6px; }
+.al-ok > svg { width: 18px; height: 18px; color: var(--good); flex: none; }
+.al-ok div { flex: 1; min-width: 0; }
+.al-ok b { display: block; overflow: hidden; text-overflow: ellipsis; }
+.al-ok small { display: block; color: var(--ink2); font-size: 12px; }
+.cx-al { display: flex; align-items: center; gap: 8px; margin: 14px 6px 4px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); color: var(--ink2) !important; font-size: 12.5px; text-decoration: none !important; cursor: pointer; }
+.cx-al:hover { border-color: var(--ink2); }
+.cx-al svg { width: 15px; height: 15px; flex: none; }
+.cx-al span { flex: 1; }

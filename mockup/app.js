@@ -235,7 +235,7 @@
   }
   function signedIn() {
     return `<div class="who">${av(ME)}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · Rating ${ME.rating}</small></div></div>
-      <div class="wallet-chip"><span class="wc-dot"></span>Privy wallet<span class="mono">0x7a3…91c</span><span class="sp"></span><span class="bal">${I.usdt}2,480.50</span></div>`;
+      <div class="wallet-chip" title="${esc(ME.address || '')}"><span class="wc-dot"></span>${ME.walletKind || 'Privy wallet'}<span class="mono">${ME.address ? shortAddr(ME.address) : 'creating…'}</span><span class="sp"></span><span class="bal">${I.usdt}${ME.usdt == null ? '—' : fmt$(ME.usdt)}</span></div>`;
   }
   const pcard = (p, side, extra = '') => `<div class="pcard">${av(p, 'lg')}<b>@${p.user}</b><small>${flag(p.country)}${p.rating} · ${side}</small>${extra}</div>`;
 
@@ -302,7 +302,7 @@
         <h2>Welcome to the Arena</h2>
         <p class="muted">Sign in or create an account to stake and play.</p>
         <button class="btn pri lg block" data-act="privy">${I.privy} Continue with Privy</button>
-        <p class="note">Privy signs you in and creates a secure wallet for you on X Layer. There's no seed phrase to manage.</p>
+        <p class="note">Sign in with your email, Google (Gmail) or a wallet. Privy creates a secure wallet for you on X Layer, so there's no seed phrase to manage.</p>
       </section></div>`;
     },
 
@@ -604,7 +604,8 @@
           </div>
           <div class="row"><button class="btn ghost" data-go="security">Account and wallet</button><button class="btn quiet" data-act="explorer">${I.xlayer} Open explorer</button></div>
         </section>
-      </div>`;
+      </div>
+      ${alertsCard()}`;
     },
 
     security() {
@@ -613,7 +614,7 @@
           <div class="who">${av(ME, 'lg')}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · Rating ${ME.rating} · Signed in with Privy</small></div></div>
           <div class="row" style="margin:14px 0 4px"><button class="btn ghost sm" data-go="onboarding">Edit profile</button><button class="btn pri sm" data-act="signout">Sign out</button></div>
           <div class="hr"></div>
-          <div class="setrow"><div><b>Privy wallet</b><small class="mono">0x7a3f…91c on X Layer</small><small>Created and secured by Privy. No seed phrase needed.</small></div><span class="badge ok">Secured</span></div>
+          <div class="setrow"><div><b>Privy wallet</b><small class="mono">${ME.address ? shortAddr(ME.address) : '—'} on X Layer</small>${ME.email ? `<small>${esc(ME.email)}</small>` : ''}<small>Created and secured by Privy. No seed phrase needed.</small></div><span class="badge ok">Secured</span></div>
           <div class="setrow"><div><b>Export wallet</b><small>Move your wallet to another app through Privy.</small></div><button class="btn ghost sm">Export</button></div>
           <div class="setrow"><div><b>Max stake per match</b><small>A spending limit you set for yourself.</small></div><select class="input" style="width:120px"><option>250 USDT</option><option selected>500 USDT</option><option>1,000 USDT</option><option>No limit</option></select></div>
         </section>
@@ -621,11 +622,28 @@
           <div class="setrow"><div><b>Chrome · Windows</b><small>Lagos · this device · active now</small></div><span class="badge ok">Current</span></div>
           <div class="setrow"><div><b>Safari · iPhone</b><small>Accra · 2 days ago</small></div><button class="btn ghost sm">Sign out</button></div>
           <div class="setrow"><div><b>Move-signing key</b><small>A short-lived key signs your moves, so your wallet doesn't pop up every turn. It expires when the match ends.</small></div><button class="btn ghost sm">Revoke</button></div>
-          <div class="setrow"><div><b>Payout address</b><small class="mono">0x7a3f…91c (your Privy wallet)</small></div><button class="btn ghost sm">Change</button></div>
+          <div class="setrow"><div><b>Payout address</b><small class="mono">${ME.address ? shortAddr(ME.address) : '—'} (your ${ME.walletKind || 'Privy wallet'})</small></div><button class="btn ghost sm">Change</button></div>
         </section>
       </div>`;
     },
   };
+
+  /** Settings → Email alerts: confirm an address with a 6-digit code, then pick which alerts to get. */
+  function alertsCard() {
+    const a = NET.alerts || { enabled: false, prefs: {} };
+    let body;
+    if (!NET.ok) body = '<p class="note" style="display:flex;gap:8px;align-items:center"><span class="spin"></span>Connecting to the game server…</p>';
+    else if (!S.wallet) body = '<p class="muted">Sign in to turn on email alerts.</p><button class="btn pri sm" data-go="signin" style="margin-top:10px">Sign in</button>';
+    else if (!a.enabled) body = '<p class="muted">Email alerts are not switched on on this server yet.</p>';
+    else if (a.verified) body = `<div class="al-ok">${I.check}<div><b>${esc(a.email)}</b><small>${a.fromPrivy ? 'From your Privy sign-in. ' : 'Confirmed. '}We'll email you if a past opponent messages you and you don't answer.</small></div><button class="btn quiet sm" data-act="al-off">Turn off</button></div>`
+      + `<div class="setrow"><div><b>Unanswered messages</b><small>A player you've played before messages you and you haven't read or replied within 10 minutes</small></div><button class="toggle ${a.prefs.dm ? 'on' : ''}" data-al-pref="dm" aria-label="Unanswered messages"></button></div>`;
+    else if (a.pending) body = `<p class="muted">We sent a 6-digit code to <b>${esc(a.pending)}</b>. It can take a minute, so check your spam folder too.</p>
+      <div class="al-row"><input class="input mono" id="al-code" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code"><button class="btn pri" data-act="al-verify">Confirm</button></div>
+      <p class="note"><a data-act="al-change">Use a different email</a> · <a data-act="al-resend">Send the code again</a></p>`;
+    else body = `<p class="muted">Don't miss a rematch. If a player you've played before messages you and you haven't read or replied within 10 minutes, we'll send it to your email.</p>
+      <div class="al-row"><input class="input" id="al-email" type="email" placeholder="you@gmail.com" autocomplete="email" value="${esc(S.alEmail || '')}"><button class="btn pri" data-act="al-send">Send code</button></div>`;
+    return `<section class="card al-card" id="alerts-card">${cardH(I.mail + ' Email alerts', '', a.verified ? '<span class="badge ok">On</span>' : '<span class="badge done">Off</span>')}${body}</section>`;
+  }
 
   // ---------------- render ----------------
   function header() {
@@ -853,7 +871,7 @@
 
   // ---------------- interactions ----------------
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-dm],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
+    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-dm],[data-al-pref],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
     if (!e.target.closest('#cp')) { const pop = $('.cp-pop'); if (pop) pop.hidden = true; }
     if (!t) return;
     if (t.matches('[data-stop]') && !e.target.closest('[data-go],[data-act],button')) return;
@@ -883,6 +901,7 @@
     if (t.dataset.step) return stepStake(+t.dataset.step);
     if (t.hasAttribute('data-chat-toggle')) { e.preventDefault(); return chatOpen(CHAT.open && !t.dataset.chatToggle ? false : true, t.dataset.chatToggle || null); }
     if (t.hasAttribute('data-chat-close')) return chatOpen(false);
+    if (t.dataset.alPref) return netSend({ t: 'alert-prefs', [t.dataset.alPref]: !t.classList.contains('on') });
     if (t.hasAttribute('data-dm')) { e.preventDefault(); if (!S.wallet && t.dataset.dm) { toast('Sign in to send messages'); chatOpen(false); return go('signin'); } CHAT.dm = t.dataset.dm || null; CHAT.tab = 'dm'; if (CHAT.dm) { const p = CHAT.people.find((x) => x.uid === CHAT.dm); if (p) CHAT.peers[CHAT.dm] = { ...(CHAT.peers[CHAT.dm] || {}), ...p, online: true }; CHAT.el.querySelector('.cx-body').dataset.room = ''; } return chatOpen(true); }
     if (t.dataset.chatTab) { CHAT.tab = t.dataset.chatTab; return renderChat(); }
     if (t.hasAttribute('data-chat-challenge')) return postChallenge();
@@ -978,6 +997,7 @@
   }
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.target.id === 'al-email' || e.target.id === 'al-code')) { e.preventDefault(); const b = $(e.target.id === 'al-email' ? '[data-act="al-send"]' : '[data-act="al-verify"]'); if (b) b.click(); }
     if (e.key === 'Escape' && CHAT.open) chatOpen(false);
     if (e.key === 'Escape' && $('#intro')) closeIntro();
   });
@@ -986,6 +1006,21 @@
 
   function act(a, el) {
     if (a === 'intro') return openIntro();
+    if (a === 'al-send' || a === 'al-resend') {
+      const email = a === 'al-resend' ? (NET.alerts || {}).pending : (($('#al-email') || {}).value || '').trim();
+      if (!email) return toast('Type your email address first', 'warn');
+      S.alEmail = email; el.disabled = true; el.innerHTML = '<span class="spin"></span> Sending…';
+      if (document.activeElement) document.activeElement.blur();
+      return netSend({ t: 'alert-email', email });
+    }
+    if (a === 'al-verify') {
+      const code = (($('#al-code') || {}).value || '').replace(/\D/g, '');
+      if (code.length !== 6) return toast('The code has 6 digits', 'warn');
+      el.disabled = true; el.innerHTML = '<span class="spin"></span> Checking…';
+      if (document.activeElement) document.activeElement.blur();
+      return netSend({ t: 'alert-verify', code });
+    }
+    if (a === 'al-change' || a === 'al-off') { if (a === 'al-off') toast('Email alerts turned off'); return netSend({ t: 'alert-off' }); }
     if (a === 't-form') { S.tform = !S.tform; return render(); }
     if (a === 't-create') {
       if (!S.wallet) return go('signin');
@@ -1051,7 +1086,14 @@
       });
       return;
     }
-    if (a === 'privy') return privyModal();
+    if (a === 'privy') {
+      if (!LIVE_SITE) return privyModal();
+      S.loggingIn = true; S.loginOpened = false;
+      const P = window.CAPrivy;
+      if (P && P.ready) { S.loginOpened = true; return P.authenticated ? onPrivy() : P.login(); }
+      el.disabled = true; el.innerHTML = '<span class="spin"></span> Loading sign-in…';
+      return;
+    }
     if (a === 'privy-close') { const m = $('.privy-bg'); if (m) m.remove(); return; }
     if (a === 'privy-go') {
       const body = $('.privy-body');
@@ -1098,7 +1140,7 @@
     if (a === 'cancel') return netSend({ t: 'cancel', id: NET.match && NET.match.id });
     if (a === 'rematch') return netSend({ t: 'rematch', id: NET.match && NET.match.id });
     if (a === 'draw-accept' || a === 'draw-decline') return netSend({ t: a, id: NET.match && NET.match.id });
-    if (a === 'signout') { S.wallet = false; store.set('ca.wallet', '0'); toast('Signed out'); return go('signin'); }
+    if (a === 'signout') { if (window.CAPrivy && window.CAPrivy.authenticated) window.CAPrivy.logout(); S.wallet = false; store.set('ca.wallet', '0'); toast('Signed out'); return go('signin'); }
     if (a === 'register') { toast('Registered for the X Layer Rapid Cup · 100 USDC paid'); el.disabled = true; el.innerHTML = I.check + ' Registered'; return; }
     if (a === 'resign') {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.innerHTML = 'Tap again to resign'; later(3000, () => { el.dataset.sure = ''; el.innerHTML = I.flag + ' Resign'; }); return; }
@@ -1144,11 +1186,12 @@
       NET.ok = true;
       ws.send(JSON.stringify({ t: 'hello', pid: NET.pid, user: ME.user, country: ME.country, avatar: ME.avatar }));
       if (S.matchId) ws.send(JSON.stringify({ t: 'watch', id: S.matchId }));
+      privyServerAuth();
       netBadge();
       if (['live', 'lobby', 'create', 'join', 'waiting'].includes(current())) render();
     };
     ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
-    ws.onclose = () => { const was = NET.ok; NET.ok = false; netBadge(); if (was) toast('Lost the game server. Reconnecting…'); setTimeout(netConnect, 1500); };
+    ws.onclose = () => { const was = NET.ok; NET.ok = false; netBadge(); if (was && !NET.switching) toast('Lost the game server. Reconnecting…'); NET.switching = false; setTimeout(netConnect, 1500); };
   }
   function netBadge() {
     document.querySelectorAll('.net').forEach((el) => { el.classList.toggle('srv-off', !NET.ok); el.title = NET.ok ? 'Connected to the game server' : 'Game server offline'; });
@@ -1156,6 +1199,15 @@
   function onNet(m) {
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
     if (m.t === 'hello-ok') { NET.uid = m.uid; return; }
+    if (m.t === 'auth-ok' && m.switchTo) {
+      // This Privy account already has a player (from another device): become that player.
+      NET.pid = m.switchTo; store.set('ca.pid', m.switchTo); sstore.set('ca.pid', m.switchTo);
+      S.matchId = ''; sstore.set('ca.match', ''); NET.match = null; CHAT.rooms = { arena: [] }; CHAT.unread = {};
+      NET.switching = true; NET.ws.close();
+      return;
+    }
+    if (m.t === 'auth-ok') { NET.authed = true; return; }
+    if (m.t === 'alerts') { NET.alerts = m; if (current() === 'settings' && !(document.activeElement && document.activeElement.closest('#alerts-card input'))) render(); return; }
     if (m.t === 'dm-history') { (m.threads || []).forEach((th) => { CHAT.peers[th.peer.uid] = th.peer; CHAT.rooms['dm:' + th.peer.uid] = th.msgs; }); return renderChat(); }
     if (m.t === 'dm') { CHAT.peers[m.with] = m.peer; return chatIncoming('dm:' + m.with, m.msg); }
     if (m.t === 'tournaments') { NET.tours = m.list || []; if (current() === 'tournaments' && !document.activeElement.closest('#tform')) render(); return; }
@@ -1175,6 +1227,7 @@
       if (S.postNext) { S.postNext = false; NET.ws.send(JSON.stringify({ t: 'chat-invite', id: m.id })); toast('Challenge posted to the group chat'); }
       return;
     }
+    if (m.t === 'error' && m.for === 'alert' && current() === 'settings') setTimeout(render, 0);
     if (m.t === 'error') {
       if (m.for === 'watch') { S.matchId = ''; sstore.set('ca.match', ''); return; }
       const box = $('#join-err'); if (box && m.for === 'join') box.textContent = m.msg;
@@ -1671,14 +1724,23 @@
       ${threads.length ? '<div class="cx-sec">Conversations</div>' + threads.map((t) => row(CHAT.peers[t.uid] || { uid: t.uid, user: t.last.user, country: t.last.country }, (isMine(t.last) ? 'You: ' : '') + esc(t.last.text), t.last.at, CHAT.unread['dm:' + t.uid])).join('') : ''}
       <div class="cx-sec">Online now · tap to message</div>
       ${online.length ? online.map((p) => row(p, 'Start a private chat', 0, 0)).join('') : '<p class="cx-none">Nobody else is online right now.</p>'}
+      ${NET.alerts && NET.alerts.enabled && !NET.alerts.verified ? `<a class="cx-al" data-go="settings" data-chat-close>${I.mail}<span>Get an email if a past opponent messages you and you don't reply</span>${I.chevR}</a>` : ''}
     </div>`;
+  }
+  const readSent = {};
+  function markRead(room) {
+    if (!NET.ok || !room.startsWith('dm:')) return;
+    const msgs = CHAT.rooms[room] || [], last = msgs[msgs.length - 1];
+    if (!last || isMine(last) || readSent[room] >= last.at) return;
+    readSent[room] = last.at;
+    NET.ws.send(JSON.stringify({ t: 'dm-read', with: room.slice(3) }));
   }
   function renderChat() {
     if (!CHAT.el) return;
     const mid = myMatchId();
     if (CHAT.tab === 'match' && !mid) CHAT.tab = 'arena';
     const room = chatRoom();
-    if (CHAT.open) CHAT.unread[room] = 0;
+    if (CHAT.open) { CHAT.unread[room] = 0; if (!document.hidden) markRead(room); }
     const opp = mid ? G().opp : null;
     const dmUnread = Object.keys(CHAT.unread).filter((k) => k.startsWith('dm:')).reduce((a, k) => a + CHAT.unread[k], 0);
     CHAT.el.querySelector('.cx-tabs').innerHTML = `<button data-chat-tab="arena" class="${room === 'arena' ? 'on' : ''}">${I.chat}Arena${unr('arena')}</button>`
@@ -2049,6 +2111,49 @@
     setTimeout(() => el.remove(), 750);
     window.scrollTo(0, 0);
   }
+
+  // ---------------- Privy ----------------
+  // privy.js mounts Privy's SDK and fires "privy-state" whenever sign-in or the wallet changes.
+  const shortAddr = (a) => a.slice(0, 6) + '…' + a.slice(-4);
+  const TEST_AUTH = store.get('ca.testauth') === '1'; // automated browser tests sign in without Privy
+  let privyWas = null;
+  async function privyServerAuth() {
+    const P = window.CAPrivy;
+    if (!P || !P.authenticated || !NET.ok) return;
+    try { const token = await P.getAccessToken(); if (token && NET.ok) NET.ws.send(JSON.stringify({ t: 'auth', token })); } catch (e) {}
+  }
+  function onPrivy() {
+    S.loggingIn = false;
+    const btn = $('[data-act="privy"]'); if (btn) { btn.disabled = false; btn.innerHTML = I.privy + ' Continue with Privy'; }
+    toast('Signed in with Privy');
+    go(saved.user ? 'lobby' : 'onboarding');
+  }
+  async function fetchBalance() {
+    if (!ME.address) return;
+    try {
+      const data = '0x70a08231' + ME.address.slice(2).toLowerCase().padStart(64, '0');
+      const r = await fetch('https://xlayer.drpc.org', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: '0x1E4a5963aBFD975d8c9021ce480b42188849D41d', data }, 'latest'] }) });
+      const j = await r.json();
+      if (j.result) { ME.usdt = Number(BigInt(j.result)) / 1e6; document.querySelectorAll('.wallet-chip .bal').forEach((b) => { b.innerHTML = I.usdt + fmt$(ME.usdt); }); }
+    } catch (e) {}
+  }
+  addEventListener('privy-state', () => {
+    const P = window.CAPrivy;
+    if (!P || !P.ready) return;
+    const addrChanged = P.address !== ME.address;
+    ME.address = P.address; ME.email = P.email; ME.walletKind = P.walletKind;
+    if (P.authenticated) {
+      S.wallet = true; store.set('ca.wallet', '1');
+      if (privyWas !== true) privyServerAuth();
+      if (S.loggingIn || current() === 'signin') onPrivy();
+      else if (addrChanged && ['lobby', 'create', 'join', 'security'].includes(current())) render();
+      if (addrChanged) fetchBalance();
+    } else {
+      if (S.wallet && !TEST_AUTH) { S.wallet = false; store.set('ca.wallet', '0'); if (privyWas === true || ['lobby', 'create', 'join', 'security', 'onboarding'].includes(current())) render(); }
+      if (S.loggingIn && !S.loginOpened) { S.loginOpened = true; P.login(); }
+    }
+    privyWas = P.authenticated;
+  });
 
   // ---------------- boot ----------------
   window.addEventListener('hashchange', () => transition(() => { render(); window.scrollTo(0, 0); }));
