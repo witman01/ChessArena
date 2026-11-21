@@ -168,4 +168,68 @@ describe('ChessArenaEscrow', function () {
     [ok] = await escrow.checkMove('0x00');
     expect(ok).to.equal(false);
   });
+
+  describe('gasless deposits (depositFor)', () => {
+    let tusdt, relayer;
+    let deadline;
+    const sigFor = async (player, d) => {
+      const td = ref.depositTypedData(chainId, await escrow.getAddress(), d);
+      return player.signTypedData(td.domain, ref.DEPOSIT_TYPES, d);
+    };
+    beforeEach(async () => {
+      relayer = carol;
+      const now = BigInt(await time.latest()); deadline = () => now + 3600n;
+      tusdt = await (await ethers.getContractFactory('TestUSDT')).deploy(relayer.address);
+      await escrow.setToken(await tusdt.getAddress(), true);
+      await tusdt.connect(relayer).setEscrow(await escrow.getAddress());
+      await tusdt.connect(relayer).mint(alice.address, U(100));
+      await tusdt.connect(relayer).mint(bob.address, U(100));
+    });
+    const dep = async (player, asWhite, stake = 25, dl) => {
+      dl = dl || deadline();
+      const d = { matchId: id, player: player.address, token: await tusdt.getAddress(), stake: U(stake), asWhite, deadline: dl };
+      return { d, sig: await sigFor(player, d) };
+    };
+    const send = (x) => escrow.connect(relayer).depositFor(x.d.matchId, x.d.player, x.d.token, x.d.stake, x.d.asWhite, x.d.deadline, x.sig);
+
+    it('lets the arena submit both signed deposits, with no approve and no gas for the players', async () => {
+      await send(await dep(bob, false));
+      expect((await escrow.matches(id)).status).to.equal(1n); // Open
+      await send(await dep(alice, true));
+      const m = await escrow.matches(id);
+      expect(m.status).to.equal(2n);
+      expect(m.white).to.equal(alice.address); expect(m.black).to.equal(bob.address);
+      expect(await tusdt.balanceOf(await escrow.getAddress())).to.equal(U(50));
+      const r = await sign('w', ['e4']);
+      await escrow.settle(id, r.outcome, r.gameHash, r.signature);
+      expect(await tusdt.balanceOf(alice.address)).to.equal(U(125));
+    });
+
+    it('refuses forged, changed, expired, wrong-side or repeated deposits', async () => {
+      const a = await dep(alice, true);
+      await expect(escrow.connect(relayer).depositFor(id, a.d.player, a.d.token, U(99), true, a.d.deadline, a.sig)).to.be.revertedWithCustomError(escrow, 'BadSignature');
+      await expect(escrow.connect(relayer).depositFor(id, bob.address, a.d.token, a.d.stake, true, a.d.deadline, a.sig)).to.be.revertedWithCustomError(escrow, 'BadSignature');
+      const old = await dep(alice, true, 25, 1n);
+      await expect(send(old)).to.be.revertedWithCustomError(escrow, 'Expired');
+      await send(a);
+      await expect(send(a)).to.be.revertedWithCustomError(escrow, 'WrongSide');
+      await expect(send(await dep(bob, true))).to.be.revertedWithCustomError(escrow, 'WrongSide');
+      await expect(send(await dep(bob, false, 30))).to.be.revertedWithCustomError(escrow, 'BadStake');
+      await expect(send(await dep(alice, false))).to.be.revertedWithCustomError(escrow, 'OwnMatch');
+    });
+
+    it('lets the referee hand an unjoined stake back to its creator only', async () => {
+      await send(await dep(alice, true));
+      const refSigner = new ethers.Wallet(refereeSigner.privateKey, ethers.provider);
+      await owner.sendTransaction({ to: refSigner.address, value: ethers.parseEther('1') });
+      await escrow.connect(refSigner).cancelMatch(id);
+      expect(await tusdt.balanceOf(alice.address)).to.equal(U(100));
+      expect((await escrow.matches(id)).status).to.equal(4n);
+    });
+
+    it('only lets the arena mint test USDT', async () => {
+      await expect(tusdt.connect(alice).mint(alice.address, 1)).to.be.revertedWith('minter only');
+      await expect(tusdt.connect(relayer).setEscrow(alice.address)).to.be.revertedWith('once');
+    });
+  });
 });

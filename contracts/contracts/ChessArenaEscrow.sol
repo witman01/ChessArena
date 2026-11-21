@@ -35,6 +35,10 @@ contract ChessArenaEscrow is EIP712, ReentrancyGuard, Ownable2Step {
     }
 
     bytes32 public constant RESULT_TYPEHASH = keccak256("Result(bytes32 matchId,uint8 outcome,bytes32 gameHash)");
+    /// @notice A player's signed "put my stake into this match". It lets the arena submit the deposit
+    /// and pay the gas, while the money can only ever go into exactly the match, colour and amount signed.
+    bytes32 public constant DEPOSIT_TYPEHASH =
+        keccak256("Deposit(bytes32 matchId,address player,address token,uint96 stake,bool asWhite,uint256 deadline)");
     uint16 public constant MAX_FEE_BPS = 300; // 3%, a hard cap the owner can never exceed
 
     mapping(bytes32 => Match) public matches;
@@ -71,6 +75,8 @@ contract ChessArenaEscrow is EIP712, ReentrancyGuard, Ownable2Step {
     error BadSignature();
     error TooEarly();
     error BadConfig();
+    error Expired();
+    error WrongSide();
 
     constructor(address owner_, address referee_, address treasury_, address[] memory tokens)
         EIP712("ChessArena", "1")
@@ -89,6 +95,30 @@ contract ChessArenaEscrow is EIP712, ReentrancyGuard, Ownable2Step {
 
     /// @param id the match id (keccak256 of the arena's match code, e.g. "CA-7F3K9Q")
     function createMatch(bytes32 id, address token, uint96 stake, bool asWhite) external nonReentrant {
+        _create(id, msg.sender, token, stake, asWhite);
+    }
+
+    function joinMatch(bytes32 id) external nonReentrant {
+        _join(id, msg.sender);
+    }
+
+    /// @notice Gasless deposit: anyone (in practice the arena) submits a player's signed Deposit.
+    /// The first deposit for an id opens the match; the second, for the other colour, starts it.
+    function depositFor(bytes32 id, address player, address token, uint96 stake, bool asWhite, uint256 deadline, bytes calldata signature)
+        external
+        nonReentrant
+    {
+        if (block.timestamp > deadline) revert Expired();
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(DEPOSIT_TYPEHASH, id, player, token, stake, asWhite, deadline)));
+        if (ECDSA.recover(digest, signature) != player) revert BadSignature();
+        Match storage m = matches[id];
+        if (m.status == Status.None) return _create(id, player, token, stake, asWhite);
+        if (m.token != token || m.stake != stake) revert BadStake();
+        if (asWhite != (m.white == address(0))) revert WrongSide();
+        _join(id, player);
+    }
+
+    function _create(bytes32 id, address player, address token, uint96 stake, bool asWhite) internal {
         if (!allowedToken[token]) revert TokenNotAllowed();
         if (stake == 0) revert BadStake();
         Match storage m = matches[id];
@@ -96,30 +126,31 @@ contract ChessArenaEscrow is EIP712, ReentrancyGuard, Ownable2Step {
         m.token = token;
         m.stake = stake;
         m.status = Status.Open;
-        if (asWhite) m.white = msg.sender;
-        else m.black = msg.sender;
-        IERC20(token).safeTransferFrom(msg.sender, address(this), stake);
-        emit MatchCreated(id, msg.sender, token, stake, asWhite);
+        if (asWhite) m.white = player;
+        else m.black = player;
+        IERC20(token).safeTransferFrom(player, address(this), stake);
+        emit MatchCreated(id, player, token, stake, asWhite);
     }
 
-    function joinMatch(bytes32 id) external nonReentrant {
+    function _join(bytes32 id, address player) internal {
         Match storage m = matches[id];
         if (m.status != Status.Open) revert NotOpen();
-        if (msg.sender == m.white || msg.sender == m.black) revert OwnMatch();
-        if (m.white == address(0)) m.white = msg.sender;
-        else m.black = msg.sender;
+        if (player == m.white || player == m.black) revert OwnMatch();
+        if (m.white == address(0)) m.white = player;
+        else m.black = player;
         m.status = Status.Live;
         m.startedAt = uint64(block.timestamp);
-        IERC20(m.token).safeTransferFrom(msg.sender, address(this), m.stake);
-        emit MatchJoined(id, msg.sender, m.white, m.black);
+        IERC20(m.token).safeTransferFrom(player, address(this), m.stake);
+        emit MatchJoined(id, player, m.white, m.black);
     }
 
-    /// @notice The creator takes their stake back if nobody joined.
+    /// @notice Returns the creator's stake if nobody joined. The creator can do it, and so can the
+    /// referee (when the creator leaves the room), but the money only ever goes back to the creator.
     function cancelMatch(bytes32 id) external nonReentrant {
         Match storage m = matches[id];
         if (m.status != Status.Open) revert NotOpen();
         address creator = m.white == address(0) ? m.black : m.white;
-        if (msg.sender != creator) revert NotCreator();
+        if (msg.sender != creator && msg.sender != referee) revert NotCreator();
         m.status = Status.Cancelled;
         IERC20(m.token).safeTransfer(creator, m.stake);
         emit MatchCancelled(id);
@@ -176,6 +207,10 @@ contract ChessArenaEscrow is EIP712, ReentrancyGuard, Ownable2Step {
     }
 
     // ---------------- views ----------------
+
+    function depositDigest(bytes32 id, address player, address token, uint96 stake, bool asWhite, uint256 deadline) external view returns (bytes32) {
+        return _hashTypedDataV4(keccak256(abi.encode(DEPOSIT_TYPEHASH, id, player, token, stake, asWhite, deadline)));
+    }
 
     function resultDigest(bytes32 id, Outcome outcome, bytes32 gameHash) external view returns (bytes32) {
         return _hashTypedDataV4(keccak256(abi.encode(RESULT_TYPEHASH, id, uint8(outcome), gameHash)));

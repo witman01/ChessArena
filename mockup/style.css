@@ -1721,3 +1721,19 @@ button.cx-p:hover { transform: translateY(-2px); z-index: 1; }
 .cx-thread time { font-size: 10.5px; color: var(--muted); }
 .cx-none { font-size: 12.5px; color: var(--muted); padding: 6px 8px; }
 
+
+/* ---------- v11: real stakes, faucet, quick match ---------- */
+.faucet-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 2px; }
+.faucet-row small { flex: 1; min-width: 160px; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.quick-btn { display: flex; align-items: center; gap: 12px; justify-content: flex-start; text-align: left; margin: 14px 0 10px; padding: 14px 16px; }
+.quick-btn > svg { flex: none; width: 20px; height: 20px; }
+.quick-btn span { display: flex; flex-direction: column; gap: 2px; }
+.quick-btn b { font-size: 15.5px; }
+.quick-btn small { font-weight: 500; opacity: .78; font-size: 12px; }
+.wait-bot { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin: 14px 0 4px; padding: 12px 14px; animation: wbIn .45s ease both; }
+.wait-bot[hidden] { display: none; }
+.wait-bot span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+@keyframes wbIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tx-a { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: var(--good); text-decoration: none; border-bottom: 1px dashed currentColor; white-space: nowrap; }
+.tx-a:hover { border-bottom-style: solid; }
+.bad-t { color: var(--bad); }

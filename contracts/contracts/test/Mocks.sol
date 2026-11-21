@@ -16,3 +16,18 @@ contract MockProcessor {
     function setOut(bytes calldata o) external { out = o; }
     function eval(uint256, bytes calldata) external view returns (bytes memory) { return out; }
 }
+
+/// @dev Test USDT for X Layer testnet: 6 decimals, minted by the arena's faucet, and the arena escrow
+/// may move it without a separate approve (so a deposit is one signature and no gas). Real USDT on
+/// mainnet needs a normal approve instead; the escrow itself is the same.
+contract TestUSDT is ERC20 {
+    address public immutable minter;
+    address public escrow;
+    constructor(address minter_) ERC20("Test USDT", "tUSDT") { minter = minter_; }
+    function decimals() public pure override returns (uint8) { return 6; }
+    function mint(address to, uint256 amount) external { require(msg.sender == minter, "minter only"); _mint(to, amount); }
+    function setEscrow(address e) external { require(msg.sender == minter && escrow == address(0), "once"); escrow = e; }
+    function allowance(address owner, address spender) public view override returns (uint256) {
+        return spender == escrow && escrow != address(0) ? type(uint256).max : super.allowance(owner, spender);
+    }
+}

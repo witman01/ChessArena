@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node server/server.mjs",
-    "test": "node server/test-two-players.mjs"
+    "test": "node server/test-two-players.mjs",
+    "test:chain": "node server/test-chain.mjs"
   },
   "engines": {
     "node": ">=20"

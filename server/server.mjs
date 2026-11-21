@@ -1,7 +1,7 @@
 // Chess Arena game server: serves the web app and runs live matches over WebSocket.
 // The server is the referee. It holds every game, checks every move with chess.js,
 // runs the clocks, and decides results. Clients only send intentions.
-// Stakes and deposits are simulated here; X Layer and TapeOut come later.
+// With ARENA_KEY and server/chain.json, stakes are real: they sit in ChessArenaEscrow on X Layer (see chain.mjs).
 // Local settings (Privy keys, SMTP) come from a git-ignored .env file; on Render they are environment variables.
 try { process.loadEnvFile(); } catch {}
 import http from 'node:http';
@@ -16,6 +16,7 @@ import { keccak256 } from 'ethers';
 import { buildMoveCheck, encodeInputs } from '../tapeout/movecheck.mjs';
 import { load as loadNetlist, evalNand } from '../tapeout/netlist.mjs';
 import { refereeWallet, signResult, matchKey } from './referee.mjs';
+import { loadChain } from './chain.mjs';
 
 // The MoveCheck circuit: the same netlist that is taped out on TapeOut (X Layer). Every move must
 // pass it (piece, pattern, path, captures, castling, en passant, promotion); chess.js adds king safety.
@@ -23,8 +24,11 @@ const MC_BUILT = buildMoveCheck();
 const MC = loadNetlist(MC_BUILT.bytes, MC_BUILT.nIn, MC_BUILT.nOut);
 const MC_INFO = { gates: MC_BUILT.gates, netlistHash: keccak256(MC_BUILT.bytes), cpu: process.env.MOVECHECK_CPU || null, id: process.env.MOVECHECK_ID || null };
 // The referee key signs results for ChessArenaEscrow.settle(). Set REFEREE_KEY in production.
-const REFEREE = refereeWallet(process.env.REFEREE_KEY);
-const ESCROW = { chainId: +(process.env.CHAIN_ID || 196), contract: process.env.ESCROW_ADDRESS || '0x0000000000000000000000000000000000000000' };
+// When the chain is on, the arena key is the referee too (it is the referee the escrow was deployed with).
+const CHAIN = loadChain(path.dirname(fileURLToPath(import.meta.url)));
+const REFEREE = CHAIN.enabled ? CHAIN.wallet : refereeWallet(process.env.REFEREE_KEY);
+const ESCROW = CHAIN.enabled ? { chainId: CHAIN.cfg.chainId, contract: CHAIN.cfg.escrow }
+  : { chainId: +(process.env.CHAIN_ID || 196), contract: process.env.ESCROW_ADDRESS || '0x0000000000000000000000000000000000000000' };
 
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'mockup');
@@ -114,7 +118,7 @@ function createMatch(pid, { stake, token, tc, color }) {
   const s = Math.round(Number(stake) * 100) / 100;
   if (!(s >= 1 && s <= 100000)) throw new Error('Pick a stake between 1 and 100,000');
   if (!TCS[tc]) throw new Error('Unknown time control');
-  const tok = token === 'USDC' ? 'USDC' : 'USDT';
+  const tok = token === 'USDC' && !CHAIN.enabled ? 'USDC' : 'USDT';
   const hostColor = color === 'b' ? 'b' : color === 'w' ? 'w' : Math.random() < 0.5 ? 'w' : 'b';
   const [base, inc] = TCS[tc];
   const m = {
@@ -136,10 +140,11 @@ function view(m, pid) {
   const pl = (c) => {
     const p = m.players[c];
     if (!p) return null;
-    return { ...(profiles.get(p.pid) || { user: 'guest', country: 'US', avatar: '' }), connected: online(p.pid), deposited: p.deposited, rating: 1500, uid: uidOf(p.pid) };
+    return { ...(profiles.get(p.pid) || { user: 'guest', country: 'US', avatar: '' }), connected: online(p.pid), deposited: p.deposited, pending: !!p.pending, tx: p.tx || null, rating: 1500, uid: uidOf(p.pid) };
   };
   return {
     id: m.id, stake: m.stake, token: m.token, tc: m.tc, status: m.status, you: colorOf(m, pid), tid: m.tid || null, tname: m.tname || null,
+    onchain: CHAIN.enabled && !m.tid, refund: m.refund || null, quick: !!m.quick,
     players: { w: pl('w'), b: pl('b') },
     fen: m.chess.fen(), history: m.chess.history(), lastMove: m.lastMove,
     clock: { w: m.clock.w, b: m.clock.b, turn: m.chess.turn(), running: m.status === 'live', at: m.turnAt },
@@ -173,6 +178,13 @@ function tick(m, now = Date.now()) {
   if (m.clock[c] <= 0) { m.clock[c] = 0; finish(m, other(c), 'Timeout'); return false; }
   return true;
 }
+const faucetAt = new Map(); // address or pid -> last faucet time
+function joinMatch(m, pid) {
+  const free = m.players.w ? 'b' : 'w';
+  m.players[free] = { pid, deposited: false };
+  m.status = 'ready';
+  broadcast(m); lobby();
+}
 function finish(m, winner, reason) {
   m.status = 'over';
   m.result = { winner, reason, at: Date.now() };
@@ -180,7 +192,18 @@ function finish(m, winner, reason) {
   if (m.tid) setTimeout(() => tResult(m), 0);
   // Sign the result for the escrow contract, then send it to both players.
   signResult(REFEREE, ESCROW, m.id, winner, m.chess.history())
-    .then((proof) => { m.result.proof = { ...proof, chainId: ESCROW.chainId, contract: ESCROW.contract }; broadcast(m); })
+    .then((proof) => {
+      m.result.proof = { ...proof, chainId: ESCROW.chainId, contract: ESCROW.contract };
+      // Real stakes: pay out on X Layer straight away (draws refund both players).
+      if (CHAIN.enabled && m.players.w?.tx && m.players.b?.tx) {
+        m.result.settle = { status: 'pending' };
+        CHAIN.settle(proof)
+          .then((tx) => { m.result.settle = { status: 'done', tx }; })
+          .catch((e) => { console.error('settle failed', m.id, e.message); m.result.settle = { status: 'failed', error: e.message }; })
+          .finally(() => broadcast(m));
+      }
+      broadcast(m);
+    })
     .catch((e) => console.error('signing failed', e));
 }
 function checkGameEnd(m) {
@@ -352,7 +375,7 @@ function handle(ws, msg) {
     if (!sockets.has(ws.pid)) sockets.set(ws.pid, new Set());
     sockets.get(ws.pid).add(ws);
     pidByUid.set(uidOf(ws.pid), ws.pid);
-    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid) });
+    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), chain: CHAIN.public });
     send(ws, { t: 'dm-history', threads: dmHistory(ws.pid) });
     send(ws, { t: 'tournaments', list: [...tournaments.values()].sort((a, b) => (a.status === 'done') - (b.status === 'done') || b.createdAt - a.createdAt).slice(0, 20).map((t) => tView(t, ws.pid)) });
     send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });
@@ -424,6 +447,45 @@ function handle(ws, msg) {
     return;
   }
 
+  if (msg.t === 'balance') {
+    if (!CHAIN.enabled || !CHAIN.isAddress(msg.address)) return;
+    CHAIN.balance(msg.address).then((amount) => send(ws, { t: 'balance', address: msg.address, amount })).catch(() => {});
+    return;
+  }
+  if (msg.t === 'faucet') {
+    if (!CHAIN.enabled) return send(ws, { t: 'error', msg: 'Test USDT is only on the testnet arena', for: 'faucet' });
+    if (!CHAIN.isAddress(msg.address)) return send(ws, { t: 'error', msg: 'Your wallet is still being created. Try again in a moment.', for: 'faucet' });
+    const k = msg.address.toLowerCase(), now = Date.now(), gap = process.env.ARENA_TEST ? 0 : 10 * 60e3;
+    if ((faucetAt.get(k) || 0) + gap > now || (faucetAt.get(pid) || 0) + gap > now) return send(ws, { t: 'error', msg: 'You just got test USDT. Try again in a few minutes.', for: 'faucet' });
+    faucetAt.set(k, now); faucetAt.set(pid, now);
+    CHAIN.balance(msg.address).then((bal) => {
+      if (bal >= 500) { faucetAt.delete(k); faucetAt.delete(pid); return send(ws, { t: 'error', msg: 'You already have plenty of test USDT', for: 'faucet' }); }
+      return CHAIN.faucet(msg.address, CHAIN.public.faucet).then(async (tx) => {
+        send(ws, { t: 'faucet-ok', tx, amount: CHAIN.public.faucet });
+        send(ws, { t: 'balance', address: msg.address, amount: await CHAIN.balance(msg.address) });
+      });
+    }).catch((e) => { faucetAt.delete(k); faucetAt.delete(pid); send(ws, { t: 'error', msg: 'Faucet: ' + e.message, for: 'faucet' }); });
+    return;
+  }
+  if (msg.t === 'quick') {
+    // One tap to a game: take an open match with the same stake (and clock if possible), or open one.
+    const active = [...matches.values()].find((x) => colorOf(x, pid) && ['waiting', 'ready', 'live'].includes(x.status) && !x.tid);
+    if (active) return broadcast(active);
+    const stake = Math.round(Number(msg.stake) * 100) / 100 || 10, tc = TCS[msg.tc] ? msg.tc : '3+2';
+    const open = [...matches.values()].filter((x) => x.status === 'waiting' && !colorOf(x, pid) && online(x.host) && x.token === 'USDT');
+    const pick = open.find((x) => x.stake === stake && x.tc === tc) || open.find((x) => x.stake === stake);
+    if (pick) { joinMatch(pick, pid); return; }
+    try {
+      const n = createMatch(pid, { stake, token: 'USDT', tc, color: 'r' });
+      n.quick = true;
+      send(ws, { t: 'created', id: n.id });
+      const c = n.players.w ? 'w' : 'b';
+      if (chatAllowed(pid)) pushArena(chatMsg(pid, { kind: 'invite', match: { id: n.id, stake: n.stake, token: n.token, tc: n.tc, hostColor: c } }));
+      broadcast(n); lobby();
+    } catch (e) { send(ws, { t: 'error', msg: e.message, for: 'create' }); }
+    return;
+  }
+
   const m = matches.get(String(msg.id || '').toUpperCase().trim());
   if (msg.t === 'watch') {
     if (!m) return send(ws, { t: 'error', msg: 'Match not found', for: 'watch' });
@@ -438,24 +500,59 @@ function handle(ws, msg) {
     case 'join': {
       if (me) { broadcast(m); return; }
       if (m.status !== 'waiting') return send(ws, { t: 'error', msg: 'That match already has two players', for: 'join' });
-      const free = m.players.w ? 'b' : 'w';
-      m.players[free] = { pid, deposited: false };
-      m.status = 'ready';
-      broadcast(m); lobby();
+      joinMatch(m, pid);
       return;
     }
     case 'cancel': {
       if (!me || (m.status !== 'waiting' && m.status !== 'ready')) return;
-      if (m.players.w?.deposited || m.players.b?.deposited) return send(ws, { t: 'error', msg: 'A deposit is in. Ask your opponent to withdraw first.' });
+      if (m.players.w?.pending || m.players.b?.pending) return send(ws, { t: 'error', msg: 'A deposit is confirming on X Layer. Try again in a few seconds.' });
+      if (!CHAIN.enabled && (m.players.w?.deposited || m.players.b?.deposited)) return send(ws, { t: 'error', msg: 'A deposit is in. Ask your opponent to withdraw first.' });
+      const staked = ['w', 'b'].find((c) => m.players[c]?.tx);
       m.status = 'cancelled';
+      if (staked) {
+        // One stake is in the escrow and nobody else's is: the referee hands it straight back.
+        m.refund = { status: 'pending', to: staked };
+        CHAIN.cancel(m.id)
+          .then((tx) => { m.refund = { status: 'done', tx, to: staked }; })
+          .catch((e) => { console.error('refund failed', m.id, e.message); m.refund = { status: 'failed', error: e.message, to: staked }; })
+          .finally(() => broadcast(m));
+      }
       broadcast(m); lobby();
       return;
     }
     case 'deposit': {
       if (!me || m.status !== 'ready') return;
-      m.players[me].deposited = true;
-      if (m.players.w.deposited && m.players.b.deposited) { m.status = 'live'; m.turnAt = Date.now(); }
+      const p = m.players[me];
+      if (p.deposited || p.pending) return broadcast(m);
+      if (!CHAIN.enabled) {
+        p.deposited = true;
+        if (m.players.w.deposited && m.players.b.deposited) { m.status = 'live'; m.turnAt = Date.now(); }
+        broadcast(m);
+        return;
+      }
+      // Real stake. Step 1: the player asks and gets back exactly what to sign. Step 2: they send the signature.
+      if (!CHAIN.isAddress(msg.address)) return send(ws, { t: 'error', msg: 'Your wallet is still being created. Try again in a moment.', for: 'deposit' });
+      if (!msg.sig) {
+        CHAIN.balance(msg.address).then((bal) => {
+          if (bal < m.stake) return send(ws, { t: 'error', msg: `You need ${m.stake} ${CHAIN.public.symbol} and have ${bal}. Tap "Get test USDT" first.`, for: 'deposit', low: true });
+          const td = CHAIN.depositRequest(m.id, msg.address, m.stake, me === 'w');
+          p.ask = td;
+          send(ws, { t: 'deposit-sign', id: m.id, typedData: td });
+        }).catch((e) => send(ws, { t: 'error', msg: 'Could not reach X Layer: ' + e.message, for: 'deposit' }));
+        return;
+      }
+      const td = p.ask;
+      if (!td || td.message.player.toLowerCase() !== String(msg.address).toLowerCase()) return send(ws, { t: 'error', msg: 'Start the deposit again', for: 'deposit' });
+      p.ask = null; p.pending = true; p.address = td.message.player;
       broadcast(m);
+      CHAIN.deposit(td, String(msg.sig))
+        .then((tx) => {
+          p.pending = false; p.deposited = true; p.tx = tx;
+          if (m.status === 'ready' && m.players.w?.deposited && m.players.b?.deposited) { m.status = 'live'; m.turnAt = Date.now(); }
+          toPid(pid, { t: 'deposit-ok', id: m.id, tx });
+        })
+        .catch((e) => { p.pending = false; send(ws, { t: 'error', msg: 'Deposit failed: ' + e.message, for: 'deposit' }); })
+        .finally(() => broadcast(m));
       return;
     }
     case 'move': {
@@ -553,5 +650,7 @@ setInterval(() => { for (const ws of wss.clients) { if (!ws.isAlive) { ws.termin
 server.listen(PORT, HOST, () => {
   console.log(`Chess Arena on http://${HOST}:${PORT}  (game server on /ws)`);
   console.log(`Privy sign-in: ${PRIVY_APP_ID ? 'on (app ' + PRIVY_APP_ID + ')' : 'off'}`);
-  console.log(`MoveCheck circuit: ${MC_INFO.gates} gates, netlist ${MC_INFO.netlistHash}; referee ${REFEREE.address}${process.env.REFEREE_KEY ? '' : ' (temporary key: set REFEREE_KEY)'}`);
+  console.log(CHAIN.enabled ? `Stakes: real, on ${CHAIN.cfg.name} (chain ${CHAIN.cfg.chainId}), escrow ${CHAIN.cfg.escrow}, token ${CHAIN.cfg.token}; arena ${CHAIN.address}` : `Stakes: simulated (${CHAIN.reason})`);
+  if (CHAIN.enabled) CHAIN.gas().then((g) => console.log(`Arena gas: ${g} OKB${g < 0.01 ? '  <- top this up from the faucet' : ''}`)).catch((e) => console.log('Chain RPC not reachable:', e.message));
+  console.log(`MoveCheck circuit: ${MC_INFO.gates} gates, netlist ${MC_INFO.netlistHash}; referee ${REFEREE.address}${CHAIN.enabled || process.env.REFEREE_KEY ? "" : " (temporary key: set REFEREE_KEY)"}`);
 });

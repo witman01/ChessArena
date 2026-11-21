@@ -8,7 +8,7 @@ import WebSocket from 'ws';
 
 const PORT = 5299;
 const here = path.dirname(fileURLToPath(import.meta.url));
-const srv = spawn(process.execPath, [path.join(here, 'server.mjs')], { env: { ...process.env, PORT, ARENA_TEST: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn(process.execPath, [path.join(here, 'server.mjs')], { env: { ...process.env, PORT, ARENA_TEST: '1', CHAIN_FILE: 'none' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((res) => srv.stdout.on('data', (d) => String(d).includes('Chess Arena on') && res()));
 
 let passed = 0, failed = 0;
@@ -215,6 +215,21 @@ try {
   ok(tv(A).champion.uid === (fin.b.uid) && tv(A).runnerUp.uid === fin.a.uid, 'a drawn tournament game goes to Black, and the champion is crowned');
   await A.until((p) => p.tours.some((t) => t.status === 'open' && t.name === 'Arena Rapid Cup' && t.id !== T.id), 'next cup');
   ok(true, 'a fresh cup opens for registration');
+
+  console.log('Quick match');
+  const Q1 = player('quick_one'), Q2 = player('quick_two');
+  await Q1.ready; await Q2.ready;
+  Q1.send({ t: 'quick', stake: 7, tc: '3+2' });
+  await Q1.until((p) => p.created && p.state?.status === 'waiting' && p.state.quick, 'quick waiting');
+  ok(Q1.state.stake === 7 && Q1.state.tc === '3+2', 'Quick match opens a match when nobody is waiting');
+  Q2.send({ t: 'quick', stake: 7, tc: '3+2' });
+  await Q1.until((p) => p.state?.status === 'ready', 'quick paired');
+  ok(Q2.state?.id === Q1.state.id && Q2.state.you && Q2.state.you !== Q1.state.you, 'a second Quick match with the same stake joins it (no new match)');
+  Q1.send({ t: 'quick', stake: 7, tc: '3+2' });
+  await sleep(150);
+  ok(Q1.state.id === Q2.state.id, 'pressing Quick match again while in a match keeps you in it');
+  Q1.send({ t: 'cancel', id: Q1.state.id });
+  await Q1.until((p) => p.state?.status === 'cancelled', 'quick cancelled');
 
   console.log('Clock');
   const id6 = await newGame(A, B2, { tc: 'test' });

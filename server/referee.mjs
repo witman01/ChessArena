@@ -20,3 +20,20 @@ export async function signResult(wallet, { chainId, contract }, code, winnerColo
 }
 
 export function refereeWallet(key) { return key ? new Wallet(key) : Wallet.createRandom(); }
+
+/** The player's gasless "put my stake in" message, exactly as ChessArenaEscrow.depositFor() checks it. */
+export const DEPOSIT_TYPES = {
+  Deposit: [
+    { name: 'matchId', type: 'bytes32' }, { name: 'player', type: 'address' }, { name: 'token', type: 'address' },
+    { name: 'stake', type: 'uint96' }, { name: 'asWhite', type: 'bool' }, { name: 'deadline', type: 'uint256' },
+  ],
+};
+/** Full EIP-712 typed data (eth_signTypedData_v4 form) for a deposit. Numbers are decimal strings. */
+export function depositTypedData(chainId, contract, d) {
+  return {
+    domain: domain(chainId, contract),
+    types: { EIP712Domain: [{ name: 'name', type: 'string' }, { name: 'version', type: 'string' }, { name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' }], ...DEPOSIT_TYPES },
+    primaryType: 'Deposit',
+    message: { matchId: d.matchId, player: d.player, token: d.token, stake: String(d.stake), asWhite: !!d.asWhite, deadline: String(d.deadline) },
+  };
+}

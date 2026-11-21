@@ -21,7 +21,30 @@ Open http://127.0.0.1:5210. The Node server serves the app and runs live games o
 
 To play yourself, open two tabs, two browsers, or a private window. Each tab is its own player. Create a match in one, then open the invite link in the other.
 
-`npm test` plays scripted games between two simulated players and checks the referee. Stakes and deposits are still simulated; X Layer and TapeOut come next.
+`npm test` plays scripted games between two simulated players and checks the referee (simulated stakes).
+`npm run test:chain` runs the same server against a local chain with the real escrow: faucet, signed deposits, a game, the payout and a refund.
+
+## Real stakes (X Layer testnet)
+
+Stakes go into `ChessArenaEscrow` on X Layer. Players never pay gas and never approve anything:
+
+1. **Get test USDT.** One tap; the arena mints 100 tUSDT to your Privy wallet.
+2. **Stake with one signature.** You sign a `Deposit` message (EIP-712) for exactly this match, colour and amount. The arena submits it with `depositFor` and pays the gas. The money can't go anywhere else.
+3. **Play.** Every move passes the TapeOut MoveCheck circuit; the referee signs the result.
+4. **Get paid.** The arena calls `settle` the moment the game ends. The escrow pays the winner the whole pot (0% fee) or refunds both on a draw. If the other player never stakes, the referee hands your stake straight back.
+
+The arena key (`ARENA_KEY`) is the deployer, referee, relayer and faucet on testnet. It lives only in `.env` locally and in the host's private settings.
+
+Set it up:
+
+```
+# 1. fund the arena address with testnet OKB from the OKX X Layer testnet faucet
+# 2. deploy Test USDT + the escrow; this writes server/chain.json (public addresses only)
+cd contracts && DEPLOYER_KEY=$ARENA_KEY npx hardhat run scripts/deploy-arena.js --network xlayerTestnet
+# 3. start the server with ARENA_KEY set: it prints "Stakes: real, on X Layer testnet"
+```
+
+Without `ARENA_KEY` or `server/chain.json`, stakes stay simulated.
 
 See `DESIGN.md` for the plan, the hackathon rules and how Chess Arena uses TapeOut.
 

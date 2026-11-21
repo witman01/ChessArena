@@ -235,7 +235,8 @@
   }
   function signedIn() {
     return `<div class="who">${av(ME)}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · Rating ${ME.rating}</small></div></div>
-      <div class="wallet-chip" title="${esc(ME.address || '')}"><span class="wc-dot"></span>${ME.walletKind || 'Privy wallet'}<span class="mono">${ME.address ? shortAddr(ME.address) : 'creating…'}</span><span class="sp"></span><span class="bal">${I.usdt}${ME.usdt == null ? '—' : fmt$(ME.usdt)}</span></div>`;
+      <div class="wallet-chip" title="${esc(ME.address || '')}"><span class="wc-dot"></span>${ME.walletKind || 'Privy wallet'}<span class="mono">${ME.address ? shortAddr(ME.address) : 'creating…'}</span><span class="sp"></span><span class="bal">${I.usdt}${ME.usdt == null ? '—' : fmt$(ME.usdt)}</span></div>
+      ${CH() ? `<div class="faucet-row"><small>${CH().symbol} on ${esc(CH().name)} · free test money for real stakes</small><button class="btn ghost sm" data-act="faucet">Get ${CH().faucet} test USDT</button></div>` : ''}`;
   }
   const pcard = (p, side, extra = '') => `<div class="pcard">${av(p, 'lg')}<b>@${p.user}</b><small>${flag(p.country)}${p.rating} · ${side}</small>${extra}</div>`;
 
@@ -268,7 +269,7 @@
             <h2 class="display">${words(sl.h)}</h2>
             <p class="lead">${sl.p}</p></div>`).join('')}</div>
           <div class="rot-dots">${HERO_SLIDES.map((_, i) => `<button type="button" data-rot="${i}" class="${on(i)}" aria-label="Message ${i + 1}"><i></i></button>`).join('')}</div>
-          <div class="row"><button class="btn pri lg" data-go="${S.wallet ? 'create' : 'signin'}">Create Match ${I.arrow}</button><button class="btn ghost lg" data-go="${S.wallet ? 'join' : 'signin'}">Join Match</button></div>
+          <div class="row"><button class="btn pri lg" data-act="quick">Play now ${I.arrow}</button><button class="btn ghost lg" data-go="${S.wallet ? 'create' : 'signin'}">Create a match</button></div>
           <div class="chips"><span class="chip">${I.xlayer}Settles on X Layer</span><span class="chip">${I.usdt}USDT</span><span class="chip">${I.usdc}USDC</span><span class="chip">${I.chip}Verified by TapeOut</span></div>
         </div>
         <div class="hero-r">
@@ -277,7 +278,7 @@
             <div class="hb-float f2"><span class="hb-ok">${I.check}</span><span><b>Move 23 verified</b><small>MoveCheck · 4,130 gates</small></span></div>
             <div class="hb-float f3">${I.trophy}<span><b>+100 USDT</b><small>won by checkmate</small></span></div>
           </div>
-          <div class="hero-stats"><div><b>12,840</b><small>Matches settled</small></div><div><b>${I.usdt}1.42M</b><small>Paid out</small></div><div><b>0%</b><small>Fee at launch</small></div></div>
+          <div class="hero-stats"><div><b>1</b><small>Signature to stake</small></div><div><b>4,130</b><small>Gates check every move</small></div><div><b>0%</b><small>Fee at launch</small></div></div>
         </div>
       </section>
       <section class="how2">
@@ -324,13 +325,14 @@
       return `<div class="split">
         <section class="card">
           ${signedIn()}
-          <div class="tabs"><button class="btn pri sm" data-go="create">Create Match</button><button class="btn ghost sm" data-go="join">Join Match</button><button class="btn ghost sm" data-go="tournaments">Tournaments</button></div>
+          <button class="btn pri lg block quick-btn" data-act="quick">${I.arrow}<span><b>Quick match</b><small>${fmt$(S.quickStake || 10)} USDT · 3+2 · we find you an opponent</small></span></button>
+          <div class="tabs"><button class="btn ghost sm" data-go="create">Create Match</button><button class="btn ghost sm" data-go="join">Join Match</button><button class="btn ghost sm" data-go="tournaments">Tournaments</button></div>
           <label class="field"><span>Join by match ID</span><input class="input mono" id="lobby-id" placeholder="CA-7F3K9Q" autocomplete="off"></label>
           <button class="btn pri block" data-act="find">Find match</button>
           <button class="btn ghost block" style="margin-top:8px" data-act="practice">Practice against the bot</button>
           <button class="btn ghost block" style="margin-top:8px" data-chat-toggle>${I.chat} Open the group chat</button>
           <div class="hr"></div>
-          <div class="row" style="justify-content:space-between"><div><small class="muted">Record</small><div><b>14W</b> · 6L · 2D</div></div><div style="text-align:right"><small class="muted">Net winnings</small><div class="row" style="color:var(--good);font-weight:700;gap:4px;justify-content:flex-end">+${I.usdt}1,240.00</div></div></div>
+          <p class="note" style="margin:0">${CH() ? `Stakes go into the escrow contract on ${esc(CH().name)}. You sign once, the arena pays the gas, and the winner is paid the moment the game ends.` : 'Stakes go into the escrow contract. The winner is paid the moment the game ends.'}</p>
         </section>
         ${matchesCard()}
       </div>`;
@@ -444,7 +446,7 @@
           ${sel.status === 'open' ? `<div><small class="muted">Players</small>${seats(sel)}</div>` : ''}
           ${bracket(sel)}
           ${action}
-          <p class="note">No platform cut at launch: the whole pool goes to the players. Entry fees and prizes are simulated until the X Layer escrow is live.</p>
+          <p class="note">No platform cut at launch: the whole pool goes to the players. ${CH() ? 'Tournament entry fees and prizes are simulated for now; one-on-one stakes are real, in the escrow on ' + esc(CH().name) + '.' : 'Entry fees and prizes are simulated until the X Layer escrow is live.'}</p>
         </section>` : ''}
       </div>`;
     },
@@ -462,6 +464,7 @@
           <span class="sp"></span>
           ${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : ''}
         </div>
+        ${g.online ? `<div class="box wait-bot" id="wait-bot" hidden><b>No one yet?</b><span>Play the practice bot while you wait. Nothing is staked, and we bring you straight back here the moment someone joins.</span><button class="btn ghost sm" data-act="practice">Practice while I wait</button></div>` : ''}
         <p class="note">${g.online ? 'Send the link, or post the challenge to the group chat. This page moves on by itself when someone joins.' : (LIVE_SITE ? 'Connecting to the game server…' : 'The game server is offline, so this is a preview. <a data-go="opponent">Simulate the opponent joining →</a>')}</p>
       </section>`;
     },
@@ -479,25 +482,40 @@
     escrow() {
       const g = G(), opp = g.opp || { ...OPP, color: 'b' };
       const mine = g.online && !!g.me.deposited, theirs = g.online && !!opp.deposited;
-      const step = (n, txt) => `<li class="${mine ? 'done' : n === 1 ? 'on' : ''}"><i>${mine ? '✓' : n}</i>${txt}</li>`;
+      const real = g.online && g.m.onchain && CH();
+      if (real && (g.me.pending || mine)) S.signing = false;
+      const stage = mine ? 3 : real && g.me.pending ? 2 : real && S.signing ? 1 : 0;
+      const step = real ? (n, txt) => `<li class="${n <= stage ? 'done' : n === stage + 1 ? 'on' : ''}"><i>${n <= stage ? '✓' : n}</i>${txt}</li>`
+        : (n, txt) => `<li class="${mine ? 'done' : n === 1 ? 'on' : ''}"><i>${mine ? '✓' : n}</i>${txt}</li>`;
+      const low = real && !mine && ME.usdt != null && ME.usdt < g.stake;
+      const bar = (txt, ok) => `<div class="s2 done ${ok ? 'ok' : ''}"><div class="s2-fill"></div><span class="s2-txt">${txt}</span><span class="s2-knob">${ok ? I.check : '<span class="spin"></span>'}</span></div>`;
+      const action = mine ? bar(I.check + ' Deposited', true)
+        : real && g.me.pending ? bar('Locking your stake on X Layer…')
+        : real && S.signing ? bar('Confirm in your wallet (free, no gas)…')
+        : low ? `<button class="btn pri lg block" data-act="faucet">${I.usdt} Get ${CH().faucet} test USDT to stake</button>`
+        : slider('deposit', `Slide to deposit ${fmt$(g.stake)} ${g.token}`);
+      const myNote = !real ? (g.online ? 'Deposits are simulated on this server.' : 'Your Privy wallet asks you to approve. Gas is paid in OKB.')
+        : mine ? `Locked in the escrow contract · ${txA(g.me.tx, 'view transaction')}`
+        : low ? `You have ${fmt$(ME.usdt)} ${CH().symbol}. Get free test USDT, then slide to stake.`
+        : `You sign once. The arena pays the gas, and the money can only go into this match.${ME.usdt != null ? ` Balance: ${fmt$(ME.usdt)} ${CH().symbol}.` : ''}`;
       return `<section class="card room">
-        <div class="room-h"><span class="pill">${tk(g.token)}Stake: ${fmt$(g.stake)} ${g.token} each</span><span class="sp"></span><span class="muted mono row" style="font-size:12px;gap:6px">${I.xlayer}Arena escrow · X Layer</span></div>
+        <div class="room-h"><span class="pill">${tk(g.token)}Stake: ${fmt$(g.stake)} ${g.token} each</span><span class="sp"></span><span class="muted mono row" style="font-size:12px;gap:6px">${I.xlayer}${real ? `<a href="${CH().explorer ? CH().explorer + '/address/' + CH().escrow : '#'}" target="_blank" rel="noopener">Arena escrow · ${esc(CH().name)} ↗</a>` : 'Arena escrow · X Layer'}</span></div>
         ${versus(g, opp, { me: mine ? 'ok' : 'wait', opp: theirs ? 'ok' : 'wait' })}
         <div class="chev big">${chevron([['You deposit', fmt$(g.stake)], ['Escrow holds', fmt$(g.stake * 2)], ['Winner gets', fmt$(g.stake * 2 - fee(g.stake))]], g.token)}</div>
         <div class="grid2">
           <div class="pcard left">
-            <div class="who">${av(g.me)}<div><b>Your deposit</b><small>Status: <span id="my-st" class="badge ${mine ? 'ok' : 'wait'}">${mine ? 'Confirmed' : 'Pending'}</span></small></div></div>
-            <ol class="steps" id="my-steps">${step(1, `Approve ${tk(g.token)}${g.token} spending`)}${step(2, `Deposit ${fmt$(g.stake)} ${g.token} into escrow`)}${step(3, 'Confirmed on X Layer')}</ol>
-            ${mine ? `<div class="s2 done ok"><div class="s2-fill"></div><span class="s2-txt">${I.check} Deposited</span><span class="s2-knob">${I.check}</span></div>` : slider('deposit', `Slide to deposit ${fmt$(g.stake)} ${g.token}`)}
-            <p class="note" id="my-tx">${g.online ? 'Deposits are simulated for now. The real escrow on X Layer comes next.' : 'Your Privy wallet asks you to approve. Gas is paid in OKB.'}</p>
+            <div class="who">${av(g.me)}<div><b>Your deposit</b><small>Status: <span id="my-st" class="badge ${mine ? 'ok' : g.me.pending ? 'live' : 'wait'}">${mine ? 'Confirmed' : g.me.pending ? 'Confirming' : 'Pending'}</span></small></div></div>
+            <ol class="steps" id="my-steps">${real ? `${step(1, 'Sign the deposit (free, no gas)')}${step(2, `Lock ${fmt$(g.stake)} ${CH().symbol} in the escrow contract`)}${step(3, `Confirmed on ${esc(CH().name)}`)}` : `${step(1, `Approve ${tk(g.token)}${g.token} spending`)}${step(2, `Deposit ${fmt$(g.stake)} ${g.token} into escrow`)}${step(3, 'Confirmed on X Layer')}`}</ol>
+            ${action}
+            <p class="note" id="my-tx">${myNote}</p>
           </div>
           <div class="pcard left">
-            <div class="who">${av(opp)}<div><b>@${opp.user}'s deposit</b><small>Status: <span id="op-st" class="badge ${theirs ? 'ok' : 'wait'}">${theirs ? 'Confirmed' : 'Not yet'}</span></small></div></div>
-            <p class="muted" id="op-note" style="font-size:13px;margin-top:14px">${theirs ? 'Their stake is in.' : 'Waiting for their deposit…'}</p>
+            <div class="who">${av(opp)}<div><b>@${opp.user}'s deposit</b><small>Status: <span id="op-st" class="badge ${theirs ? 'ok' : opp.pending ? 'live' : 'wait'}">${theirs ? 'Confirmed' : opp.pending ? 'Confirming' : 'Not yet'}</span></small></div></div>
+            <p class="muted" id="op-note" style="font-size:13px;margin-top:14px">${theirs ? `Their stake is in.${real && opp.tx ? ' ' + txA(opp.tx, 'view transaction') : ''}` : real && opp.pending ? 'Their stake is confirming on X Layer…' : 'Waiting for their deposit…'}</p>
           </div>
         </div>
         <div class="box startbox" style="display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap">
-          <div style="flex:1"><b>Game start</b><div class="muted" style="font-size:12.5px">${g.online ? 'The game starts by itself the moment both deposits are in.' : 'The game starts after both deposits confirm. If your opponent never deposits, cancel for a full refund.'}</div></div>
+          <div style="flex:1"><b>Game start</b><div class="muted" style="font-size:12.5px">${real ? 'The game starts by itself the moment both stakes are locked. If they never stake, cancel and your stake comes straight back.' : g.online ? 'The game starts by itself the moment both deposits are in.' : 'The game starts after both deposits confirm. If your opponent never deposits, cancel for a full refund.'}</div></div>
           ${g.online ? '<button class="btn quiet" data-act="cancel">Cancel match</button>' : '<button class="btn pri" id="start-btn" data-go="live" disabled>Start Game</button>'}
         </div>
       </section>`;
@@ -527,7 +545,7 @@
           </div>
           <div class="row"><button class="btn ghost sm" data-act="draw">Offer draw</button><button class="btn danger sm" data-act="resign">${I.flag} Resign</button></div>
           ${g.online ? `<div class="mchat"><div class="mchat-h">${I.chat}<b>Match chat</b><small>Only you two can see this</small></div>${chatBox(g.id, 'Message @' + esc(opp.user))}</div>` : ''}
-          <p class="note">${g.online ? 'Click a piece, then a highlighted square. Each move must pass the TapeOut MoveCheck circuit.' : 'The game server is offline, so you are playing a bot. Start the server to play a real opponent.'}</p>
+          <p class="note">${g.online ? 'Click a piece, then a highlighted square. Each move must pass the TapeOut MoveCheck circuit.' : S.practice ? 'Practice game against the bot. Nothing is staked.' + (NET.match && NET.match.you && NET.match.status === 'waiting' ? ' Your match is still open: we bring you back the moment someone joins.' : '') : 'The game server is offline, so you are playing a bot. Start the server to play a real opponent.'}</p>
         </section>
       </div>`;
     },
@@ -564,7 +582,7 @@
             ${m && m.tid ? `<b>Tournament</b><small>${esc(m.tname || '')}</small><div class="payout ${win || (draw && g.you === 'b') ? '' : 'neg'}">${win || (draw && g.you === 'b') ? 'You go through' : 'Knocked out'}</div><p class="muted" style="font-size:12.5px">${draw ? 'A drawn tournament game goes to Black. ' : ''}The bracket updates by itself.</p>` : `
             <b>Payout</b><small>${draw ? 'Refund to each player' : win ? 'Total payout to you' : 'Your result'}</small>
             <div class="payout ${!win && !draw ? 'neg' : ''}">${tk(t)}${draw ? fmt$(g.stake) + ' ' + t : win ? fmt$(net) + ' ' + t : '−' + fmt$(g.stake) + ' ' + t}</div>
-            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${t}${f ? ` − fee ${fmt$(f)} ${t}` : ' · no fee at launch, the winner takes it all'}.${g.online ? ' Payouts are simulated until the X Layer escrow is live.' : ''}</p>`}
+            <p class="muted" style="font-size:12.5px">Pot ${fmt$(pot)} ${t}${f ? ` − fee ${fmt$(f)} ${t}` : ' · no fee at launch, the winner takes it all'}.${!g.online ? '' : settleLine(m)}</p>`}
           </div>
           <div class="pcard proof left">
             <b class="row" style="gap:6px">${I.chip}${g.online ? 'Checked and signed' : 'Verified on-chain by TapeOut'}</b><small>${g.online ? 'Every move passed the TapeOut MoveCheck circuit; the referee signed the result' : 'Anyone can check this result on X Layer'}</small>
@@ -572,7 +590,7 @@
             <div class="kv"><small>Result</small><b class="good-t">${reason} ✓</b></div>
             ${g.online && NET.match.referee ? `<div class="kv"><small>MoveCheck circuit</small><b class="hash">${NET.match.referee.gates.toLocaleString()} gates · ${short(NET.match.referee.netlistHash)}</b></div>` : ''}
             ${g.online ? (NET.match.result && NET.match.result.proof
-              ? `<div class="kv"><small>Game hash</small><b class="hash">${short(NET.match.result.proof.gameHash)}</b></div><div class="kv"><small>Referee signature</small><b class="hash">${short(NET.match.result.proof.signature)}</b></div><div class="kv"><small>Escrow</small><b class="good-t">Ready to settle on X Layer ✓</b></div>`
+              ? `<div class="kv"><small>Game hash</small><b class="hash">${short(NET.match.result.proof.gameHash)}</b></div><div class="kv"><small>Referee signature</small><b class="hash">${short(NET.match.result.proof.signature)}</b></div><div class="kv"><small>Escrow</small>${settleKv(NET.match)}</div>`
               : '<div class="kv"><small>Referee signature</small><b class="hash">signing…</b></div>') : `<div class="kv"><small>Players</small><b>@${g.me.user} · @${(g.opp || OPP).user}</b></div>`}
           </div>
         </div>
@@ -677,6 +695,12 @@
     renderChatLists();
     if (id === 'live') initLive();
     if (id === 'result') { const t = setTimeout(() => { const el = $('#settle'); if (el) { el.className = 'badge ok'; el.innerHTML = 'Settled · block 4,812,337'; } }, 2200); cleanup.push(() => clearTimeout(t)); }
+    if (id === 'waiting' && NET.match && NET.match.status === 'waiting') {
+      // After 15 seconds alone, offer a practice game while the match stays open.
+      const wid = NET.match.id; S.waitSince = S.waitSince || {}; S.waitSince[wid] = S.waitSince[wid] || Date.now();
+      const show = () => { const b = $('#wait-bot'); if (b) b.hidden = false; };
+      const t = setTimeout(show, Math.max(0, 15000 - (Date.now() - S.waitSince[wid]))); cleanup.push(() => clearTimeout(t));
+    }
   }
 
   function toast(msg, kind = 'info') { islandNote(msg, kind); }
@@ -1013,6 +1037,31 @@
       $('#gen-out').innerHTML = `<div class="idbox" style="margin-top:14px"><div><small>Your match ID</small><b>${id}</b></div><span class="sp"></span><button class="btn ghost sm" data-copy="${id}">${I.copy}</button><button class="btn pri sm" data-go="waiting">Open room</button></div>`;
       return;
     }
+    if (a === 'deposit' && G().online && G().m.onchain && CH()) {
+      const sg = signer();
+      if (!sg) { toast('Sign in first: your wallet signs the deposit'); sstore.set('ca.after', location.hash); return go('signin'); }
+      S.signing = true;
+      el.innerHTML = '<span class="spin"></span> Preparing…';
+      netSend({ t: 'deposit', id: NET.match.id, address: sg.address });
+      return;
+    }
+    if (a === 'faucet') {
+      if (!CH()) return toast('Test USDT is only on the testnet arena');
+      const addr = (signer() || {}).address || ME.address;
+      if (!addr) { if (!S.wallet) { sstore.set('ca.after', location.hash); return go('signin'); } return toast('Your wallet is still being created. Try again in a moment.'); }
+      el.disabled = true; el.innerHTML = '<span class="spin"></span> Minting test USDT…';
+      S.fauceting = true;
+      netSend({ t: 'faucet', address: addr });
+      return;
+    }
+    if (a === 'quick') {
+      if (LIVE_SITE && !S.wallet) { sstore.set('ca.after', 'quick'); return go('signin'); }
+      if (!NET.ok) { if (LIVE_SITE) return waitServer(el); S.practice = true; return go('live'); }
+      S.practice = false;
+      el.disabled = true; el.innerHTML = '<span class="spin"></span> Finding an opponent…';
+      netSend({ t: 'quick', stake: S.quickStake || 10, tc: '3+2' });
+      return;
+    }
     if (a === 'deposit' && G().online) {
       // Send straight away: a state update from the other player re-renders this
       // screen, which would cancel any delayed send.
@@ -1087,9 +1136,10 @@
       S.wallet = true; store.set('ca.wallet', '1');
       if (NET.ok) NET.ws.send(JSON.stringify({ t: 'profile', user: ME.user, country: ME.country, avatar: ME.avatar }));
       toast('Welcome to the Arena, @' + u);
-      return go('lobby');
+      return afterSignIn() || go('lobby');
     }
     if (a === 'join') {
+      if (LIVE_SITE && !S.wallet) { sstore.set('ca.after', location.hash); return go('signin'); }
       if (!NET.ok && LIVE_SITE) return waitServer(el);
       if (!NET.ok) { S.stake = MATCHES[0].stake; return go('opponent'); }
       const id = (($('#join-id') || {}).value || '').toUpperCase().trim();
@@ -1163,7 +1213,30 @@
   }
   function onNet(m) {
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
-    if (m.t === 'hello-ok') { NET.uid = m.uid; return; }
+    if (m.t === 'hello-ok') {
+      NET.uid = m.uid; const had = !!CH(); NET.chain = m.chain || null;
+      fetchBalance();
+      if (CH() && !had && ['lobby', 'create', 'join', 'escrow', 'security'].includes(current())) render();
+      return;
+    }
+    if (m.t === 'balance') { if (ME.address && m.address.toLowerCase() === ME.address.toLowerCase()) setBal(m.amount); return; }
+    if (m.t === 'faucet-ok') { S.fauceting = false; toast(`+${m.amount} test USDT in your wallet`, 'ok'); return; }
+    if (m.t === 'deposit-ok') { toast('Your stake is locked in the escrow', 'ok'); fetchBalance(); return; }
+    if (m.t === 'deposit-sign') {
+      const sg = signer();
+      if (!sg) { S.signing = false; return render(); }
+      S.signing = true;
+      const t1 = $('.s2-txt'); if (t1 && current() === 'escrow') t1.innerHTML = '<span class="spin"></span> Confirm in your wallet (free, no gas)…';
+      Promise.resolve().then(() => sg.sign(m.typedData)).then((sig) => {
+        netSend({ t: 'deposit', id: m.id, address: sg.address, sig });
+      }).catch((e) => {
+        S.signing = false;
+        const msg = String((e && (e.message || e.shortMessage)) || e);
+        toast(/reject|denied|cancel|closed/i.test(msg) ? 'You cancelled the signature' : 'Could not sign: ' + msg.slice(0, 90));
+        if (current() === 'escrow') render();
+      });
+      return;
+    }
     if (m.t === 'auth-ok' && m.switchTo) {
       // This Privy account already has a player (from another device): become that player.
       NET.pid = m.switchTo; store.set('ca.pid', m.switchTo); sstore.set('ca.pid', m.switchTo);
@@ -1193,6 +1266,9 @@
     }
     if (m.t === 'error') {
       if (m.for === 'watch') { S.matchId = ''; sstore.set('ca.match', ''); return; }
+      if (m.for === 'deposit') { S.signing = false; if (current() === 'escrow') render(); }
+      if (m.for === 'faucet') { S.fauceting = false; if (['escrow', 'lobby', 'create', 'join', 'security'].includes(current())) render(); }
+      if (m.for === 'create') { const q = $('[data-act="quick"]'); if (q) { q.disabled = false; render(); } }
       const box = $('#join-err'); if (box && m.for === 'join') box.textContent = m.msg;
       if (m.for !== 'move' || m.msg !== 'Illegal move') toast(m.msg);
     }
@@ -1207,13 +1283,31 @@
       if (!chosen && !better) return;
     }
     const prevStatus = cur && cur.id === m.id ? cur.status : null;
+    const prevSettle = cur && cur.id === m.id && cur.result && cur.result.settle ? cur.result.settle.status : null;
     NET.match = m;
+    const ns = m.result && m.result.settle ? m.result.settle.status : null;
+    if (ns && ns !== prevSettle && prevSettle === 'pending') {
+      if (ns === 'done') { toast(!m.result.winner ? 'Stakes refunded on X Layer' : m.result.winner === m.you ? 'Paid out on X Layer!' : 'Settled on X Layer', m.result.winner === m.you ? 'win' : 'ok'); fetchBalance(); }
+      else if (ns === 'failed') toast('The payout did not go through yet. The referee signature is kept, so it can be settled again.', 'warn');
+    }
     if (m.you && !CHAT.rooms[m.id] && NET.ok) { CHAT.rooms[m.id] = []; NET.ws.send(JSON.stringify({ t: 'chat-sync', room: m.id })); }
     S.matchId = m.id; sstore.set('ca.match', m.id);
     const id = current();
     if (m.status !== prevStatus) {
       S.practice = false;
-      if (m.status === 'cancelled') { toast('The match was cancelled'); NET.match = null; S.matchId = ''; sstore.set('ca.match', ''); if (['waiting', 'opponent', 'escrow'].includes(id)) go('lobby'); return; }
+      if (m.status === 'cancelled') {
+        const rf = m.refund, mineRf = rf && rf.to === m.you, key = m.id + ':' + (rf ? rf.status : '');
+        S.seenCancel = S.seenCancel || {};
+        if (!S.seenCancel[key]) {
+          S.seenCancel[key] = 1;
+          if (!rf) toast('The match was cancelled');
+          else if (mineRf && rf.status === 'pending') toast('Match cancelled · sending your stake back…');
+          else if (mineRf && rf.status === 'done') { toast('Your stake is back in your wallet', 'ok'); fetchBalance(); }
+          else if (mineRf && rf.status === 'failed') toast('Refund failed. You can reclaim it from the escrow after a day.', 'warn');
+          else if (rf.status === 'pending') toast('The match was cancelled');
+        }
+        NET.match = null; S.matchId = ''; sstore.set('ca.match', ''); if (['waiting', 'opponent', 'escrow'].includes(id)) go('lobby'); return;
+      }
       if (m.status === 'waiting') return go('waiting');
       if (m.status === 'ready') { if (prevStatus === 'waiting' || prevStatus === null) toast(`@${(G().opp || {}).user || 'opponent'} joined`); return id === 'escrow' ? render() : go('opponent'); }
       if (m.status === 'live') { if (m.tid && !prevStatus) toast('Your tournament game is starting!', 'win'); else if (prevStatus) toast('Both stakes are in. Game on!'); return id === 'live' ? render() : go('live'); }
@@ -1233,6 +1327,7 @@
         return;
       }
     }
+    if (S.practice) return; // playing the bot while the match waits: leave the board alone
     if (id === 'live') return syncLive(m);
     if (['waiting', 'opponent', 'escrow', 'result'].includes(id)) render();
   }
@@ -2058,6 +2153,7 @@
     INTRO.run++; INTRO.el = null;
     cancelAnimationFrame(INTRO.raf);
     document.body.classList.remove('intro-on');
+    store.set('ca.introSeen', '1');
     if (SFX.ctx) padStop();
     if (instant === true) { el.remove(); return; }
     play('whoosh');
@@ -2069,6 +2165,57 @@
   // ---------------- Privy ----------------
   // privy.js mounts Privy's SDK and fires "privy-state" whenever sign-in or the wallet changes.
   const shortAddr = (a) => a.slice(0, 6) + '…' + a.slice(-4);
+  // ---------------- real stakes on X Layer ----------------
+  // The server says whether stakes are real (hello-ok.chain). The player's wallet only signs; the arena pays gas.
+  function CH() { return NET.chain && NET.chain.enabled ? NET.chain : null; }
+  const txUrl = (h) => (CH() && CH().explorer ? CH().explorer + '/tx/' + h : '');
+  function txA(h, label) {
+    if (!h) return '';
+    const u = txUrl(h), l = label || h.slice(0, 8) + '…' + h.slice(-6);
+    return u ? `<a href="${u}" target="_blank" rel="noopener" class="tx-a">${l} ↗</a>` : `<span class="mono" title="${h}">${l}</span>`;
+  }
+  function settleKv(m) {
+    const st = m && m.result && m.result.settle;
+    if (!st) return m && m.onchain ? '<b class="hash">waiting for the stakes…</b>' : '<b class="good-t">Signed for the escrow ✓</b>';
+    if (st.status === 'pending') return '<b class="row" style="gap:6px"><span class="spin"></span>Paying out on X Layer…</b>';
+    if (st.status === 'done') return `<b class="good-t">Settled ✓ ${txA(st.tx)}</b>`;
+    return '<b class="bad-t">Payout pending a retry</b>';
+  }
+  function settleLine(m) {
+    const st = m && m.result && m.result.settle;
+    if (!m || !m.onchain) return ' Payouts are simulated on this server.';
+    if (!st || st.status === 'pending') return ' The escrow on X Layer is paying out now.';
+    if (st.status === 'done') return ` Paid by the escrow contract on ${esc(CH() ? CH().name : 'X Layer')}: ${txA(st.tx, 'view the payout')}.`;
+    return ' The payout did not go through yet; the signed result is kept so it can be settled again.';
+  }
+  function signer() {
+    const P = window.CAPrivy;
+    if (P && P.authenticated && P.address && P.signTypedData) return { address: P.address, sign: (td) => P.signTypedData(td) };
+    const T = window.CAPrivyTest;
+    if (TEST_AUTH && T && T.address) return { address: T.address, sign: (td) => T.signTypedData(td) };
+    return null;
+  }
+  function setBal(n) {
+    ME.usdt = n;
+    document.querySelectorAll('.wallet-chip .bal').forEach((b) => { b.innerHTML = I.usdt + fmt$(n); });
+    if (current() === 'escrow' && !S.signing) render();
+    else if (!S.fauceting && document.querySelector('.faucet-row [data-act="faucet"][disabled]')) render();
+  }
+  /** After sign-in or setup, go back to what the player was doing (an invite link, Play now). */
+  function afterSignIn() {
+    const back = sstore.get('ca.after');
+    if (!back) return false;
+    sstore.set('ca.after', '');
+    if (back === 'quick') { go('lobby'); setTimeout(() => { const q = $('[data-act="quick"]'); if (q) q.click(); }, 400); return true; }
+    location.hash = back;
+    return true;
+  }
+  /** A starting username from the Privy account, so setup is one tap. */
+  function suggestUser() {
+    const P = window.CAPrivy || {};
+    const raw = (P.name || (P.email || '').split('@')[0] || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16);
+    return raw.length >= 3 ? raw : '';
+  }
   const TEST_AUTH = store.get('ca.testauth') === '1'; // automated browser tests sign in without Privy
   let privyWas = null;
   async function privyServerAuth() {
@@ -2080,10 +2227,13 @@
     S.loggingIn = false;
     const btn = $('[data-act="privy"]'); if (btn) { btn.disabled = false; btn.innerHTML = I.privy + ' Continue with Privy'; }
     toast('Signed in with Privy');
-    go(saved.user ? 'lobby' : 'onboarding');
+    if (!saved.user) { const u = suggestUser(); if (u) { ME.user = u; if (!ME.avatar) ME.avatar = dice(u); } return go('onboarding'); }
+    if (!afterSignIn()) go('lobby');
   }
   async function fetchBalance() {
     if (!ME.address) return;
+    if (CH()) { if (NET.ok) NET.ws.send(JSON.stringify({ t: 'balance', address: ME.address })); return; }
+    if (NET.chain === undefined && LIVE_SITE) return; // wait for the server to say which chain
     try {
       const data = '0x70a08231' + ME.address.slice(2).toLowerCase().padStart(64, '0');
       const r = await fetch('https://xlayer.drpc.org', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: '0x1E4a5963aBFD975d8c9021ce480b42188849D41d', data }, 'latest'] }) });
@@ -2094,6 +2244,7 @@
   addEventListener('privy-state', () => {
     const P = window.CAPrivy;
     if (!P || !P.ready) return;
+    if (!P.authenticated && TEST_AUTH && window.CAPrivyTest) return; // automated tests sign with a test wallet
     const addrChanged = P.address !== ME.address;
     ME.address = P.address; ME.email = P.email; ME.walletKind = P.walletKind;
     if (P.authenticated) {
@@ -2112,7 +2263,9 @@
   // ---------------- boot ----------------
   window.addEventListener('hashchange', () => transition(() => { render(); window.scrollTo(0, 0); }));
   if (!location.hash) history.replaceState(null, '', '#/' + current());
-  const introFirst = current() === 'landing' && !/[?&]nointro/.test(location.search);
+  // The intro plays on the first visit only (it can be replayed from the landing page and the footer).
+  const introFirst = current() === 'landing' && !/[?&]nointro/.test(location.search) && store.get('ca.introSeen') !== '1';
+  if (TEST_AUTH && window.CAPrivyTest) { ME.address = window.CAPrivyTest.address; ME.walletKind = 'Test wallet'; }
   render();
   if (jp() && !introFirst) showLoader(); else document.getElementById('loader').hidden = true;
   islandInit();

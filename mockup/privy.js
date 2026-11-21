@@ -3,7 +3,7 @@
 // no build step. The App ID is public by design; the app secret lives only on the server.
 import React from 'https://esm.sh/react@18.3.1';
 import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1';
-import { PrivyProvider, usePrivy, useWallets } from 'https://esm.sh/@privy-io/react-auth@3.51.3?deps=react@18.3.1,react-dom@18.3.1';
+import { PrivyProvider, usePrivy, useWallets, useSignTypedData } from 'https://esm.sh/@privy-io/react-auth@3.51.3?deps=react@18.3.1,react-dom@18.3.1';
 
 const APP_ID = 'cms8z2egz0c1z0cjuc2jzxpc1';
 
@@ -17,20 +17,51 @@ const xlayer = {
   blockExplorers: { default: { name: 'OKX Explorer', url: 'https://www.okx.com/web3/explorer/xlayer' } },
 };
 
+// X Layer testnet, where the arena's real (test-money) stakes live for now.
+const xlayerTestnet = {
+  id: 1952,
+  name: 'X Layer testnet',
+  network: 'xlayer-testnet',
+  nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
+  rpcUrls: { default: { http: ['https://testrpc.xlayer.tech'] }, public: { http: ['https://testrpc.xlayer.tech'] } },
+  blockExplorers: { default: { name: 'OKX Explorer', url: 'https://www.okx.com/web3/explorer/xlayer-test' } },
+  testnet: true,
+};
+
 function Bridge() {
   const { ready, authenticated, user, login, logout, getAccessToken } = usePrivy();
   const { wallets } = useWallets();
+  const { signTypedData } = useSignTypedData();
   React.useEffect(() => {
     const embedded = wallets.find((w) => w.walletClientType === 'privy');
     const wallet = (embedded || wallets[0] || user?.wallet || null);
     window.CAPrivy = {
       ready, authenticated, login, logout, getAccessToken,
       email: user?.email?.address || user?.google?.email || '',
+      name: user?.google?.name || '',
       address: wallet ? wallet.address : '',
       walletKind: embedded ? 'Privy wallet' : wallet ? 'Your wallet' : '',
+      /** Signs the arena's deposit message (EIP-712). Free: nothing is sent on chain by the player. */
+      async signTypedData(td) {
+        const types = { ...td.types }; delete types.EIP712Domain;
+        const message = { ...td.message, stake: Number(td.message.stake), deadline: Number(td.message.deadline) };
+        if (embedded) {
+          const amount = (Number(td.message.stake) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 });
+          const { signature } = await signTypedData(
+            { domain: { ...td.domain, chainId: Number(td.domain.chainId) }, types, primaryType: td.primaryType, message },
+            { address: embedded.address, uiOptions: { title: 'Lock your stake', description: `Puts ${amount} test USDT into the Chess Arena escrow for this match. It's free: the arena pays the gas.`, buttonText: 'Sign (free)' } },
+          );
+          return signature;
+        }
+        const w = wallets[0];
+        if (!w) throw new Error('No wallet connected');
+        try { await w.switchChain(Number(td.domain.chainId)); } catch (e) {}
+        const provider = await w.getEthereumProvider();
+        return provider.request({ method: 'eth_signTypedData_v4', params: [w.address, JSON.stringify(td)] });
+      },
     };
     window.dispatchEvent(new CustomEvent('privy-state'));
-  }, [ready, authenticated, user, wallets]);
+  }, [ready, authenticated, user, wallets, signTypedData]);
   return null;
 }
 
@@ -51,8 +82,8 @@ createRoot(mount).render(
         walletChainType: 'ethereum-only',
       },
       embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' } },
-      defaultChain: xlayer,
-      supportedChains: [xlayer],
+      defaultChain: xlayerTestnet,
+      supportedChains: [xlayerTestnet, xlayer],
     },
   }, React.createElement(Bridge)),
 );

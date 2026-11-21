@@ -11,6 +11,7 @@ module.exports = {
     hardhat: process.env.FORK
       ? { chainId: 196, hardfork: 'cancun', blockGasLimit: 60_000_000, forking: { url: process.env.XLAYER_RPC || 'https://xlayer.drpc.org' }, chains: { 196: { hardforkHistory: { cancun: 0 } } } }
       : {},
+    localhost: { url: 'http://127.0.0.1:8545', chainId: 31337 },
     xlayer: { url: process.env.XLAYER_RPC || 'https://xlayer.drpc.org', chainId: 196, accounts },
     xlayerTestnet: { url: process.env.XLAYER_TESTNET_RPC || 'https://testrpc.xlayer.tech', chainId: 1952, accounts },
   },
