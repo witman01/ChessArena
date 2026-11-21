@@ -604,8 +604,7 @@
           </div>
           <div class="row"><button class="btn ghost" data-go="security">Account and wallet</button><button class="btn quiet" data-act="explorer">${I.xlayer} Open explorer</button></div>
         </section>
-      </div>
-      ${alertsCard()}`;
+      </div>`;
     },
 
     security() {
@@ -627,23 +626,6 @@
       </div>`;
     },
   };
-
-  /** Settings → Email alerts: confirm an address with a 6-digit code, then pick which alerts to get. */
-  function alertsCard() {
-    const a = NET.alerts || { enabled: false, prefs: {} };
-    let body;
-    if (!NET.ok) body = '<p class="note" style="display:flex;gap:8px;align-items:center"><span class="spin"></span>Connecting to the game server…</p>';
-    else if (!S.wallet) body = '<p class="muted">Sign in to turn on email alerts.</p><button class="btn pri sm" data-go="signin" style="margin-top:10px">Sign in</button>';
-    else if (!a.enabled) body = '<p class="muted">Email alerts are not switched on on this server yet.</p>';
-    else if (a.verified) body = `<div class="al-ok">${I.check}<div><b>${esc(a.email)}</b><small>${a.fromPrivy ? 'From your Privy sign-in. ' : 'Confirmed. '}We'll email you if a past opponent messages you and you don't answer.</small></div><button class="btn quiet sm" data-act="al-off">Turn off</button></div>`
-      + `<div class="setrow"><div><b>Unanswered messages</b><small>A player you've played before messages you and you haven't read or replied within 10 minutes</small></div><button class="toggle ${a.prefs.dm ? 'on' : ''}" data-al-pref="dm" aria-label="Unanswered messages"></button></div>`;
-    else if (a.pending) body = `<p class="muted">We sent a 6-digit code to <b>${esc(a.pending)}</b>. It can take a minute, so check your spam folder too.</p>
-      <div class="al-row"><input class="input mono" id="al-code" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code"><button class="btn pri" data-act="al-verify">Confirm</button></div>
-      <p class="note"><a data-act="al-change">Use a different email</a> · <a data-act="al-resend">Send the code again</a></p>`;
-    else body = `<p class="muted">Don't miss a rematch. If a player you've played before messages you and you haven't read or replied within 10 minutes, we'll send it to your email.</p>
-      <div class="al-row"><input class="input" id="al-email" type="email" placeholder="you@gmail.com" autocomplete="email" value="${esc(S.alEmail || '')}"><button class="btn pri" data-act="al-send">Send code</button></div>`;
-    return `<section class="card al-card" id="alerts-card">${cardH(I.mail + ' Email alerts', '', a.verified ? '<span class="badge ok">On</span>' : '<span class="badge done">Off</span>')}${body}</section>`;
-  }
 
   // ---------------- render ----------------
   function header() {
@@ -871,7 +853,7 @@
 
   // ---------------- interactions ----------------
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-dm],[data-al-pref],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
+    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-dm],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
     if (!e.target.closest('#cp')) { const pop = $('.cp-pop'); if (pop) pop.hidden = true; }
     if (!t) return;
     if (t.matches('[data-stop]') && !e.target.closest('[data-go],[data-act],button')) return;
@@ -901,7 +883,6 @@
     if (t.dataset.step) return stepStake(+t.dataset.step);
     if (t.hasAttribute('data-chat-toggle')) { e.preventDefault(); return chatOpen(CHAT.open && !t.dataset.chatToggle ? false : true, t.dataset.chatToggle || null); }
     if (t.hasAttribute('data-chat-close')) return chatOpen(false);
-    if (t.dataset.alPref) return netSend({ t: 'alert-prefs', [t.dataset.alPref]: !t.classList.contains('on') });
     if (t.hasAttribute('data-dm')) { e.preventDefault(); if (!S.wallet && t.dataset.dm) { toast('Sign in to send messages'); chatOpen(false); return go('signin'); } CHAT.dm = t.dataset.dm || null; CHAT.tab = 'dm'; if (CHAT.dm) { const p = CHAT.people.find((x) => x.uid === CHAT.dm); if (p) CHAT.peers[CHAT.dm] = { ...(CHAT.peers[CHAT.dm] || {}), ...p, online: true }; CHAT.el.querySelector('.cx-body').dataset.room = ''; } return chatOpen(true); }
     if (t.dataset.chatTab) { CHAT.tab = t.dataset.chatTab; return renderChat(); }
     if (t.hasAttribute('data-chat-challenge')) return postChallenge();
@@ -997,7 +978,6 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.target.id === 'al-email' || e.target.id === 'al-code')) { e.preventDefault(); const b = $(e.target.id === 'al-email' ? '[data-act="al-send"]' : '[data-act="al-verify"]'); if (b) b.click(); }
     if (e.key === 'Escape' && CHAT.open) chatOpen(false);
     if (e.key === 'Escape' && $('#intro')) closeIntro();
   });
@@ -1006,21 +986,6 @@
 
   function act(a, el) {
     if (a === 'intro') return openIntro();
-    if (a === 'al-send' || a === 'al-resend') {
-      const email = a === 'al-resend' ? (NET.alerts || {}).pending : (($('#al-email') || {}).value || '').trim();
-      if (!email) return toast('Type your email address first', 'warn');
-      S.alEmail = email; el.disabled = true; el.innerHTML = '<span class="spin"></span> Sending…';
-      if (document.activeElement) document.activeElement.blur();
-      return netSend({ t: 'alert-email', email });
-    }
-    if (a === 'al-verify') {
-      const code = (($('#al-code') || {}).value || '').replace(/\D/g, '');
-      if (code.length !== 6) return toast('The code has 6 digits', 'warn');
-      el.disabled = true; el.innerHTML = '<span class="spin"></span> Checking…';
-      if (document.activeElement) document.activeElement.blur();
-      return netSend({ t: 'alert-verify', code });
-    }
-    if (a === 'al-change' || a === 'al-off') { if (a === 'al-off') toast('Email alerts turned off'); return netSend({ t: 'alert-off' }); }
     if (a === 't-form') { S.tform = !S.tform; return render(); }
     if (a === 't-create') {
       if (!S.wallet) return go('signin');
@@ -1207,7 +1172,6 @@
       return;
     }
     if (m.t === 'auth-ok') { NET.authed = true; return; }
-    if (m.t === 'alerts') { NET.alerts = m; if (current() === 'settings' && !(document.activeElement && document.activeElement.closest('#alerts-card input'))) render(); return; }
     if (m.t === 'dm-history') { (m.threads || []).forEach((th) => { CHAT.peers[th.peer.uid] = th.peer; CHAT.rooms['dm:' + th.peer.uid] = th.msgs; }); return renderChat(); }
     if (m.t === 'dm') { CHAT.peers[m.with] = m.peer; return chatIncoming('dm:' + m.with, m.msg); }
     if (m.t === 'tournaments') { NET.tours = m.list || []; if (current() === 'tournaments' && !document.activeElement.closest('#tform')) render(); return; }
@@ -1227,7 +1191,6 @@
       if (S.postNext) { S.postNext = false; NET.ws.send(JSON.stringify({ t: 'chat-invite', id: m.id })); toast('Challenge posted to the group chat'); }
       return;
     }
-    if (m.t === 'error' && m.for === 'alert' && current() === 'settings') setTimeout(render, 0);
     if (m.t === 'error') {
       if (m.for === 'watch') { S.matchId = ''; sstore.set('ca.match', ''); return; }
       const box = $('#join-err'); if (box && m.for === 'join') box.textContent = m.msg;
@@ -1724,23 +1687,14 @@
       ${threads.length ? '<div class="cx-sec">Conversations</div>' + threads.map((t) => row(CHAT.peers[t.uid] || { uid: t.uid, user: t.last.user, country: t.last.country }, (isMine(t.last) ? 'You: ' : '') + esc(t.last.text), t.last.at, CHAT.unread['dm:' + t.uid])).join('') : ''}
       <div class="cx-sec">Online now · tap to message</div>
       ${online.length ? online.map((p) => row(p, 'Start a private chat', 0, 0)).join('') : '<p class="cx-none">Nobody else is online right now.</p>'}
-      ${NET.alerts && NET.alerts.enabled && !NET.alerts.verified ? `<a class="cx-al" data-go="settings" data-chat-close>${I.mail}<span>Get an email if a past opponent messages you and you don't reply</span>${I.chevR}</a>` : ''}
     </div>`;
-  }
-  const readSent = {};
-  function markRead(room) {
-    if (!NET.ok || !room.startsWith('dm:')) return;
-    const msgs = CHAT.rooms[room] || [], last = msgs[msgs.length - 1];
-    if (!last || isMine(last) || readSent[room] >= last.at) return;
-    readSent[room] = last.at;
-    NET.ws.send(JSON.stringify({ t: 'dm-read', with: room.slice(3) }));
   }
   function renderChat() {
     if (!CHAT.el) return;
     const mid = myMatchId();
     if (CHAT.tab === 'match' && !mid) CHAT.tab = 'arena';
     const room = chatRoom();
-    if (CHAT.open) { CHAT.unread[room] = 0; if (!document.hidden) markRead(room); }
+    if (CHAT.open) CHAT.unread[room] = 0;
     const opp = mid ? G().opp : null;
     const dmUnread = Object.keys(CHAT.unread).filter((k) => k.startsWith('dm:')).reduce((a, k) => a + CHAT.unread[k], 0);
     CHAT.el.querySelector('.cx-tabs').innerHTML = `<button data-chat-tab="arena" class="${room === 'arena' ? 'on' : ''}">${I.chat}Arena${unr('arena')}</button>`
