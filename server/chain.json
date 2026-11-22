@@ -1,0 +1,11 @@
+{
+  "network": "xlayerTestnet",
+  "chainId": 1952,
+  "rpc": "https://testrpc.xlayer.tech",
+  "escrow": "0x43dCb8A11e805cAd7f1bAf7A6D9631fD834E3765",
+  "token": "0xD642913eB224322d53e6da0B07943cC330693134",
+  "symbol": "tUSDT",
+  "decimals": 6,
+  "explorer": "https://www.okx.com/web3/explorer/xlayer-test",
+  "deployedAt": "2026-11-21T23:59:11.082Z"
+}
