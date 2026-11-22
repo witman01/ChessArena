@@ -703,7 +703,24 @@
     }
   }
 
-  function toast(msg, kind = 'info') { islandNote(msg, kind); }
+  /** Notifications: a clear card at the top right (top of the screen on phones). The island keeps showing live status. */
+  function toast(msg, kind = 'info', sub = '', opt = {}) {
+    const box = $('#toasts'); if (!box) return islandNote(msg, kind);
+    const icon = { win: I.trophy, lose: '♚', ok: I.check, warn: '!', info: 'i', draw: '½' }[kind] || 'i';
+    const el = document.createElement('div');
+    el.className = 'nt nt-' + kind; el.setAttribute('role', 'status');
+    if (opt.id) { const old = document.getElementById(opt.id); if (old) old.remove(); el.id = opt.id; }
+    el.innerHTML = `<span class="nt-ic">${icon}</span><div class="nt-t"><b>${esc(msg)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${opt.actions ? `<div class="nt-act">${opt.actions}</div>` : ''}</div><button class="nt-x" aria-label="Dismiss">×</button><i class="nt-bar"></i>`;
+    const life = opt.life || (kind === 'win' || kind === 'lose' || sub ? 5200 : 3800);
+    if (opt.actions) el.addEventListener('click', (e) => { if (e.target.closest('[data-act]')) setTimeout(bye, 50); });
+    el.style.setProperty('--life', life + 'ms');
+    const bye = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+    el.querySelector('.nt-x').onclick = bye;
+    box.prepend(el);
+    while (box.children.length > 3) box.lastElementChild.remove();
+    setTimeout(bye, life);
+    try { play(kind === 'warn' || kind === 'lose' ? 'tock' : 'pop'); } catch (e) {}
+  }
 
   // ---------------- dynamic island ----------------
   // A glass pill at the top centre. It shows what is happening right now and
@@ -1163,7 +1180,7 @@
       if (L && L.online) return netSend({ t: 'resign', id: NET.match.id });
       return finish('opp', 'Resignation');
     }
-    if (a === 'draw' && L && L.online) { netSend({ t: 'draw-offer', id: NET.match.id }); return toast('Draw offered'); }
+    if (a === 'draw' && L && L.online) { netSend({ t: 'draw-offer', id: NET.match.id }); return toast('Draw offer sent', 'info', 'Waiting for your opponent to answer'); }
     if (a === 'draw') {
       toast('Draw offer sent to ' + '@' + OPP.user);
       later(1800, () => toast('@' + OPP.user + ' declined the draw'));
@@ -1285,6 +1302,16 @@
     }
     const prevStatus = cur && cur.id === m.id ? cur.status : null;
     const prevSettle = cur && cur.id === m.id && cur.result && cur.result.settle ? cur.result.settle.status : null;
+    // Draw offers: tell each side what happened.
+    if (cur && cur.id === m.id && m.you && cur.drawOffer !== m.drawOffer) {
+      const oppU = '@' + (((m.players[m.you === 'w' ? 'b' : 'w']) || {}).user || 'opponent');
+      if (!m.drawOffer || m.drawOffer === m.you) { const o = document.getElementById('nt-draw'); if (o) o.remove(); }
+      if (m.drawOffer && m.drawOffer !== m.you) toast(oppU + ' offers a draw', 'draw', (m.tid ? 'In a tournament a draw sends Black through.' : 'A draw refunds both stakes.') + ' Or decline and play on.', { id: 'nt-draw', life: 20000, actions: '<button class="btn pri sm" data-act="draw-accept">Accept draw</button><button class="btn ghost sm" data-act="draw-decline">Decline</button>' });
+      else if (!m.drawOffer && cur.drawOffer === m.you && m.status === 'live') {
+        const moved = (m.history || []).length > (cur.history || []).length;
+        toast(oppU + (moved ? ' played on' : ' declined your draw offer'), 'warn', moved ? 'Your draw offer lapsed. The game continues.' : 'The game continues.');
+      }
+    }
     NET.match = m;
     const ns = m.result && m.result.settle ? m.result.settle.status : null;
     if (ns && ns !== prevSettle && prevSettle === 'pending') {
