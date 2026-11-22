@@ -72,7 +72,8 @@ createRoot(mount).render(
   React.createElement(PrivyProvider, {
     appId: APP_ID,
     config: {
-      loginMethods: ['email', 'google', 'wallet'],
+      // Google and email first: they get a wallet made for them. Bringing your own wallet is optional and last.
+      loginMethods: ['google', 'email', 'wallet'],
       appearance: {
         theme: document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light',
         accentColor: '#2D3327',
@@ -80,6 +81,7 @@ createRoot(mount).render(
         landingHeader: 'Sign in to Chess Arena',
         loginMessage: 'Stake, play and get paid on X Layer',
         walletChainType: 'ethereum-only',
+        showWalletLoginFirst: false,
       },
       embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' } },
       defaultChain: xlayerTestnet,

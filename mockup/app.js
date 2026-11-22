@@ -1220,7 +1220,7 @@
       return;
     }
     if (m.t === 'balance') { if (ME.address && m.address.toLowerCase() === ME.address.toLowerCase()) setBal(m.amount); return; }
-    if (m.t === 'faucet-ok') { S.fauceting = false; toast(`+${m.amount} test USDT in your wallet`, 'ok'); return; }
+    if (m.t === 'faucet-ok') { S.fauceting = false; toast(S.autoFaucet ? `Welcome! ${m.amount} test USDT added to your wallet` : `+${m.amount} test USDT in your wallet`, 'ok'); S.autoFaucet = false; return; }
     if (m.t === 'deposit-ok') { toast('Your stake is locked in the escrow', 'ok'); fetchBalance(); return; }
     if (m.t === 'deposit-sign') {
       const sg = signer();
@@ -1267,7 +1267,7 @@
     if (m.t === 'error') {
       if (m.for === 'watch') { S.matchId = ''; sstore.set('ca.match', ''); return; }
       if (m.for === 'deposit') { S.signing = false; if (current() === 'escrow') render(); }
-      if (m.for === 'faucet') { S.fauceting = false; if (['escrow', 'lobby', 'create', 'join', 'security'].includes(current())) render(); }
+      if (m.for === 'faucet') { S.fauceting = false; if (S.autoFaucet) { S.autoFaucet = false; return; } if (['escrow', 'lobby', 'create', 'join', 'security'].includes(current())) render(); }
       if (m.for === 'create') { const q = $('[data-act="quick"]'); if (q) { q.disabled = false; render(); } }
       const box = $('#join-err'); if (box && m.for === 'join') box.textContent = m.msg;
       if (m.for !== 'move' || m.msg !== 'Illegal move') toast(m.msg);
@@ -2197,6 +2197,12 @@
   }
   function setBal(n) {
     ME.usdt = n;
+    // First time we see this wallet empty: credit the free test USDT ourselves, no button needed.
+    const afKey = 'ca.af.' + (ME.address || '').toLowerCase();
+    if (n === 0 && CH() && S.wallet && ME.address && NET.ok && store.get(afKey) !== '1') {
+      store.set(afKey, '1'); S.fauceting = true; S.autoFaucet = true;
+      NET.ws.send(JSON.stringify({ t: 'faucet', address: ME.address }));
+    }
     document.querySelectorAll('.wallet-chip .bal').forEach((b) => { b.innerHTML = I.usdt + fmt$(n); });
     if (current() === 'escrow' && !S.signing) render();
     else if (!S.fauceting && document.querySelector('.faucet-row [data-act="faucet"][disabled]')) render();
