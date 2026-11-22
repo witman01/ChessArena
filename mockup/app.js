@@ -1965,10 +1965,19 @@
     };
     requestAnimationFrame(f);
   }
+  /** Impact: a burst of short golden sparks flying out from the element (no ring). */
   function shock(el, at) {
-    const r = document.createElement('i'); r.className = 'in-shock';
-    if (at) { const b = at.getBoundingClientRect(); r.style.left = b.left + b.width / 2 + 'px'; r.style.top = b.top + b.height / 2 + 'px'; }
-    el.appendChild(r); setTimeout(() => r.remove(), 1200);
+    const w = document.createElement('div'); w.className = 'in-burst';
+    if (at) { const b = at.getBoundingClientRect(); w.style.left = b.left + b.width / 2 + 'px'; w.style.top = b.top + b.height / 2 + 'px'; }
+    const n = 16;
+    for (let i = 0; i < n; i++) {
+      const sp = document.createElement('i');
+      sp.style.setProperty('--a', (i * 360 / n + Math.random() * 14 - 7).toFixed(1) + 'deg');
+      sp.style.setProperty('--d', Math.round(160 + Math.random() * 170) + 'px');
+      sp.style.animationDelay = Math.round(Math.random() * 60) + 'ms';
+      w.appendChild(sp);
+    }
+    el.appendChild(w); setTimeout(() => w.remove(), 1100);
   }
   function shake(el, big) { el.classList.remove('shake', 'shake2'); void el.offsetWidth; el.classList.add(big ? 'shake2' : 'shake'); }
   function ibMove(bd, from, to) {
