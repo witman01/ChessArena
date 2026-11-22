@@ -303,7 +303,7 @@
         <h2>Welcome to the Arena</h2>
         <p class="muted">Sign in or create an account to stake and play.</p>
         <button class="btn pri lg block" data-act="privy">${I.privy} Continue with Privy</button>
-        <p class="note">Sign in with your email, Google (Gmail) or a wallet. Privy creates a secure wallet for you on X Layer, so there's no seed phrase to manage.</p>
+        <p class="note">Sign in with Google. Privy creates a secure wallet for you on X Layer automatically: no seed phrase, no existing wallet needed.</p>
       </section></div>`;
     },
 

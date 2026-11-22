@@ -72,8 +72,8 @@ createRoot(mount).render(
   React.createElement(PrivyProvider, {
     appId: APP_ID,
     config: {
-      // Google and email first: they get a wallet made for them. Bringing your own wallet is optional and last.
-      loginMethods: ['google', 'email', 'wallet'],
+      // Google only for now (the only method switched on in the Privy dashboard). Each user gets a wallet made for them.
+      loginMethods: ['google'],
       appearance: {
         theme: document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light',
         accentColor: '#2D3327',
