@@ -302,8 +302,8 @@
         <img class="auth-logo" src="img/logo-full.png" alt="Chess Arena">
         <h2>Welcome to the Arena</h2>
         <p class="muted">Sign in or create an account to stake and play.</p>
-        <button class="btn pri lg block" data-act="privy">${I.privy} Continue with Privy</button>
-        <p class="note">Sign in with Google. Privy creates a secure wallet for you on X Layer automatically: no seed phrase, no existing wallet needed.</p>
+        <button class="btn pri lg block" data-act="privy">${PRIVY_ON ? I.privy + ' Continue with Privy' : 'Continue ' + I.arrow}</button>
+        <p class="note">${PRIVY_ON ? 'Sign in with Google. Privy creates a secure wallet for you on X Layer automatically: no seed phrase, no existing wallet needed.' : 'We create a wallet for you in this browser, with free test USDT to stake. No seed phrase, no existing wallet needed. Google sign-in is coming back soon.'}</p>
       </section></div>`;
     },
 
@@ -1101,6 +1101,7 @@
       return;
     }
     if (a === 'privy') {
+      if (!PRIVY_ON) return guestSignIn(el);
       if (!LIVE_SITE) return privyModal();
       S.loggingIn = true; S.loginOpened = false;
       const P = window.CAPrivy;
@@ -2202,6 +2203,8 @@
     if (P && P.authenticated && P.address && P.signTypedData) return { address: P.address, sign: (td) => P.signTypedData(td) };
     const T = window.CAPrivyTest;
     if (TEST_AUTH && T && T.address) return { address: T.address, sign: (td) => T.signTypedData(td) };
+    const Gw = window.CAGuest;
+    if (!PRIVY_ON && S.wallet && Gw && Gw.address) return { address: Gw.address, sign: (td) => Gw.signTypedData(td) };
     return null;
   }
   function setBal(n) {
@@ -2232,6 +2235,29 @@
     return raw.length >= 3 ? raw : '';
   }
   const TEST_AUTH = store.get('ca.testauth') === '1'; // automated browser tests sign in without Privy
+  // Privy sign-in is switched off for now: each browser gets a guest wallet (guest-wallet.js) instead.
+  const PRIVY_ON = false;
+  function useGuest() {
+    const Gw = window.CAGuest;
+    if (PRIVY_ON || !Gw || (TEST_AUTH && window.CAPrivyTest)) return false;
+    const changed = ME.address !== Gw.address;
+    ME.address = Gw.address; ME.walletKind = 'Guest wallet';
+    if (changed && S.wallet) { fetchBalance(); if (['lobby', 'create', 'join', 'security', 'escrow'].includes(current())) render(); }
+    return true;
+  }
+  function guestSignIn(el) {
+    if (!window.CAGuest) { el.disabled = true; el.innerHTML = '<span class="spin"></span> Creating your wallet…'; S.guestWaiting = true; return; }
+    S.wallet = true; store.set('ca.wallet', '1');
+    useGuest();
+    fetchBalance(); // a new wallet is empty, so this also credits the free test USDT
+    toast('Wallet ready');
+    if (!saved.user) return go('onboarding');
+    if (!afterSignIn()) go('lobby');
+  }
+  addEventListener('guest-wallet', () => {
+    if (S.guestWaiting) { S.guestWaiting = false; const b = $('[data-act="privy"]'); if (b) return guestSignIn(b); }
+    useGuest();
+  });
   let privyWas = null;
   async function privyServerAuth() {
     const P = window.CAPrivy;
@@ -2281,6 +2307,7 @@
   // The intro plays on the first visit only (it can be replayed from the landing page and the footer).
   const introFirst = current() === 'landing' && !/[?&]nointro/.test(location.search) && store.get('ca.introSeen') !== '1';
   if (TEST_AUTH && window.CAPrivyTest) { ME.address = window.CAPrivyTest.address; ME.walletKind = 'Test wallet'; }
+  else useGuest();
   render();
   if (jp() && !introFirst) showLoader(); else document.getElementById('loader').hidden = true;
   islandInit();
