@@ -1840,6 +1840,22 @@
     const total = Object.values(CHAT.unread).reduce((a, b) => a + b, 0);
     const b = $('#cx-fab .cx-badge'); if (b) { b.hidden = !total; b.textContent = total > 9 ? '9+' : total; }
   }
+  // Phones: keep the chat sheet sized to what is visible above the keyboard.
+  (function keyboardFit() {
+    const vv = window.visualViewport; if (!vv) return;
+    const fit = () => {
+      const r = document.documentElement.style;
+      r.setProperty('--vv-h', vv.height + 'px'); r.setProperty('--vv-top', vv.offsetTop + 'px');
+      document.body.classList.toggle('kb-up', window.innerHeight - vv.height > 140);
+      const ae = document.activeElement;
+      if (ae && ae.classList && ae.classList.contains('cx-in') && document.body.classList.contains('kb-up')) {
+        const list = ae.closest('.cx-body, .mchat, .cx') && (ae.closest('.mchat') || CHAT.el).querySelector('.cx-list');
+        if (list) list.scrollTop = list.scrollHeight;
+        if (ae.closest('.mchat')) ae.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+  })();
   function chatOpen(open, tab) {
     CHAT.open = open;
     if (tab) CHAT.tab = tab;

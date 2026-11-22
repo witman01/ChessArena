@@ -1780,3 +1780,17 @@ button.cx-p:hover { transform: translateY(-2px); z-index: 1; }
 .nt-act { display: flex; gap: 8px; margin-top: 10px; }
 .nt-act .btn.pri { background: #D5C4AE; color: #1A120E; }
 .nt-act .btn.ghost { background: transparent; color: #F3E6D0; border: 1px solid rgba(213, 196, 174, .35); }
+
+/* ---------- v13: mobile chat with the keyboard up ---------- */
+@media (max-width: 560px) {
+  /* Fit the chat sheet to the part of the screen the keyboard leaves visible (set from visualViewport). */
+  .cx { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100dvh); max-height: none; }
+  .cx-form { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+  body.kb-up .cx-form { padding-bottom: 8px; }
+  body.kb-up .cx-people, body.kb-up .cx-sub { display: none; }
+  body.chat-open { overflow: hidden; }
+  body.chat-open .cx-fab { opacity: 0; pointer-events: none; }
+}
+/* 16px text stops phones from zooming into the box (which pushed the send button off screen). */
+@media (max-width: 900px) { .cx-in, .mchat .cx-in, .input { font-size: 16px; } }
+.cx-send { min-width: 42px; }
