@@ -43,6 +43,7 @@ const MIME = {
 const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
+  if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('ok'); return; }
   if (p === '/') p = '/index.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
@@ -647,8 +648,14 @@ setInterval(() => {
 }, 200);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.isAlive) { ws.terminate(); continue; } ws.isAlive = false; ws.ping(); } }, 15000);
 
+// Render's free plan puts the service to sleep after 15 idle minutes, and the first player then waits up to a minute.
+// Pinging our own public URL every 10 minutes keeps it awake (one service running all month fits the free hours).
+const SELF_URL = process.env.KEEP_AWAKE_URL || process.env.RENDER_EXTERNAL_URL;
+if (SELF_URL && process.env.KEEP_AWAKE !== '0') setInterval(() => fetch(SELF_URL.replace(/\/$/, '') + '/healthz').catch(() => {}), 10 * 60 * 1000).unref();
+
 server.listen(PORT, HOST, () => {
   console.log(`Chess Arena on http://${HOST}:${PORT}  (game server on /ws)`);
+  if (SELF_URL && process.env.KEEP_AWAKE !== '0') console.log(`Keep-awake: pinging ${SELF_URL}/healthz every 10 min`);
   console.log(`Privy sign-in: ${PRIVY_APP_ID ? 'on (app ' + PRIVY_APP_ID + ')' : 'off'}`);
   console.log(CHAIN.enabled ? `Stakes: real, on ${CHAIN.cfg.name} (chain ${CHAIN.cfg.chainId}), escrow ${CHAIN.cfg.escrow}, token ${CHAIN.cfg.token}; arena ${CHAIN.address}` : `Stakes: simulated (${CHAIN.reason})`);
   if (CHAIN.enabled) CHAIN.gas().then((g) => console.log(`Arena gas: ${g} OKB${g < 0.01 ? '  <- top this up from the faucet' : ''}`)).catch((e) => console.log('Chain RPC not reachable:', e.message));

@@ -908,7 +908,7 @@
     }
     if (t.dataset.join) {
       if (!S.wallet) return go('signin');
-      if (!NET.ok) return waitServer();
+      if (!NET.ok) return waitServer(t);
       S.matchId = t.dataset.join; sstore.set('ca.match', t.dataset.join); S.practice = false;
       if (CHAT.open) chatOpen(false);
       return netSend({ t: 'join', id: t.dataset.join });
@@ -1203,10 +1203,24 @@
   S.matchId = sstore.get('ca.match') || '';
   /** True on the hosted site (with a game server). Simulated matches exist only when the files are opened directly. */
   const LIVE_SITE = location.protocol !== 'file:';
+  // The free server sleeps when idle and takes up to a minute to wake. Keep the tap and replay it once connected.
   function waitServer(el) {
-    toast('Connecting to the game server… try again in a moment', 'warn');
-    if (el && el.tagName === 'BUTTON') { const was = el.innerHTML; el.disabled = true; el.innerHTML = '<span class="spin"></span> Connecting…'; setTimeout(() => { el.disabled = false; el.innerHTML = was; }, 2500); }
+    const b = el && el.closest && el.closest('[data-act],[data-join]');
+    S.pendingTap = b ? { act: b.dataset.act, join: b.dataset.join, id: (($('#join-id') || {}).value || ''), lid: (($('#lobby-id') || {}).value || '') } : null;
+    toast('Waking up the game server…', 'warn', S.pendingTap ? 'This can take up to a minute after a quiet spell. Your tap goes through automatically.' : 'This can take up to a minute after a quiet spell.', { id: 'nt-wake', life: 90000 });
+    if (b && b.tagName === 'BUTTON') { b.disabled = true; b.innerHTML = '<span class="spin"></span> Waking the server…'; }
     if (!NET.ws || NET.ws.readyState > 1) netConnect();
+  }
+  function replayTap() {
+    const w = document.getElementById('nt-wake'); if (w) w.remove();
+    const p = S.pendingTap; S.pendingTap = null; if (!p) return;
+    toast('Connected', 'ok');
+    setTimeout(() => {
+      if ($('#join-id') && p.id) $('#join-id').value = p.id;
+      if ($('#lobby-id') && p.lid) $('#lobby-id').value = p.lid;
+      const sel = p.join ? `[data-join="${p.join}"]` : `[data-act="${p.act}"]`;
+      const el = $(sel); if (el) { el.disabled = false; el.click(); }
+    }, 60);
   }
   const netSend = (msg) => { if (NET.ok) NET.ws.send(JSON.stringify(msg)); else toast('Not connected to the game server'); };
 
@@ -1222,6 +1236,7 @@
       privyServerAuth();
       netBadge();
       if (['live', 'lobby', 'create', 'join', 'waiting'].includes(current())) render();
+      replayTap();
     };
     ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
     ws.onclose = () => { const was = NET.ok; NET.ok = false; netBadge(); if (was && !NET.switching) toast('Lost the game server. Reconnecting…'); NET.switching = false; setTimeout(netConnect, 1500); };
