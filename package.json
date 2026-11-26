@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server/server.mjs",
     "test": "node server/test-two-players.mjs",
-    "test:chain": "node server/test-chain.mjs"
+    "test:chain": "node server/test-chain.mjs",
+    "build:relay": "esbuild mockup/relay-src.mjs --bundle --format=esm --minify --target=es2022 --legal-comments=none --outfile=mockup/relay.js --external:node:*"
   },
   "engines": {
     "node": ">=20"
@@ -18,5 +19,9 @@
     "ethers": "^6.13.4",
     "jose": "^6.2.15",
     "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@taperelay/client": "0.1.0-test.132",
+    "esbuild": "^0.28.2"
   }
 }

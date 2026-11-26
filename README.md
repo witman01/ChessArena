@@ -24,6 +24,18 @@ To play yourself, open two tabs, two browsers, or a private window. Each tab is 
 `npm test` plays scripted games between two simulated players and checks the referee (simulated stakes).
 `npm run test:chain` runs the same server against a local chain with the real escrow: faucet, signed deposits, a game, the payout and a refund.
 
+## Chat: group rooms and encrypted messages (TapeRelay)
+
+The Chat page (`#/chat`) has the Arena group chat, a private room for each match, and private messages between players.
+
+Private messages are end-to-end encrypted and carried by **TapeRelay**, TapeOut's relay network on X Layer (`@taperelay/client`, bundled into `mockup/relay.js` by `npm run build:relay` from `mockup/relay-src.mjs`):
+
+- Each browser creates its own TapeRelay identity (`key:0x…@relay1.taperelay.com`) and an X25519 key pair, and publishes the public key signed by its identity key.
+- Messages are sealed in the sender's browser (X25519 + XChaCha20-Poly1305), signed, and delivered by the relay, which only holds ciphertext. The history is kept in each player's browser.
+- TapeRelay only delivers mail from approved senders. The game server keeps a directory of players' public TapeRelay addresses, so every player's browser approves the other arena players automatically. The server never sees message text or keys.
+- Players can propose a match inside a private chat (stake, time control, start time). Once it is accepted, the proposer opens the match and the other player gets a Join button. Agreed matches show a countdown and a reminder when they are due.
+- If TapeRelay is unreachable, or the other player has not connected to it yet, messages go through the game server and are labelled "Not encrypted yet".
+
 ## Real stakes (X Layer testnet)
 
 Stakes go into `ChessArenaEscrow` on X Layer. Players never pay gas and never approve anything:

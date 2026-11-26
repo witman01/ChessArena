@@ -165,7 +165,7 @@ function lobby() {
     const c = m.players.w ? 'w' : 'b';
     return { id: m.id, stake: m.stake, token: m.token, tc: m.tc, hostColor: c, host: profiles.get(m.players[c].pid) || null };
   });
-  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar) }; });
+  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar), tr: trOf.get(pid) || null }; });
   const msg = JSON.stringify({ t: 'lobby', matches: open, online: sockets.size, people });
   for (const set of sockets.values()) for (const ws of set) if (ws.readyState === 1) ws.send(msg);
 }
@@ -246,7 +246,63 @@ const dmKey = (a, b) => (a < b ? a + ':' + b : b + ':' + a);
 function peerCard(uid) {
   const pid = pidByUid.get(uid);
   const p = profiles.get(pid) || {};
-  return { uid, user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar || ''), online: pid ? online(pid) : false };
+  return { uid, user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar || ''), online: pid ? online(pid) : false, tr: (pid && trOf.get(pid)) || null };
+}
+
+// ---------------- TapeRelay directory ----------------
+// Private messages are end-to-end encrypted in the browser and travel over TapeRelay (TapeOut's relay network),
+// never through this server. TapeRelay only delivers mail from senders the recipient approved, so this server
+// keeps a directory of each player's public TapeRelay address and tells players when someone has approved them.
+// It never sees message text or keys.
+const TR_RE = /^key:0x[0-9a-f]{40}@relay1\.taperelay\.com$/;
+const trOf = new Map();        // pid -> TapeRelay address
+const pidByTr = new Map();     // TapeRelay address -> pid
+const trAllowedBy = new Map(); // TapeRelay address -> Set of addresses it approved
+function trDirectory(pid) {
+  const out = [];
+  for (const [p, tr] of trOf) {
+    if (p === pid) continue;
+    const pr = profiles.get(p) || {};
+    out.push({ uid: uidOf(p), tr, user: pr.user || 'guest', country: pr.country || 'US', avatar: chatAvatar(pr.avatar || ''), online: online(p) });
+  }
+  return out.slice(-500);
+}
+function trHello(ws, msg) {
+  const pid = ws.pid, tr = String(msg.account || '');
+  if (!TR_RE.test(tr)) return send(ws, { t: 'error', msg: 'Bad TapeRelay address', for: 'tr' });
+  const old = trOf.get(pid); if (old && old !== tr) pidByTr.delete(old);
+  trOf.set(pid, tr); pidByTr.set(tr, pid);
+  const set = new Set((Array.isArray(msg.allowed) ? msg.allowed : []).map(String).filter((a) => TR_RE.test(a)).slice(0, 5000));
+  trAllowedBy.set(tr, set);
+  const readyBy = [...trAllowedBy].filter(([a, s]) => a !== tr && s.has(tr)).map(([a]) => a);
+  send(ws, { t: 'tr-dir', list: trDirectory(pid), readyBy });
+  const me = { uid: uidOf(pid), tr, user: (profiles.get(pid) || {}).user || 'guest', country: (profiles.get(pid) || {}).country || 'US', avatar: chatAvatar((profiles.get(pid) || {}).avatar || '') };
+  for (const p of sockets.keys()) if (p !== pid) toPid(p, { t: 'tr-new', peer: me });
+  for (const a of set) { const p = pidByTr.get(a); if (p && p !== pid) toPid(p, { t: 'tr-ready', tr, uid: me.uid }); }
+}
+function trAllowed(ws, msg) {
+  const tr = trOf.get(ws.pid); if (!tr) return;
+  const set = trAllowedBy.get(tr) || new Set();
+  for (const a of (Array.isArray(msg.accounts) ? msg.accounts : []).slice(0, 500).map(String)) {
+    if (!TR_RE.test(a) || set.has(a)) continue;
+    if (set.size < 5000) set.add(a);
+    const p = pidByTr.get(a); if (p && p !== ws.pid) toPid(p, { t: 'tr-ready', tr, uid: uidOf(ws.pid) });
+  }
+  trAllowedBy.set(tr, set);
+}
+/** Match proposals in private messages: "play at 21:00, 25 USDT, 3+2". Only these fields pass through. */
+function cleanDmData(d) {
+  if (!d || typeof d !== 'object') return null;
+  const oid = String(d.oid || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+  if (!oid) return null;
+  if (d.k === 'offer') {
+    const stake = Number(d.stake), at = Number(d.at) || 0;
+    if (!(stake > 0 && stake <= 100000) || !/^\d{1,2}\+\d{1,2}$/.test(String(d.tc))) return null;
+    return { k: 'offer', oid, stake, tc: String(d.tc), at: at > 0 && at < Date.now() + 14 * 864e5 ? at : 0 };
+  }
+  if (d.k === 'offer-reply') return { k: 'offer-reply', oid, ok: !!d.ok };
+  if (d.k === 'invite') { const mid = String(d.mid || '').toUpperCase(); return /^CA-[A-Z0-9]{6}$/.test(mid) ? { k: 'invite', oid, mid, stake: Number(d.stake) || 0, tc: String(d.tc || '').slice(0, 5) } : null; }
+  return null;
 }
 function dmHistory(pid) {
   const me = uidOf(pid), out = [];
@@ -411,15 +467,18 @@ function handle(ws, msg) {
     const to = String(msg.to || ''), dest = pidByUid.get(to);
     if (!dest) return send(ws, { t: 'error', msg: 'That player is not around', for: 'dm' });
     if (dest === pid) return send(ws, { t: 'error', msg: "You can't message yourself", for: 'dm' });
-    const text = cleanText(msg.text);
-    if (!text) return;
+    const data = cleanDmData(msg.data);
+    const text = data ? '' : cleanText(msg.text);
+    if (!text && !data) return;
     if (!chatAllowed(pid)) return send(ws, { t: 'error', msg: 'Slow down a little', for: 'dm' });
-    const me = uidOf(pid), cm = chatMsg(pid, { kind: 'text', text }), k = dmKey(me, to);
+    const me = uidOf(pid), cm = chatMsg(pid, data ? { kind: data.k, text: '', data } : { kind: 'text', text }), k = dmKey(me, to);
     const list = dms.get(k) || []; list.push(cm); if (list.length > 150) list.splice(0, list.length - 150); dms.set(k, list);
     toPid(pid, { t: 'dm', with: to, peer: peerCard(to), msg: cm });
     toPid(dest, { t: 'dm', with: me, peer: peerCard(me), msg: cm });
     return;
   }
+  if (msg.t === 'tr-hello') return trHello(ws, msg);
+  if (msg.t === 'tr-allowed') return trAllowed(ws, msg);
   if (msg.t === 'auth') return void privyAuth(ws, msg.token);
   if (msg.t && msg.t.startsWith('t-')) return tHandle(ws, pid, msg);
   if (msg.t === 'chat-sync') {

@@ -82,6 +82,7 @@
     { id: 'signin', name: 'Sign in', sub: 'One step with Privy' },
     { id: 'onboarding', name: 'Your profile', sub: 'Pick an avatar, a username and your country' },
     { id: 'lobby', name: 'Lobby', sub: 'Create or join a match' },
+    { id: 'chat', name: 'Chat', sub: 'Group chat and end-to-end encrypted messages' },
     { id: 'tournaments', name: 'Tournaments', sub: 'Anti-cheat tournaments, every move verified on-chain' },
     { id: 'create', name: 'Create match', sub: 'Set the stake and generate a match ID' },
     { id: 'join', name: 'Join match', sub: 'Enter a match ID or username' },
@@ -259,6 +260,7 @@
 
   // ---------------- screens ----------------
   const screens = {
+    chat() { return chatPage(); },
     landing() {
       const on = (i) => (i === 0 ? 'on' : '');
       return `<section class="card hero hero2">
@@ -651,7 +653,7 @@
       <a class="brand" data-go="landing">${logo()}<span><b>Chess Arena</b><small>PvP · Stake · Win</small></span></a>
       <div class="top-r">
         <nav class="navl" aria-label="Main">
-          <a data-chat-toggle title="Group chat">${I.chat}<span>Chat</span></a>
+          <a data-go="chat" title="Group chat and encrypted messages" class="${current() === 'chat' ? 'on' : ''}">${I.chat}<span>Chat</span></a>
           <a data-go="tournaments" title="Anti-cheat tournaments" class="${current() === 'tournaments' ? 'on' : ''}">${I.trophy}<span>Tournaments</span></a>
           <a href="whitepaper.html" title="Whitepaper">${I.doc}<span>Whitepaper</span></a>
         </nav>
@@ -693,6 +695,8 @@
     if (id === 'create') updSum();
     if (id === 'landing') startRotator();
     renderChatLists();
+    document.body.classList.toggle('on-chat', id === 'chat');
+    if (id === 'chat') { if (CHAT.open) chatOpen(false); chatPageMount(true); }
     if (id === 'live') initLive();
     if (id === 'result') { const t = setTimeout(() => { const el = $('#settle'); if (el) { el.className = 'badge ok'; el.innerHTML = 'Settled · block 4,812,337'; } }, 2200); cleanup.push(() => clearTimeout(t)); }
     if (id === 'waiting' && NET.match && NET.match.status === 'waiting') {
@@ -924,6 +928,7 @@
     if (t.dataset.step) return stepStake(+t.dataset.step);
     if (t.hasAttribute('data-chat-toggle')) { e.preventDefault(); return chatOpen(CHAT.open && !t.dataset.chatToggle ? false : true, t.dataset.chatToggle || null); }
     if (t.hasAttribute('data-chat-close')) return chatOpen(false);
+    if (t.hasAttribute('data-dm') && current() === 'chat') { e.preventDefault(); CHAT.page = t.dataset.dm ? 'dm:' + t.dataset.dm : null; return chatPageMount(true); }
     if (t.hasAttribute('data-dm')) { e.preventDefault(); if (!S.wallet && t.dataset.dm) { toast('Sign in to send messages'); chatOpen(false); return go('signin'); } CHAT.dm = t.dataset.dm || null; CHAT.tab = 'dm'; if (CHAT.dm) { const p = CHAT.people.find((x) => x.uid === CHAT.dm); if (p) CHAT.peers[CHAT.dm] = { ...(CHAT.peers[CHAT.dm] || {}), ...p, online: true }; CHAT.el.querySelector('.cx-body').dataset.room = ''; } return chatOpen(true); }
     if (t.dataset.chatTab) { CHAT.tab = t.dataset.chatTab; return renderChat(); }
     if (t.hasAttribute('data-chat-challenge')) return postChallenge();
@@ -1026,6 +1031,7 @@
   const later = (ms, fn) => { const t = setTimeout(fn, ms); cleanup.push(() => clearTimeout(t)); };
 
   function act(a, el) {
+    if (chatAct(a, el)) return;
     if (a === 'intro') return openIntro();
     if (a === 't-form') { S.tform = !S.tform; return render(); }
     if (a === 't-create') {
@@ -1234,6 +1240,7 @@
       ws.send(JSON.stringify({ t: 'hello', pid: NET.pid, user: ME.user, country: ME.country, avatar: ME.avatar }));
       if (S.matchId) ws.send(JSON.stringify({ t: 'watch', id: S.matchId }));
       privyServerAuth();
+      tapeHello();
       netBadge();
       if (['live', 'lobby', 'create', 'join', 'waiting'].includes(current())) render();
       replayTap();
@@ -1278,15 +1285,20 @@
       return;
     }
     if (m.t === 'auth-ok') { NET.authed = true; return; }
-    if (m.t === 'dm-history') { (m.threads || []).forEach((th) => { CHAT.peers[th.peer.uid] = th.peer; CHAT.rooms['dm:' + th.peer.uid] = th.msgs; }); return renderChat(); }
-    if (m.t === 'dm') { CHAT.peers[m.with] = m.peer; return chatIncoming('dm:' + m.with, m.msg); }
+    if (m.t === 'dm-history') { (m.threads || []).forEach((th) => { CHAT.peers[th.peer.uid] = { ...(CHAT.peers[th.peer.uid] || {}), ...th.peer }; if (th.peer.tr) tapePeer(th.peer); CHAT.rooms['dm:' + th.peer.uid] = mergeMsgs(CHAT.rooms['dm:' + th.peer.uid] || [], th.msgs); }); return renderChat(); }
+    if (m.t === 'dm') { CHAT.peers[m.with] = { ...(CHAT.peers[m.with] || {}), ...m.peer }; if (m.peer && m.peer.tr) tapePeer(m.peer); return chatIncoming('dm:' + m.with, m.msg); }
+    if (m.t === 'tr-dir') { (m.list || []).forEach(tapePeer); (m.readyBy || []).forEach((a) => TAPE.readyBy.add(a)); tapeAllow((m.list || []).map((p) => p.tr)); CHAT.rev++; return renderChat(); }
+    if (m.t === 'tr-new') { tapePeer(m.peer); tapeAllow([m.peer && m.peer.tr]); return renderChat(); }
+    if (m.t === 'tr-ready') { TAPE.readyBy.add(m.tr); CHAT.rev++; return renderChat(); }
     if (m.t === 'tournaments') { NET.tours = m.list || []; if (current() === 'tournaments' && !document.activeElement.closest('#tform')) render(); return; }
     if (m.t === 't-created') { S.tform = false; S.tname = ''; return go('tournaments/' + m.id); }
     if (m.t === 'chat-history') { CHAT.rooms[m.room] = m.msgs || []; return renderChat(); }
     if (m.t === 'chat') return chatIncoming(m.room, m.msg);
     if (m.t === 'lobby') {
       NET.lobby = m.matches; NET.online = m.online; CHAT.people = m.people || [];
+      { const fresh = CHAT.people.filter((p) => p.tr && p.uid !== NET.uid && !TAPE.byTr.has(p.tr)); fresh.forEach(tapePeer); if (fresh.length) tapeAllow(fresh.map((p) => p.tr)); }
       Object.values(CHAT.peers).forEach((p) => { p.online = CHAT.people.some((x) => x.uid === p.uid); });
+      chatRefresh();
       { const st = CHAT.el && CHAT.el.querySelector('.cx-dmh .cx-st'); const pr = CHAT.dm && CHAT.peers[CHAT.dm]; if (st && pr) { st.classList.toggle('on', !!pr.online); st.textContent = pr.online ? 'online' : 'offline'; } }
       renderPeople();
       const card = $('#mcard'); if (card) card.outerHTML = matchesCard();
@@ -1295,6 +1307,7 @@
     if (m.t === 'created') {
       S.matchId = m.id; sstore.set('ca.match', m.id); S.practice = false;
       if (S.postNext) { S.postNext = false; NET.ws.send(JSON.stringify({ t: 'chat-invite', id: m.id })); toast('Challenge posted to the group chat'); }
+      if (S.dmInvite) { const d = S.dmInvite; S.dmInvite = null; dmSend(d.uid, { k: 'invite', oid: d.oid, mid: m.id, stake: d.stake, tc: d.tc }); toast('Match opened', 'ok', 'Your opponent got a Join button in your private chat.'); }
       return;
     }
     if (m.t === 'error') {
@@ -1633,6 +1646,9 @@
     swords: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 2 2M8 17l-3 3"/></svg>',
     coins: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3"/></svg>',
     knight: '<span class="glyph-ic" aria-hidden="true">♞</span>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
   });
 
   const powered = () => `<a class="powered" href="whitepaper.html" title="Read the whitepaper"><span>${I.chip}Powered by <b>TapeOut</b></span><i></i><span>${I.xlayer}Built on <b>X Layer</b></span></a>`;
@@ -1743,7 +1759,7 @@
 
   // ---------- chat ----------
   // "arena" is the group room everyone shares; each match also has a private room for its two players.
-  const CHAT = { open: false, tab: 'arena', rooms: { arena: [] }, unread: {}, people: [], peers: {}, dm: null, el: null };
+  const CHAT = { open: false, tab: 'arena', rooms: { arena: [] }, unread: {}, people: [], peers: {}, dm: null, el: null, page: undefined, q: '', rev: 0 };
   const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   function dayLabel(t) {
     const d = new Date(t), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
@@ -1775,18 +1791,27 @@
       const dl = dayLabel(m.at);
       if (dl !== day) { out += `<div class="cx-day"><span>${dl}</span></div>`; day = dl; prev = null; }
       const mine = isMine(m);
-      const grp = prev && prev.user === m.user && m.at - prev.at < 3 * 60000 && m.kind === 'text' && prev.kind === 'text';
+      const grp = prev && prev.user === m.user && m.at - prev.at < 3 * 60000 && (m.kind || 'text') === 'text' && (prev.kind || 'text') === 'text';
       const who = mine ? { ...m, avatar: ME.avatar || m.avatar } : m;
       let body;
-      if (m.kind === 'invite' && m.match) {
+      if (m.kind === 'offer' && m.data) body = offerCard(m, room);
+      else if (m.kind === 'offer-reply' && m.data) {
+        out += `<div class="cm-sys ${m.data.ok ? 'ok' : ''} ${n >= seen ? 'new' : ''}">${m.data.ok ? I.check : '×'}<span>${mine ? 'You' : '@' + esc(m.user)} ${m.data.ok ? 'accepted the match' : 'declined the match'}</span>${m.e2e ? `<i>${I.lock}</i>` : ''}<time>${hhmm(m.at)}</time></div>`;
+        prev = null; continue;
+      } else if (m.kind === 'invite' && m.data) {
+        const open = NET.ok ? NET.lobby.some((l) => l.id === m.data.mid) : true;
+        body = `<div class="cx-inv"><div class="cx-inv-h">${I.swords}<b>Match open</b><span class="mono">${esc(m.data.mid)}</span></div>
+          <div class="cx-inv-b"><span>${I.usdt}<b>${fmt$(m.data.stake)}</b> USDT</span><span>${esc(m.data.tc)}</span></div>
+          ${mine ? '<span class="cx-inv-st">Waiting for them to join</span>' : open ? `<button class="btn pri sm block" data-join="${esc(m.data.mid)}">Join · stake ${fmt$(m.data.stake)} USDT</button>` : '<span class="cx-inv-st">Started</span>'}</div>`;
+      } else if (m.kind === 'invite' && m.match) {
         const x = m.match, open = NET.ok ? NET.lobby.some((l) => l.id === x.id) : true;
         body = `<div class="cx-inv"><div class="cx-inv-h">${I.swords}<b>Challenge</b><span class="mono">${esc(x.id)}</span></div>
           <div class="cx-inv-b"><span>${tk(x.token)}<b>${fmt$(x.stake)}</b> ${esc(x.token)}</span><span>${esc(x.tc)}</span><span>plays ${colorName(x.hostColor)}</span></div>
           ${mine ? '<span class="cx-inv-st">Your challenge</span>' : open ? `<button class="btn pri sm block" data-join="${esc(x.id)}">Accept · stake ${fmt$(x.stake)} ${esc(x.token)}</button>` : '<span class="cx-inv-st">Taken</span>'}</div>`;
       } else body = `<p>${esc(m.text)}</p>`;
-      out += `<div class="cm ${mine ? 'me' : ''} ${grp ? 'grp' : ''} ${m.kind === 'invite' ? 'inv' : ''} ${n >= seen ? 'new' : ''}">
+      out += `<div class="cm ${mine ? 'me' : ''} ${grp ? 'grp' : ''} ${m.kind === 'invite' ? 'inv' : ''} ${m.kind === 'offer' ? 'inv offer' : ''} ${m.sending ? 'sending' : ''} ${n >= seen ? 'new' : ''}">
         ${grp ? '<span class="cm-av"></span>' : `<span class="cm-av" ${!mine && m.from && room === 'arena' ? `data-dm="${m.from}" title="Message @${esc(m.user)}"` : ''}>${av(who, 'sm')}</span>`}
-        <div class="cm-b">${grp || room.startsWith('dm:') ? '' : `<div class="cm-h"><b ${!mine && m.from && room === 'arena' ? `data-dm="${m.from}" title="Message @${esc(m.user)}"` : ''}>${mine ? 'You' : '@' + esc(m.user)}</b>${flag(m.country)}</div>`}${body}<time datetime="${new Date(m.at).toISOString()}">${hhmm(m.at)}</time></div></div>`;
+        <div class="cm-b">${grp || room.startsWith('dm:') ? '' : `<div class="cm-h"><b ${!mine && m.from && room === 'arena' ? `data-dm="${m.from}" title="Message @${esc(m.user)}"` : ''}>${mine ? 'You' : '@' + esc(m.user)}</b>${flag(m.country)}</div>`}${body}<time datetime="${new Date(m.at).toISOString()}">${m.e2e ? `<i class="cm-lk" title="End-to-end encrypted over TapeRelay">${I.lock}</i>` : ''}${hhmm(m.at)}${m.sending ? ' · sealing…' : ''}</time></div></div>`;
       prev = m;
     }
     return out;
@@ -1797,7 +1822,7 @@
     document.querySelectorAll('.cx-list[data-room]').forEach((el) => {
       // Rebuild only when something changed, and animate only the messages that are new here.
       const msgs = CHAT.rooms[el.dataset.room] || [];
-      const key = msgs.length + ':' + (msgs.length ? msgs[msgs.length - 1].id : '') + ':' + S.wallet + ':' + (NET.ok ? NET.lobby.map((l) => l.id).join(',') : '');
+      const key = CHAT.rev + ':' + msgs.length + ':' + (msgs.length ? msgs[msgs.length - 1].id : '') + ':' + S.wallet + ':' + (NET.ok ? NET.lobby.map((l) => l.id).join(',') : '');
       if (el.dataset.key === key) return;
       const seen = el.dataset.init ? +el.dataset.count : msgs.length;
       const near = !el.dataset.init || el.scrollHeight - el.scrollTop - el.clientHeight < 90;
@@ -1852,6 +1877,7 @@
       renderPeople();
     }
     renderChatLists();
+    chatRefresh();
     const total = Object.values(CHAT.unread).reduce((a, b) => a + b, 0);
     const b = $('#cx-fab .cx-badge'); if (b) { b.hidden = !total; b.textContent = total > 9 ? '9+' : total; }
   }
@@ -1886,7 +1912,7 @@
     if (list.some((x) => x.id === msg.id)) return;
     list.push(msg); if (list.length > 150) list.shift();
     const mine = isMine(msg);
-    const seen = (CHAT.open && chatRoom() === room) || (room !== 'arena' && current() === 'live');
+    const seen = (CHAT.open && chatRoom() === room) || (current() === 'chat' && CHAT.page === room && !document.hidden) || (room !== 'arena' && !room.startsWith('dm:') && current() === 'live');
     if (!seen && !mine) {
       CHAT.unread[room] = (CHAT.unread[room] || 0) + 1;
       if (room !== 'arena') islandNote(`${room.startsWith('dm:') ? '✉ ' : ''}@${msg.user}: ${msg.text}`, 'info');
@@ -1914,7 +1940,7 @@
     if (!text) return;
     if (!S.wallet) { toast('Sign in to chat'); chatOpen(false); return go('signin'); }
     const room = f.dataset.room;
-    if (NET.ok && room.startsWith('dm:')) NET.ws.send(JSON.stringify({ t: 'dm', to: room.slice(3), text }));
+    if (room.startsWith('dm:')) dmSend(room.slice(3), { k: 'text', text });
     else if (NET.ok) NET.ws.send(JSON.stringify({ t: 'chat', room, text }));
     else chatIncoming(room, { id: 'l' + Date.now(), user: ME.user, country: ME.country, avatar: '', at: Date.now(), kind: 'text', text });
     inp.value = '';
@@ -1930,8 +1956,356 @@
     fab.innerHTML = `${I.chat}<span>Chat</span><i class="cx-badge" hidden></i>`;
     document.body.appendChild(fab);
     CHAT.rooms.arena = LIVE_SITE ? [] : demoChat(); // the server's history arrives once connected
+    e2eLoad();
     renderChat();
+    tapeBoot();
   }
+
+  // ---------- TapeRelay: end-to-end encrypted private messages ----------
+  // relay.js gives each browser a TapeRelay identity. Private messages are sealed in the browser and travel over
+  // TapeOut's relay network; our server only shares public TapeRelay addresses so players can approve each other.
+  const TAPE = { status: 'off', account: null, dir: new Map(), byTr: new Map(), readyBy: new Set(), tries: 0, bound: false, queue: new Set(), flushT: 0, wsSent: null };
+  function tapeBoot() {
+    if (!LIVE_SITE || !window.CATape || TAPE.bound) return;
+    TAPE.bound = true;
+    const T = window.CATape;
+    T.on((type, d) => {
+      if (type === 'status') { TAPE.status = d.status; TAPE.account = T.account; if (d.status === 'ready') tapeHello(); chatRefresh(); }
+      if (type === 'message') tapeIncoming(d);
+    });
+    const start = () => T.start().then(() => { TAPE.account = T.account; TAPE.status = 'ready'; tapeHello(); chatRefresh(); })
+      .catch(() => { TAPE.status = 'retrying'; chatRefresh(); setTimeout(start, Math.min(30000, 2000 * 2 ** TAPE.tries++)); });
+    start();
+  }
+  addEventListener('tape-ready', tapeBoot);
+  function tapeHello() {
+    if (!NET.ok || !TAPE.account || TAPE.wsSent === NET.ws) return;
+    TAPE.wsSent = NET.ws;
+    NET.ws.send(JSON.stringify({ t: 'tr-hello', account: TAPE.account, allowed: window.CATape.allowed }));
+  }
+  function tapePeer(p) {
+    if (!p || !p.uid || !p.tr) return;
+    TAPE.dir.set(p.uid, p); TAPE.byTr.set(p.tr, p.uid);
+    const had = CHAT.peers[p.uid];
+    CHAT.peers[p.uid] = { ...(had || {}), uid: p.uid, user: p.user || (had && had.user) || 'player', country: p.country || (had && had.country) || 'US', avatar: p.avatar || (had && had.avatar) || '', tr: p.tr, online: had ? had.online : !!p.online };
+  }
+  /** Approve other players on TapeRelay (it drops mail from senders you have not approved), then tell the server. */
+  function tapeAllow(list) {
+    (list || []).forEach((a) => a && a !== TAPE.account && TAPE.queue.add(a));
+    clearTimeout(TAPE.flushT);
+    TAPE.flushT = setTimeout(() => {
+      if (!window.CATape || TAPE.status !== 'ready' || !TAPE.queue.size) return;
+      const batch = [...TAPE.queue]; TAPE.queue.clear();
+      window.CATape.allow(batch).then((done) => { if (done.length && NET.ok) NET.ws.send(JSON.stringify({ t: 'tr-allowed', accounts: done })); })
+        .catch(() => batch.forEach((a) => TAPE.queue.add(a)));
+    }, 300);
+  }
+  const peerOf = (uid) => CHAT.peers[uid] || TAPE.dir.get(uid) || null;
+  /** Encrypted delivery works once both sides run TapeRelay and the other player has approved us. */
+  function e2eReady(uid) { const p = peerOf(uid); return TAPE.status === 'ready' && !!p && !!p.tr && TAPE.readyBy.has(p.tr); }
+  const e2eState = (uid) => (e2eReady(uid) ? 'on' : TAPE.status === 'ready' && peerOf(uid) && !peerOf(uid).tr ? 'peer' : TAPE.status === 'ready' ? 'wait' : 'off');
+  const shortTr = (a) => (a ? a.slice(4, 10) + '…' + a.slice(40, 46) : '');
+
+  // Encrypted messages exist only in the two browsers, so keep them locally.
+  function e2eSave() {
+    const out = {}, peers = {};
+    for (const k of Object.keys(CHAT.rooms)) {
+      if (!k.startsWith('dm:')) continue;
+      const l = CHAT.rooms[k].filter((x) => x.e2e && !x.sending).slice(-150);
+      if (l.length) { out[k] = l; const p = CHAT.peers[k.slice(3)]; if (p) peers[k.slice(3)] = { uid: p.uid, user: p.user, country: p.country, avatar: p.avatar, tr: p.tr }; }
+    }
+    store.set('ca.e2e', JSON.stringify({ rooms: out, peers }));
+  }
+  function e2eLoad() {
+    let d = null; try { d = JSON.parse(store.get('ca.e2e', '') || 'null'); } catch (e) {}
+    if (!d) return;
+    Object.entries(d.peers || {}).forEach(([uid, p]) => { CHAT.peers[uid] = { ...p, online: false }; });
+    Object.entries(d.rooms || {}).forEach(([k, l]) => { CHAT.rooms[k] = mergeMsgs(CHAT.rooms[k] || [], l); });
+  }
+  function mergeMsgs(a, b) {
+    const seen = new Set(), out = [];
+    for (const m of [...a, ...b]) { const k = String(m.id); if (seen.has(k)) continue; seen.add(k); out.push(m); }
+    return out.sort((x, y) => x.at - y.at).slice(-200);
+  }
+  const OFFER_KINDS = ['offer', 'offer-reply', 'invite'];
+  function cleanData(d) {
+    if (!d || typeof d !== 'object') return null;
+    const oid = String(d.oid || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+    if (!oid) return null;
+    if (d.k === 'offer') { const stake = +d.stake; if (!(stake > 0 && stake <= 100000) || !/^\d{1,2}\+\d{1,2}$/.test(String(d.tc))) return null; return { k: 'offer', oid, stake, tc: String(d.tc), at: +d.at > 0 ? +d.at : 0 }; }
+    if (d.k === 'offer-reply') return { k: 'offer-reply', oid, ok: !!d.ok };
+    if (d.k === 'invite') { const mid = String(d.mid || '').toUpperCase(); return /^CA-[A-Z0-9]{6}$/.test(mid) ? { k: 'invite', oid, mid, stake: +d.stake || 0, tc: String(d.tc || '').slice(0, 5) } : null; }
+    return null;
+  }
+  function tapeIncoming(d) {
+    const u = (d.data && d.data.u) || {};
+    let uid = TAPE.byTr.get(d.from);
+    if (!uid) {
+      // Unknown sender: accept the uid it claims only if no one else holds it.
+      const claimed = String(u.uid || ''); const holder = TAPE.dir.get(claimed);
+      if (!claimed || (holder && holder.tr !== d.from)) return;
+      uid = claimed; tapePeer({ uid, tr: d.from, user: String(u.user || 'player').slice(0, 20), country: /^[A-Z]{2}$/.test(u.country) ? u.country : 'US' });
+    }
+    const p = CHAT.peers[uid] || {};
+    const k = OFFER_KINDS.includes(d.data && d.data.k) ? d.data.k : 'text';
+    const data = k === 'text' ? null : cleanData(d.data);
+    if (k !== 'text' && !data) return;
+    chatIncoming('dm:' + uid, { id: 'r' + d.id.slice(0, 20), from: uid, user: p.user || 'player', country: p.country || 'US', avatar: p.avatar || '', at: d.at || Date.now(), kind: k, text: k === 'text' ? String((d.data && d.data.text) || '').slice(0, 1000) : '', data, e2e: true });
+    e2eSave();
+    if (k === 'offer') islandNote(`🔒 @${p.user} proposed a ${fmt$(data.stake)} USDT match`, 'info');
+    if (k === 'offer-reply') islandNote(`@${p.user} ${data.ok ? 'accepted' : 'declined'} your match`, data.ok ? 'ok' : 'info');
+    if (k === 'invite') toast(`@${p.user} opened your match`, 'ok', `${data.mid} · ${fmt$(data.stake)} USDT · ${data.tc}`, { actions: `<button class="btn pri sm" data-join="${data.mid}">Join now</button>`, life: 15000 });
+  }
+  /** Send a private message: encrypted over TapeRelay when possible, otherwise through the game server (labelled). */
+  function dmSend(uid, data) {
+    if (!S.wallet) { toast('Sign in to send messages'); return go('signin'); }
+    const peer = peerOf(uid);
+    if (e2eReady(uid) && peer) {
+      const msg = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: NET.uid, user: ME.user, country: ME.country, avatar: ME.avatar, at: Date.now(), kind: data.k, text: data.k === 'text' ? data.text : '', data: data.k === 'text' ? null : data, e2e: true, sending: true };
+      chatIncoming('dm:' + uid, msg);
+      window.CATape.send(peer.tr, { ...data, u: { uid: NET.uid, user: ME.user, country: ME.country } })
+        .then((r) => { msg.sending = false; msg.cipher = (r.cipher || '').slice(0, 44); CHAT.rev++; e2eSave(); renderChat(); })
+        .catch(() => {
+          const l = CHAT.rooms['dm:' + uid] || []; const i = l.indexOf(msg); if (i >= 0) l.splice(i, 1);
+          CHAT.rev++; renderChat(); toast('TapeRelay did not answer', 'warn', 'Sent through the game server instead (not end-to-end encrypted).');
+          serverDm(uid, data);
+        });
+      return;
+    }
+    serverDm(uid, data);
+  }
+  function serverDm(uid, data) {
+    if (!NET.ok) return toast('Not connected to the game server');
+    NET.ws.send(JSON.stringify(data.k === 'text' ? { t: 'dm', to: uid, text: data.text } : { t: 'dm', to: uid, data }));
+  }
+
+  // ---------- match proposals ("play at 21:00, 25 USDT each") ----------
+  const OFFER = { open: false, stake: 25, tc: '3+2', when: 'now', time: '' };
+  function offerThread(room, oid) {
+    const l = CHAT.rooms[room] || [];
+    const offer = l.find((m) => m.kind === 'offer' && m.data && m.data.oid === oid);
+    const reply = l.filter((m) => m.kind === 'offer-reply' && m.data && m.data.oid === oid).pop();
+    const invite = l.filter((m) => m.kind === 'invite' && m.data && m.data.oid === oid).pop();
+    return { offer, reply, invite };
+  }
+  function whenLabel(at) {
+    if (!at) return 'Right away';
+    const d = new Date(at), today = new Date(), tm = new Date(); tm.setDate(today.getDate() + 1);
+    const day = d.toDateString() === today.toDateString() ? 'Today' : d.toDateString() === tm.toDateString() ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+    return `${day} ${hhmm(at)}`;
+  }
+  function countdown(at) {
+    const s = Math.round((at - Date.now()) / 1000);
+    if (s <= 0) return 'Due now';
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return 'Starts in ' + (h ? `${h}h ${m}m` : m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s`);
+  }
+  function offerCard(m, room) {
+    const d = m.data, mine = isMine(m), uid = room.slice(3), peer = peerOf(uid) || { user: 'player' };
+    const { reply, invite } = offerThread(room, d.oid);
+    const due = !d.at || d.at - Date.now() < 60000;
+    let st = 'Proposed', foot;
+    if (invite) {
+      st = 'Match open';
+      const open = NET.ok ? NET.lobby.some((l) => l.id === invite.data.mid) : true;
+      foot = isMine(invite) ? `<span class="of-st">You opened ${esc(invite.data.mid)} · waiting for @${esc(peer.user)}</span>`
+        : open ? `<button class="btn pri sm block" data-join="${esc(invite.data.mid)}">Join ${esc(invite.data.mid)} · stake ${fmt$(d.stake)} USDT</button>` : `<span class="of-st">${esc(invite.data.mid)} has started</span>`;
+    } else if (reply && !reply.data.ok) { st = 'Declined'; foot = `<span class="of-st">${isMine(reply) ? 'You declined' : '@' + esc(peer.user) + ' declined'}</span>`; }
+    else if (reply) {
+      st = 'Agreed';
+      foot = mine ? `<button class="btn pri sm block" data-act="offer-start" data-oid="${d.oid}" data-uid="${uid}">${due ? 'Open the match now' : 'Open the match early'}</button>`
+        : `<span class="of-st">${due ? '@' + esc(peer.user) + ' is opening the match…' : '@' + esc(peer.user) + ' opens the match at ' + hhmm(d.at)}</span>`;
+    } else foot = mine ? `<span class="of-st">Waiting for @${esc(peer.user)} to accept…</span>`
+      : `<div class="of-btns"><button class="btn ghost sm" data-act="offer-reply" data-ok="0" data-oid="${d.oid}" data-uid="${uid}">Decline</button><button class="btn pri sm" data-act="offer-reply" data-ok="1" data-oid="${d.oid}" data-uid="${uid}">${I.check} Accept</button></div>`;
+    return `<div class="of ${st === 'Agreed' ? 'agreed' : ''} ${st === 'Declined' ? 'declined' : ''}">
+      <div class="of-h">${I.swords}<b>Match proposal</b><span class="of-tag">${st}</span></div>
+      <div class="of-main"><div class="of-amt">${I.usdt}<b>${fmt$(d.stake)}</b><small>USDT each</small></div>
+        <div class="of-meta"><span>${I.clock}${whenLabel(d.at)}</span><span>${I.bolt}${esc(d.tc)}</span><span>${I.coins}Pot ${fmt$(d.stake * 2)}</span></div></div>
+      ${d.at && !invite && !(reply && !reply.data.ok) ? `<div class="of-cd" data-at="${d.at}">${countdown(d.at)}</div>` : ''}
+      ${foot}</div>`;
+  }
+  function offerSheet(uid) {
+    const ch = (g, v, label) => `<button type="button" class="of-chip ${OFFER[g] === v ? 'on' : ''}" data-act="offer-set" data-g="${g}" data-v="${v}">${label}</button>`;
+    return `<div class="of-sheet" ${OFFER.open ? '' : 'hidden'}>
+      <div class="of-sh-h"><b>${I.swords} Propose a match</b><button type="button" class="cx-x" data-act="offer-close" aria-label="Close">×</button></div>
+      <small>Stake each</small><div class="of-row">${[5, 10, 25, 50, 100].map((v) => ch('stake', v, I.usdt + v)).join('')}</div>
+      <small>Time control</small><div class="of-row">${['1+0', '3+2', '5+0', '10+0'].map((v) => ch('tc', v, v)).join('')}</div>
+      <small>When</small><div class="of-row">${ch('when', 'now', 'Now')}${ch('when', '15', 'In 15 min')}${ch('when', '60', 'In 1 hour')}${ch('when', 'eve', 'Tonight 21:00')}<label class="of-chip of-time ${OFFER.when === 'time' ? 'on' : ''}">${I.clock}<input type="time" id="of-time" value="${OFFER.time}"></label></div>
+      <button type="button" class="btn pri block" data-act="offer-send" data-uid="${uid}">${I.lock} Send proposal · ${fmt$(OFFER.stake)} USDT · ${OFFER.tc}</button>
+    </div>`;
+  }
+  function offerAt() {
+    const n = new Date();
+    if (OFFER.when === '15') return Date.now() + 15 * 60000;
+    if (OFFER.when === '60') return Date.now() + 60 * 60000;
+    if (OFFER.when === 'eve' || OFFER.when === 'time') {
+      const [h, m] = OFFER.when === 'eve' ? [21, 0] : (OFFER.time || '21:00').split(':').map(Number);
+      const d = new Date(n); d.setHours(h, m, 0, 0); if (d.getTime() < Date.now() + 60000) d.setDate(d.getDate() + 1);
+      return d.getTime();
+    }
+    return 0;
+  }
+  const newOid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  /** Chat-page buttons. Returns true when it handled the action. */
+  function chatAct(a, el) {
+    if (a === 'offer-open') { OFFER.open = !OFFER.open; const s = $('.of-sheet'); if (s) s.hidden = !OFFER.open; return true; }
+    if (a === 'offer-close') { OFFER.open = false; const s = $('.of-sheet'); if (s) s.hidden = true; return true; }
+    if (a === 'offer-set') {
+      OFFER[el.dataset.g] = el.dataset.g === 'stake' ? +el.dataset.v : el.dataset.v;
+      const s = $('.of-sheet'); if (s) s.outerHTML = offerSheet(el.closest('.of-sheet') ? (CHAT.page || '').slice(3) : '');
+      return true;
+    }
+    if (a === 'offer-send') {
+      const uid = el.dataset.uid; if (!uid) return true;
+      dmSend(uid, { k: 'offer', oid: newOid(), stake: OFFER.stake, tc: OFFER.tc, at: offerAt() });
+      OFFER.open = false; const s = $('.of-sheet'); if (s) s.hidden = true;
+      return true;
+    }
+    if (a === 'offer-reply') { dmSend(el.dataset.uid, { k: 'offer-reply', oid: el.dataset.oid, ok: el.dataset.ok === '1' }); return true; }
+    if (a === 'offer-start') {
+      const uid = el.dataset.uid, { offer } = offerThread('dm:' + uid, el.dataset.oid);
+      if (!offer) return true;
+      if (!NET.ok) { waitServer(el); return true; }
+      el.disabled = true; el.innerHTML = '<span class="spin"></span> Opening the match…';
+      S.dmInvite = { uid, oid: offer.data.oid, stake: offer.data.stake, tc: offer.data.tc };
+      S.stake = offer.data.stake; S.token = 'USDT'; S.tc = offer.data.tc;
+      netSend({ t: 'create', stake: offer.data.stake, token: 'USDT', tc: offer.data.tc, color: 'random' });
+      return true;
+    }
+    if (a === 'ch-back') { CHAT.page = null; chatPageMount(true); return true; }
+    if (a === 'ch-room') { CHAT.page = el.dataset.room; OFFER.open = false; chatPageMount(true); return true; }
+    if (a === 'ch-tr-copy') { try { navigator.clipboard.writeText(TAPE.account || ''); } catch (e) {} toast('Your TapeRelay address is copied'); return true; }
+    return false;
+  }
+  // Countdowns on proposals, and a nudge when an agreed match is due.
+  const OFFER_NUDGED = new Set();
+  setInterval(() => {
+    document.querySelectorAll('.of-cd[data-at]').forEach((x) => { x.textContent = countdown(+x.dataset.at); x.classList.toggle('due', +x.dataset.at <= Date.now()); });
+    for (const room of Object.keys(CHAT.rooms)) {
+      if (!room.startsWith('dm:')) continue;
+      for (const m of CHAT.rooms[room]) {
+        if (m.kind !== 'offer' || !m.data.at || OFFER_NUDGED.has(m.data.oid)) continue;
+        if (m.data.at - Date.now() > 60000 || Date.now() - m.data.at > 30 * 60000) continue;
+        const { reply, invite } = offerThread(room, m.data.oid);
+        if (!reply || !reply.data.ok || invite) continue;
+        OFFER_NUDGED.add(m.data.oid);
+        const p = peerOf(room.slice(3)) || { user: 'player' };
+        toast(`Your match with @${p.user} is due`, 'info', `${fmt$(m.data.stake)} USDT each · ${m.data.tc}`, { life: 20000, actions: `<button class="btn pri sm" data-act="ch-room" data-room="${room}">Open the chat</button>` });
+        if (current() !== 'chat') { CHAT.page = room; }
+      }
+    }
+  }, 1000);
+
+  // ---------- the Chat page: group rooms and encrypted messages ----------
+  function tapePill() {
+    const s = TAPE.status;
+    const on = s === 'ready';
+    return `<span class="tr-pill ${on ? 'on' : s === 'off' ? 'off' : 'wait'}" title="${on ? 'Private messages are end-to-end encrypted over TapeRelay' : 'Connecting to TapeRelay'}">${I.lock}<b>TapeRelay</b><i>${on ? 'encrypted' : s === 'off' ? 'off' : 'connecting'}</i></span>`;
+  }
+  const lastOf = (room) => { const l = CHAT.rooms[room] || []; return l[l.length - 1] || null; };
+  function preview(m) {
+    if (!m) return '';
+    const who = isMine(m) ? 'You: ' : '';
+    if (m.kind === 'offer') return who + `⚔ ${fmt$(m.data.stake)} USDT · ${esc(m.data.tc)} · ${whenLabel(m.data.at)}`;
+    if (m.kind === 'offer-reply') return who + (m.data.ok ? 'Accepted the match ✓' : 'Declined the match');
+    if (m.kind === 'invite') return who + 'Opened match ' + esc(m.data.mid);
+    if (m.kind === 'invite' || (m.kind === 'invite' && m.match)) return 'Challenge';
+    return who + esc(m.text || (m.match ? 'Posted a challenge' : ''));
+  }
+  function chSide() {
+    const q = (CHAT.q || '').toLowerCase();
+    const room = CHAT.page;
+    const mid = myMatchId(), opp = mid ? G().opp : null;
+    const la = lastOf('arena');
+    const groups = `<div class="ch-sec">Group chats</div>
+      <button class="ch-row ${room === 'arena' ? 'on' : ''}" data-act="ch-room" data-room="arena"><span class="ch-ico arena">${I.chat}</span><span class="ch-tt"><b>Arena <em>everyone</em></b><small>${la ? (la.kind === 'invite' && la.match ? '⚔ @' + esc(la.user) + ' posted a challenge' : '@' + esc(la.user) + ': ' + esc(la.text || '')) : 'Say hello to the arena'}</small></span><span class="ch-r">${la ? `<time>${hhmm(la.at)}</time>` : ''}${unr('arena')}<span class="ch-on">${NET.ok ? NET.online : 0} online</span></span></button>
+      ${mid ? `<button class="ch-row ${room === mid ? 'on' : ''}" data-act="ch-room" data-room="${mid}"><span class="ch-ico match">${I.swords}</span><span class="ch-tt"><b>Match room <em>${esc(mid)}</em></b><small>${opp ? 'You and @' + esc(opp.user) : 'Your current match'}</small></span><span class="ch-r">${unr(mid)}</span></button>` : ''}`;
+    const threads = Object.keys(CHAT.rooms).filter((k) => k.startsWith('dm:') && CHAT.rooms[k].length)
+      .map((k) => ({ uid: k.slice(3), last: lastOf(k) })).sort((a, b) => b.last.at - a.last.at)
+      .filter((t) => !q || ((peerOf(t.uid) || {}).user || '').toLowerCase().includes(q));
+    const row = (p, sub, at, n, lock) => `<button class="ch-row ${room === 'dm:' + p.uid ? 'on' : ''}" data-act="ch-room" data-room="dm:${p.uid}"><span class="ch-av">${av(p, 'sm')}<i class="${p.online ? 'on' : ''}"></i></span><span class="ch-tt"><b>@${esc(p.user)} ${flag(p.country || 'US')}</b><small>${lock ? `<span class="ch-lk">${I.lock}</span>` : ''}${sub}</small></span><span class="ch-r">${at ? `<time>${hhmm(at)}</time>` : ''}${n ? `<i class="cx-n">${n}</i>` : ''}</span></button>`;
+    const dms = `<div class="ch-sec">Direct messages <span class="ch-e2e">${I.lock}end-to-end encrypted</span></div>`
+      + (threads.length ? threads.map((t) => row(peerOf(t.uid) || { uid: t.uid, user: t.last.user, country: t.last.country }, preview(t.last), t.last.at, CHAT.unread['dm:' + t.uid], t.last.e2e)).join('') : (S.wallet ? '<p class="ch-none">No conversations yet. Pick someone below.</p>' : `<p class="ch-none">Sign in to message other players.</p><button class="btn pri sm" style="margin:0 12px 8px" data-go="signin">Sign in</button>`));
+    const online = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid && !threads.some((t) => t.uid === p.uid) && (!q || p.user.toLowerCase().includes(q)));
+    const on = `<div class="ch-sec">Online now</div>` + (online.length ? online.map((p) => row({ ...p, online: true }, p.tr ? 'Start an encrypted chat' : 'Start a chat', 0, 0, !!p.tr)).join('') : '<p class="ch-none">Nobody else is online right now.</p>');
+    return groups + dms + on;
+  }
+  function chHead(room) {
+    if (room === 'arena') {
+      const list = NET.ok ? CHAT.people : [];
+      return `<div class="ch-h"><button class="ch-back" data-act="ch-back" aria-label="All chats">${I.chevL}</button><span class="ch-ico arena lg">${I.chat}</span><div class="ch-ht"><b>Arena</b><small><i class="isl-dot ${NET.ok ? '' : 'off'}"></i>Group chat · ${NET.ok ? NET.online + ' online' : 'connecting…'}</small></div>
+        <div class="ch-stack">${list.slice(0, 5).map((p) => av(p, 'sm')).join('')}${list.length > 5 ? `<span>+${list.length - 5}</span>` : ''}</div></div>`;
+    }
+    if (room.startsWith('dm:')) {
+      const uid = room.slice(3), p = peerOf(uid) || { user: 'player', country: 'US' }, st = e2eState(uid);
+      const badge = st === 'on' ? `<span class="ch-badge on" title="Sealed in your browser with X25519 + XChaCha20-Poly1305, carried by TapeRelay">${I.lock}End-to-end encrypted · TapeRelay</span>`
+        : st === 'wait' ? `<span class="ch-badge wait" title="Waiting for @${esc(p.user)}'s browser to approve you on TapeRelay. Until then messages go through the game server.">${I.lock}Securing the chat…</span>`
+          : `<span class="ch-badge off" title="${esc(p.user)} is not on TapeRelay yet, so messages go through the game server.">Not encrypted yet</span>`;
+      return `<div class="ch-h"><button class="ch-back" data-act="ch-back" aria-label="All chats">${I.chevL}</button><span class="ch-av lg">${av(p, 'sm')}<i class="${p.online ? 'on' : ''}"></i></span><div class="ch-ht"><b>@${esc(p.user)} ${flag(p.country || 'US')}</b><small>${p.online ? '<span class="g">online</span>' : 'offline'} · ${esc(regionName(p.country || 'US'))}</small></div>${badge}</div>`;
+    }
+    const opp = G().opp;
+    return `<div class="ch-h"><button class="ch-back" data-act="ch-back" aria-label="All chats">${I.chevL}</button><span class="ch-ico match lg">${I.swords}</span><div class="ch-ht"><b>Match room · ${esc(room)}</b><small>${opp ? 'You and @' + esc(opp.user) : 'Only the two players'}</small></div></div>`;
+  }
+  function chMain() {
+    const room = CHAT.page;
+    if (!room) return `<div class="ch-blank"><div class="ch-orb">${I.lock}</div><b>Pick a chat</b><small>Talk to everyone in the Arena, or open a private chat. Private messages are end-to-end encrypted over <b>TapeRelay</b>, TapeOut's relay network on X Layer. Not even Chess Arena can read them.</small></div>`;
+    const dm = room.startsWith('dm:');
+    const banner = dm ? `<div class="ch-e2e-note">${I.lock}<span>Messages and match proposals in this chat are sealed in your browser and carried by <b>TapeRelay</b>. Only you and @${esc((peerOf(room.slice(3)) || {}).user || 'player')} can read them.</span></div>` : '';
+    const form = dm
+      ? `<form class="cx-form ch-form" data-room="${room}"><button type="button" class="cx-chal" data-act="offer-open" title="Propose a match" aria-label="Propose a match">${I.swords}</button><input class="cx-in" maxlength="1000" data-ph="Encrypted message" placeholder="${S.wallet ? 'Encrypted message' : 'Sign in to chat'}" autocomplete="off" aria-label="Message"><button class="cx-send" type="submit" aria-label="Send">${I.send}</button></form>`
+      : chatForm(room, room === 'arena' ? 'Message the arena' : 'Message your opponent');
+    return `${chHead(room)}<div class="ch-body">${banner}<div class="cx-list" data-room="${room}">${chatItems(room)}</div>${dm ? offerSheet(room.slice(3)) : ''}</div>${form}`;
+  }
+  function chInfo() {
+    const room = CHAT.page;
+    const enc = `<div class="ch-card ch-enc"><h4>${I.lock} How private messages work</h4>
+      <div class="ch-flow"><span>${av(ME, 'sm')}<small>You</small></span><i class="ch-wire"><em></em></i><span class="ch-node">${I.chip}<small>TapeRelay</small></span><i class="ch-wire r"><em></em></i><span>${room && room.startsWith('dm:') ? av(peerOf(room.slice(3)) || { user: 'x' }, 'sm') : `<span class="ch-q">?</span>`}<small>${room && room.startsWith('dm:') ? '@' + esc((peerOf(room.slice(3)) || {}).user || '') : 'Them'}</small></span></div>
+      <dl><dt>Network</dt><dd>TapeRelay · TapeOut</dd><dt>Relay</dt><dd>relay1.taperelay.com</dd><dt>Sealed with</dt><dd>X25519 · XChaCha20-Poly1305</dd><dt>Signed by</dt><dd>your TapeRelay key</dd>
+      <dt>Your address</dt><dd>${TAPE.account ? `<button class="ch-addr" data-act="ch-tr-copy" title="${esc(TAPE.account)}">${shortTr(TAPE.account)} ${I.copy}</button>` : '<em>connecting…</em>'}</dd>
+      ${room && room.startsWith('dm:') && (peerOf(room.slice(3)) || {}).tr ? `<dt>Their address</dt><dd class="mono">${shortTr(peerOf(room.slice(3)).tr)}</dd>` : ''}</dl>
+      <p>Chess Arena's server only passes on public addresses. It never sees your messages or your keys.</p></div>`;
+    if (room && room.startsWith('dm:')) {
+      const uid = room.slice(3), p = peerOf(uid) || { user: 'player', country: 'US' };
+      const agreed = (CHAT.rooms[room] || []).filter((m) => m.kind === 'offer').map((m) => ({ m, ...offerThread(room, m.data.oid) })).filter((x) => x.reply && x.reply.data.ok && !x.invite);
+      return `<div class="ch-card ch-prof">${av(p, 'lg')}<b>@${esc(p.user)}</b><small>${flag(p.country || 'US')}${esc(regionName(p.country || 'US'))} · ${p.online ? '<span class="g">online</span>' : 'offline'}</small>
+        <button class="btn pri sm block" data-act="offer-open">${I.swords} Propose a match</button></div>
+        ${agreed.length ? `<div class="ch-card"><h4>${I.clock} Agreed matches</h4>${agreed.map((x) => `<div class="ch-ag"><b>${fmt$(x.m.data.stake)} USDT · ${esc(x.m.data.tc)}</b><small>${whenLabel(x.m.data.at)}</small><span class="of-cd" data-at="${x.m.data.at || Date.now()}">${x.m.data.at ? countdown(x.m.data.at) : 'Due now'}</span></div>`).join('')}</div>` : ''}
+        ${enc}`;
+    }
+    const list = NET.ok ? CHAT.people.filter((p) => p.uid !== NET.uid) : [];
+    return `<div class="ch-card"><h4>${I.chat} In the Arena now</h4>${list.length ? list.slice(0, 12).map((p) => `<button class="ch-mini" data-act="ch-room" data-room="dm:${p.uid}">${av(p, 'sm')}<b>@${esc(p.user)}</b>${flag(p.country)}<span>${I.mail}</span></button>`).join('') : '<p class="ch-none">Nobody else is online right now.</p>'}</div>
+      <div class="ch-card"><h4>${I.swords} Challenges</h4><p class="ch-p">Post a challenge to the Arena with the swords button. Anyone can accept and the stakes go straight to escrow.</p></div>${enc}`;
+  }
+  function chatPage() {
+    if (CHAT.page === undefined) CHAT.page = innerWidth > 760 ? 'arena' : null;
+    return `<div class="ch ${CHAT.page ? 'sel' : ''}" id="ch">
+      <aside class="ch-side card"><div class="ch-side-h"><h2>Chat</h2>${tapePill()}</div>
+        <label class="ch-search">${I.search}<input id="ch-q" placeholder="Search players" autocomplete="off" value="${esc(CHAT.q || '')}"></label>
+        <div class="ch-scroll" id="ch-side">${chSide()}</div></aside>
+      <section class="ch-main card" id="ch-main" data-room="${CHAT.page || ''}">${chMain()}</section>
+      <aside class="ch-info" id="ch-info">${chInfo()}</aside>
+    </div>`;
+  }
+  /** Refresh the page in place; rebuild the conversation only when the room changes, so typing is never lost. */
+  function chatPageMount(roomChanged) {
+    const root = $('#ch'); if (!root) return;
+    root.classList.toggle('sel', !!CHAT.page);
+    const side = $('#ch-side'); if (side) { const y = side.scrollTop; side.innerHTML = chSide(); side.scrollTop = y; }
+    const pill = root.querySelector('.tr-pill'); if (pill) pill.outerHTML = tapePill();
+    const main = $('#ch-main');
+    if (main && (roomChanged || main.dataset.room !== (CHAT.page || ''))) {
+      main.dataset.room = CHAT.page || ''; main.innerHTML = chMain();
+      if (CHAT.page) { CHAT.unread[CHAT.page] = 0; const l = main.querySelector('.cx-list'); if (l) l.scrollTop = l.scrollHeight; if (innerWidth > 760) { const i = main.querySelector('.cx-in'); if (i) i.focus(); } }
+    } else if (main && CHAT.page) { const h = main.querySelector('.ch-h'); if (h) h.outerHTML = chHead(CHAT.page); }
+    const info = $('#ch-info'); if (info) info.innerHTML = chInfo();
+    renderChatLists();
+  }
+  function chatRefresh() { if (current() === 'chat') chatPageMount(false); }
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'ch-q') { CHAT.q = e.target.value; const side = $('#ch-side'); if (side) side.innerHTML = chSide(); }
+    if (e.target.id === 'of-time') { OFFER.time = e.target.value; OFFER.when = 'time'; document.querySelectorAll('.of-chip[data-g="when"]').forEach((b) => b.classList.remove('on')); e.target.closest('.of-time').classList.add('on'); }
+  });
+
 
   // ---------- the intro film ----------
   // A short motion piece shown when someone opens the site: two players from China and the USA stake,
@@ -2112,14 +2486,36 @@
         <div class="in-log"><div class="in-log-h">${I.chip}<b>MoveCheck</b><small>TapeOut circuit</small></div><ol id="in-log"></ol></div>
         <div class="in-win"><div class="in-rays"></div><div class="in-rb"><small>Checkmate · @${you.user} ${flag(you.country)}</small><b>You win</b><span class="in-amt">+${I.usdt}<em class="in-c2">0</em> USDT</span></div></div>
       </section>
-      <section class="sc sc4" data-n="4">
+      <section class="sc scdm" data-n="4">
+        <p class="in-kicker">Private messages · end-to-end encrypted</p>
+        <div class="dm-stage">
+          <div class="dm-ph l"><div class="dm-ph-h">${av(you, 'sm')}<span><b>@${you.user} ${flag(you.country)}</b><small>${I.lock}encrypted</small></span></div><div class="dm-feed" id="dm-l"></div><div class="dm-in"><span>Message</span><i>${I.send}</i></div><em class="dm-who">${flag(them.country)}@${them.user}'s phone</em></div>
+          <div class="dm-relay"><div class="dm-wire"></div><div class="dm-node">${I.chip}<b>TapeRelay</b><small>by TapeOut</small></div><div class="dm-pk" id="dm-pk"></div></div>
+          <div class="dm-ph r"><div class="dm-ph-h">${av(them, 'sm')}<span><b>@${them.user} ${flag(them.country)}</b><small>${I.lock}encrypted</small></span></div><div class="dm-feed" id="dm-r"></div><div class="dm-in"><span>Message</span><i>${I.send}</i></div><em class="dm-who">${flag(you.country)}@${you.user}'s phone</em></div>
+        </div>
+        <div class="dm-seal"><span>${I.lock}<b>Sealed in the browser</b></span><span>X25519 · XChaCha20-Poly1305</span><span>The relay only sees ciphertext</span></div>
+      </section>
+      <section class="sc scgr" data-n="5">
+        <p class="in-kicker">The Arena · group chat</p>
+        <div class="gr-room">
+          <div class="gr-h"><span class="gr-ic">${I.chat}</span><span><b>Arena</b><small>Everyone, everywhere</small></span><span class="gr-on"><i></i><em class="in-c4">0</em> online</span></div>
+          <div class="gr-ppl">${[['adaeze', 'KE'], ['sumi_ink', 'JP'], ['tobi_gm', 'GH'], ['mei_chen', 'CN'], ['kingslayer', 'US'], ['lucas_br', 'BR'], ['priya_k', 'IN']].map(([u, c], i) => `<span style="--p:${i}">${av({ user: u }, 'sm')}${flag(c)}</span>`).join('')}</div>
+          <div class="gr-feed">
+            <div class="gm" style="--m:0">${av({ user: 'adaeze' }, 'sm')}<p><b>@adaeze ${flag('KE')}</b>GM from Nairobi ☀️</p></div>
+            <div class="gm" style="--m:1">${av({ user: 'sumi_ink' }, 'sm')}<p><b>@sumi_ink ${flag('JP')}</b>Anyone for blitz? 10 USDT</p></div>
+            <div class="gm inv" style="--m:2"><span>${I.swords}<b>@tobi_gm ${flag('GH')}</b> CA-4K2M8P · ${I.usdt}10 · 1+0</span><i>Accept</i></div>
+            <div class="gm" style="--m:3">${av({ user: 'mei_chen' }, 'sm')}<p><b>@mei_chen ${flag('CN')}</b>Accepted! gl hf 🤝</p></div>
+          </div>
+        </div>
+      </section>
+      <section class="sc sc4" data-n="6">
         <p class="in-kicker">Everything in one arena</p>
         <div class="in-feats">
-          <div class="in-f" style="--d:0"><h5>${I.chat}Group chat</h5>
+          <div class="in-f" style="--d:0"><h5>${I.lock}Chat · TapeRelay</h5>
             <div class="in-msgs">
-              <div class="im" style="--m:0">${av(them, 'sm')}<p><b>@jake_nyc ${flag('US')}</b>anyone up for 50 USDT?<time>21:04</time></p></div>
-              <div class="im me" style="--m:1"><p><b>@lin_wei ${flag('CN')}</b>I'm in. Sending a challenge<time>21:04</time></p>${av(you, 'sm')}</div>
-              <div class="im inv" style="--m:2"><span>${I.swords}CA-8Q3W5E · ${I.usdt}50 · 3+2</span><i>Accept</i></div>
+              <div class="im" style="--m:0">${av(them, 'sm')}<p><b>@jake_nyc ${flag('US')}</b>Rematch at 21:00? 50 each<time>18:42</time></p></div>
+              <div class="im me" style="--m:1"><p><b>@lin_wei ${flag('CN')}</b>Deal 🤝<time>18:42</time></p>${av(you, 'sm')}</div>
+              <div class="im inv" style="--m:2"><span>${I.lock}Group chat + encrypted DMs</span><i>Open</i></div>
             </div></div>
           <div class="in-f" style="--d:1"><h5>${I.arrow}Slide to stake</h5>
             <div class="in-s2"><div class="s2-fill"></div><span>Slide to deposit 50 USDT</span><i>${I.arrow}</i></div>
@@ -2132,17 +2528,17 @@
             <div class="in-fee"><b>0%</b><small>fee at launch</small></div></div>
         </div>
       </section>
-      <section class="sc sc5" data-n="5">
+      <section class="sc sc5" data-n="7">
         <img class="in-logo sm" src="img/logo-full.png" alt="">
         <h2 class="in-big">${words('Play. Verify. Get paid.')}</h2>
-        <p class="in-sub">Real-time staked chess on X Layer. Every move checked by a TapeOut circuit.</p>
+        <p class="in-sub">Real-time staked chess on X Layer. Every move checked by a TapeOut circuit. Every private chat sealed by TapeRelay.</p>
         <button class="btn pri lg in-cta" data-intro-done>Launch App ${I.arrow}</button>
         ${powered()}
       </section>`;
     document.body.appendChild(el);
     document.body.classList.add('intro-on');
     INTRO.el = el;
-    if (REDUCED) { el.querySelectorAll('.sc').forEach((x) => x.classList.toggle('on', x.dataset.n === '5')); el.classList.add('still'); return; }
+    if (REDUCED) { el.querySelectorAll('.sc').forEach((x) => x.classList.toggle('on', x.dataset.n === '7')); el.classList.add('still'); return; }
     embers(el);
     // Play straight away. Browsers only allow sound once the visitor has interacted with the page,
     // so sound starts at the first tap, click or key press (and right away if the browser already allows it).
@@ -2155,6 +2551,35 @@
     const begin = () => { if (started || INTRO.run !== run) return; started = true; playIntro(el, run); };
     if (document.readyState === 'complete') setTimeout(begin, 150);
     else { addEventListener('load', () => setTimeout(begin, 150), { once: true }); setTimeout(begin, 3500); }
+  }
+  /** Intro: text that starts as ciphertext and resolves into the message, as the receiver decrypts it. */
+  function scrambleIn(node, text, ms) {
+    const chars = Array.from(text), hexs = '0123456789abcdef', t0 = performance.now();
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / ms), n = Math.floor(p * chars.length);
+      node.textContent = chars.slice(0, n).join('') + chars.slice(n).map((c) => (c === ' ' ? ' ' : hexs[(Math.random() * 16) | 0])).join('');
+      if (p < 1 && node.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  /** Intro: one private message leaves a phone, crosses TapeRelay as ciphertext, and is decrypted on the other phone. */
+  function introDm(el, side, text, offer) {
+    return new Promise((res) => {
+      const from = el.querySelector(side === 'l' ? '#dm-l' : '#dm-r'), to = el.querySelector(side === 'l' ? '#dm-r' : '#dm-l');
+      const card = (mine) => `<div class="dm-of"><div class="dm-of-h">${I.swords}<b>Match proposal</b></div><div class="dm-of-m">${I.usdt}<b>50</b><small>USDT each</small><span>${I.clock}21:00 · 3+2</span></div><div class="dm-of-f">${mine ? '<i class="dm-wait">Waiting for a reply…</i>' : '<i class="dm-acc">Accept</i>'}<em>${I.check}Agreed · starts in 2h 14m</em></div></div>`;
+      const bubble = (mine) => { const b = document.createElement('div'); b.className = 'dm-b' + (mine ? ' me' : '') + (offer ? ' dm-card' : ''); b.innerHTML = offer ? card(mine) : '<p></p>'; return b; };
+      const a = bubble(true); if (!offer) a.querySelector('p').textContent = text; from.appendChild(a); play('tick');
+      const pk = el.querySelector('#dm-pk');
+      pk.className = 'dm-pk'; void pk.offsetWidth; pk.className = 'dm-pk go-' + side;
+      const hexs = '0123456789abcdef'; let k = 0;
+      const iv = setInterval(() => { pk.textContent = '0x' + Array.from({ length: 10 }, () => hexs[(Math.random() * 16) | 0]).join(''); if (++k === 5) el.querySelector('.dm-node').classList.add('ping'); }, 70);
+      setTimeout(() => {
+        clearInterval(iv); el.querySelector('.dm-node').classList.remove('ping');
+        const b = bubble(false); to.appendChild(b);
+        if (!offer) scrambleIn(b.querySelector('p'), text, 520);
+        play('pop'); res();
+      }, 980);
+    });
   }
   async function playIntro(el, run) {
     const alive = () => INTRO.run === run && el.isConnected;
@@ -2207,14 +2632,32 @@
     celebrate('win', '', { banner: false, palette: INTRO_PAL });
     countUp(q('.in-c2'), 100, 1300, true);
     await wait(3400); if (!alive()) return;
-    // 4. the feature reel
+    // 4. private messages: two players agree a time and a stake, sealed end to end over TapeRelay
     scene(4);
+    await wait(800); if (!alive()) return;
+    for (const [side, text] of [['l', 'Rematch tonight? I want my 50 back 😄'], ['r', 'Deal. What time?'], ['l', '21:00 UTC · 50 each · 3+2?']]) {
+      await introDm(el, side, text); if (!alive()) return; await wait(220);
+    }
+    await introDm(el, 'l', null, true); if (!alive()) return;
+    await wait(500); if (!alive()) return;
+    q('#dm-r .dm-acc').classList.add('press'); play('pop');
+    await wait(350); if (!alive()) return;
+    el.querySelectorAll('.dm-of').forEach((x) => x.classList.add('ok')); q('.scdm').classList.add('agreed'); play('chime'); shock(el, q('.dm-node'));
+    await wait(1700); if (!alive()) return;
+    // 5. the group chat
+    scene(5);
+    countUp(q('.in-c4'), 24, 1300);
+    [0, 1, 2, 3, 4, 5, 6].forEach((i) => play('tick', 300 + i * 90));
+    [0, 1, 2, 3].forEach((m) => play('pop', 1000 + m * 520));
+    await wait(4300); if (!alive()) return;
+    // 6. the feature reel
+    scene(6);
     [0, 1, 2, 3].forEach((d) => play('pop', 350 + d * 180));
     [0, 1, 2].forEach((m) => play('tick', 1000 + m * 550));
     countUp(q('.in-c3'), 4130, 1800);
     await wait(5600); if (!alive()) return;
-    // 5. launch
-    scene(5); play('chime', 300); play('pop', 1050);
+    // 7. launch
+    scene(7); play('chime', 300); play('pop', 1050);
   }
   function closeIntro(instant) {
     const el = INTRO.el; if (!el) return;
@@ -2369,6 +2812,7 @@
   render();
   if (jp() && !introFirst) showLoader(); else document.getElementById('loader').hidden = true;
   islandInit();
+
   chatInit();
   if (introFirst) openIntro();
   netConnect();
