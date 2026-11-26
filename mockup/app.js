@@ -1253,12 +1253,20 @@
   function netBadge() {
     document.querySelectorAll('.net').forEach((el) => { el.classList.toggle('srv-off', !NET.ok); el.title = NET.ok ? 'Connected to the game server' : 'Game server offline'; });
   }
+  /** The server was updated while this tab was open: load the new app (but never in the middle of a game). */
+  function newVersion() {
+    const inGame = NET.match && NET.match.status === 'live' && NET.match.you;
+    if (!inGame) return location.reload();
+    toast('Chess Arena was updated', 'info', 'Reload after your game to get the new version.', { life: 30000, actions: '<button class="btn pri sm" onclick="location.reload()">Reload</button>' });
+  }
   function onNet(m) {
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
     if (m.t === 'rec') { ME.rec = m.rec || ME.rec; return; }
     if (m.t === 'found') { foundIn(m); return; }
     if (m.t === 'hello-ok') {
       if (m.rec) ME.rec = m.rec;
+      if (m.ver) { if (NET.ver && NET.ver !== m.ver) return newVersion(); NET.ver = m.ver; }
+      if (normQ(CHAT.q)) { CHAT.foundQ = null; setTimeout(() => findPlayers(CHAT.q), 300); } // a search typed while connecting
       NET.uid = m.uid; const had = !!CH(); NET.chain = m.chain || null;
       fetchBalance();
       if (CH() && !had && ['lobby', 'create', 'join', 'escrow', 'security', 'settings'].includes(current())) render();
@@ -2383,6 +2391,9 @@
   }
   function chatRefresh() { if (current() === 'chat') chatPageMount(false); }
   function tapeChanged() { chatRefresh(); if (current() === 'security') render(); }
+  document.addEventListener('keydown', (e) => {
+    if (e.target.id === 'ch-q' && e.key === 'Enter') { e.preventDefault(); clearTimeout(CHAT.findT); const q = normQ(e.target.value); if (q && NET.ok) NET.ws.send(JSON.stringify({ t: 'find', q })); e.target.blur(); }
+  });
   document.addEventListener('input', (e) => {
     if (e.target.id === 'ch-q') { CHAT.q = e.target.value; findPlayers(CHAT.q); const side = $('#ch-side'); if (side) side.innerHTML = chSide(); }
     if (e.target.id === 'of-time') { OFFER.time = e.target.value; OFFER.when = 'time'; document.querySelectorAll('.of-chip[data-g="when"]').forEach((b) => b.classList.remove('on')); e.target.closest('.of-time').classList.add('on'); }

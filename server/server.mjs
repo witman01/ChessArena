@@ -33,6 +33,8 @@ const ESCROW = CHAIN.enabled ? { chainId: CHAIN.cfg.chainId, contract: CHAIN.cfg
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'mockup');
 const PORT = +(process.env.PORT || 5210);
+// A fingerprint of the app files. Open tabs compare it on reconnect and reload themselves after a deploy.
+const APP_VER = crypto.createHash('sha256').update(['index.html', 'app.js', 'chat.css', 'mobile.css', 'style.css'].map((f) => { try { return fs.readFileSync(path.join(ROOT, f)); } catch { return ''; } }).join('|')).digest('hex').slice(0, 12);
 const HOST = process.env.HOST || '127.0.0.1';
 
 // ---------------- static files ----------------
@@ -478,7 +480,7 @@ function handle(ws, msg) {
     sockets.get(ws.pid).add(ws);
     pidByUid.set(uidOf(ws.pid), ws.pid);
     dirTouch(ws.pid);
-    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), chain: CHAIN.public, rec: recOf(uidOf(ws.pid)) });
+    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), chain: CHAIN.public, rec: recOf(uidOf(ws.pid)), ver: APP_VER });
     send(ws, { t: 'dm-history', threads: dmHistory(ws.pid) });
     send(ws, { t: 'tournaments', list: [...tournaments.values()].sort((a, b) => (a.status === 'done') - (b.status === 'done') || b.createdAt - a.createdAt).slice(0, 20).map((t) => tView(t, ws.pid)) });
     send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });
