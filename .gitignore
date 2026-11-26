@@ -9,3 +9,6 @@ contracts/cache/
 contracts/artifacts/
 contracts/typechain-types/
 .env
+
+# Player directory (saved by the game server)
+server/data/

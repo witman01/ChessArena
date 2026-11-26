@@ -1230,7 +1230,7 @@ body.intro-on .island, body.intro-on .cx-fab, body.intro-on .cx { opacity: 0 !im
 @keyframes floor { to { background-position: 0 70px; } }
 .in-prog { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgba(255, 255, 255, .08); z-index: 3; }
 .in-prog i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #6B4A2E, #A88462); transform-origin: left; transform: scaleX(0); }
-.intro.run .in-prog i { animation: dotFill 34.7s linear forwards; }
+.intro.run .in-prog i { animation: dotFill 22.6s linear forwards; }
 .intro.still .in-prog i { transform: none; }
 .in-skip { position: absolute; z-index: 4; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 16px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: rgba(213, 196, 174, .85); background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .in-skip:hover { background: rgba(255, 255, 255, .16); }

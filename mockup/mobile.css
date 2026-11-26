@@ -1,0 +1,113 @@
+/* Phones: a compact top bar, screens that use the full width, and a bottom navigation bar
+   (Home, Search, a raised "new match" button, Inbox, Profile). Loaded after style.css and chat.css. */
+.bnav, .top-on { display: none; }
+.stk-tok { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: var(--card2); border: 1px solid var(--line); }
+.stk-tok .tk { width: 16px; height: 16px; margin: 0; }
+
+@media (max-width: 760px) {
+  :root { --top-h: 56px; --bn-h: 64px; --bn-space: calc(var(--bn-h) + 34px + env(safe-area-inset-bottom)); --bn-bg: #fbfaf8; --bn-red: #e3222c; }
+  html, body { overflow-x: hidden; }
+  .page { padding: 0 10px var(--bn-space) !important; }
+
+  /* ----- top bar ----- */
+  .top {
+    position: sticky; top: 0; z-index: 70; flex-wrap: nowrap !important; gap: 8px !important;
+    height: calc(var(--top-h) + env(safe-area-inset-top)); margin: 0 -10px 12px !important; padding: env(safe-area-inset-top) 12px 0 !important;
+    border-radius: 0 !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; box-shadow: none !important;
+    background: color-mix(in srgb, var(--card) 90%, transparent) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  .top .brand { margin-right: auto; }
+  .top .brand > span { display: block !important; }
+  .top .brand b { font-size: 16px; }
+  .top .brand small { display: none !important; }
+  .top .logo-img { width: 34px; height: 34px; }
+  .top-r { display: flex !important; align-items: center; gap: 6px; margin-left: auto; flex-wrap: nowrap !important; }
+  .top .navl, .top .snd, .top [data-go="settings"] { display: none !important; }
+  .top .icon-btn { width: 34px; height: 34px; }
+  .top-on { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 99px; font-size: 12.5px; font-weight: 700; color: var(--ink2); background: var(--card2); border: 1px solid var(--line); }
+  .top-on .isl-dot { width: 7px; height: 7px; }
+  .me-chip { padding: 0 !important; border: 0 !important; background: none !important; }
+  .me-chip span { display: none !important; }
+  .me-chip img.av.sm { width: 34px; height: 34px; }
+
+  /* The island only appears when it has news (a live game, a result); otherwise the bar shows who's online. */
+  body:not(.isl-wide) .island { display: none !important; }
+  body.isl-wide .top .brand > span, body.isl-wide .top-on { display: none !important; }
+  .island { top: calc(env(safe-area-inset-top) + 10px) !important; height: 36px; }
+
+  /* Inbox lives in the bottom bar, so no floating chat button. */
+  .cx-fab { display: none !important; }
+  .toasts { top: calc(var(--top-h) + env(safe-area-inset-top) + 8px) !important; left: 10px !important; right: 10px !important; }
+  .foot { margin-top: 18px; font-size: 11.5px; }
+
+  /* ----- full-width screens ----- */
+  .card { border-radius: 18px; }
+  .split, .grid2 { gap: 12px; }
+  .split > .card, .grid2 > .card, .page > .enter > .card { padding: 18px 16px; }
+  .hero { padding: 22px 16px !important; }
+
+  /* ----- bottom navigation ----- */
+  .bnav { display: block; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 78; height: var(--bn-h); pointer-events: none; }
+  .bnav::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -16px; height: 46px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(227, 34, 44, .55), transparent); filter: blur(14px); }
+  .bn-bar {
+    position: relative; height: 100%; display: grid; grid-template-columns: 1fr 1fr 86px 1fr 1fr; align-items: center;
+    border-radius: 999px; background: var(--bn-bg); pointer-events: auto;
+    filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .26)) drop-shadow(0 2px 4px rgba(0, 0, 0, .08));
+  }
+  /* the smooth bump that rises around the red button */
+  .bn-bar::before {
+    content: ''; position: absolute; left: 50%; top: -19px; width: 156px; height: 20px; transform: translateX(-50%);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 156 20' preserveAspectRatio='none'%3E%3Cpath d='M0 20C44 20 48 0 78 0s34 20 78 20z' fill='%23fbfaf8'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+  }
+  .bn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 100%; padding: 0; color: #1c1c1e; font: 600 11.5px/1 'Inter', system-ui, sans-serif; letter-spacing: -.01em; -webkit-tap-highlight-color: transparent; transition: color .2s; }
+  .bn-ic { position: relative; display: grid; place-items: center; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+  .bn svg { width: 24px; height: 24px; stroke-width: 1.9; }
+  .bn.on { color: var(--bn-red); }
+  .bn.on .bn-ic { transform: translateY(-1px); }
+  .bn:active .bn-ic { transform: scale(.88); }
+  .bn-n { position: absolute; top: -6px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; font: 700 10px/18px 'Inter', sans-serif; font-style: normal; text-align: center; color: #fff; background: var(--bn-red); box-shadow: 0 0 0 2px var(--bn-bg); }
+  .bn-plus {
+    position: absolute; left: 50%; top: -25px; z-index: 1; width: 62px; height: 62px; margin-left: -31px; border-radius: 50%;
+    display: grid; place-items: center; color: #fff; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+    background: radial-gradient(circle at 34% 28%, #ff5d55, var(--bn-red) 52%, #b3101b);
+    box-shadow: 0 12px 26px -6px rgba(214, 22, 34, .75), inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -3px 6px rgba(120, 0, 10, .35);
+    transition: transform .2s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  .bn-plus svg { width: 28px; height: 28px; }
+  .bn-plus:active { transform: scale(.92); }
+  body.ch-in .bnav, body.kb-up .bnav, body.chat-open .bnav { display: none; }
+
+  /* ----- chat: the list fills the screen; a conversation takes the whole screen ----- */
+  body.on-chat .page { padding-bottom: 0 !important; }
+  .ch { height: calc(var(--vv-h, 100dvh) - var(--top-h) - env(safe-area-inset-top) - 12px) !important; margin: 0 -10px; }
+  .ch-side { border-radius: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
+  .ch-side .ch-scroll { padding: 0 10px calc(var(--bn-space) + 8px); }
+  .ch-side-h { padding: 6px 14px 10px; }
+  .ch-side-h h2 { font-size: 24px; }
+  .ch-search { margin: 0 12px 6px; height: 44px; border-radius: 14px; background: var(--card); }
+  .ch-row { padding: 10px; border-radius: 16px; }
+  .ch-row.on::before { display: none; }
+  .ch-av img.av.sm, .ch-ico { width: 48px; height: 48px; }
+  .ch-ico { border-radius: 16px; }
+  .ch-tt b { font-size: 15px; }
+  .ch-tt small { font-size: 13px; }
+  body.ch-in { overflow: hidden; }
+  body.ch-in .ch-main {
+    position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); z-index: 90;
+    display: flex !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; padding-top: env(safe-area-inset-top);
+  }
+  body.ch-in .ch-form { padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
+  body.ch-in.kb-up .ch-form { padding-bottom: 8px; }
+  body.ch-in .island { display: none !important; }
+}
+@media (max-width: 380px) {
+  .bn { font-size: 10.5px; }
+  .bn svg { width: 22px; height: 22px; }
+  .bn-bar { grid-template-columns: 1fr 1fr 78px 1fr 1fr; }
+  .top-on { padding: 0 8px; }
+}
+@media (max-width: 760px) {
+  /* a conversation sits above everything; the page's entry animation must not trap it */
+  body.ch-in .enter, body.ch-in .page, body.ch-in #app { animation: none !important; transform: none !important; filter: none !important; }
+  body.ch-in .top { visibility: hidden; }
+}

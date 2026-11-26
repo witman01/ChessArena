@@ -62,6 +62,25 @@ const sockets = new Map();
 /** pid -> profile */
 const profiles = new Map();
 
+// ---------------- player directory ----------------
+// Every player who has ever connected, by public id: name, country, public TapeRelay address and their record.
+// It lets players find each other by username (online or not) and is saved to disk between restarts.
+// It holds public data only; secret player ids never go in it.
+const DIR_FILE = process.env.PLAYERS_FILE || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'players.json');
+const dir = new Map(); // uid -> { uid, user, country, avatar, tr, seen, w, l, d }
+try { for (const e of JSON.parse(fs.readFileSync(DIR_FILE, 'utf8'))) if (e && /^[0-9a-f]{12}$/.test(e.uid)) dir.set(e.uid, e); } catch {}
+let dirTimer = null;
+function dirSave() {
+  if (dirTimer) return;
+  dirTimer = setTimeout(() => {
+    dirTimer = null;
+    const list = [...dir.values()].sort((a, b) => b.seen - a.seen).slice(0, 20000);
+    fs.mkdir(path.dirname(DIR_FILE), { recursive: true }, () => fs.writeFile(DIR_FILE + '.tmp', JSON.stringify(list), (e) => { if (!e) fs.rename(DIR_FILE + '.tmp', DIR_FILE, () => {}); }));
+  }, 2000);
+  dirTimer.unref?.();
+}
+const recOf = (uid) => { const e = dir.get(uid); return e ? { w: e.w || 0, l: e.l || 0, d: e.d || 0 } : { w: 0, l: 0, d: 0 }; };
+
 // ---------------- chat ----------------
 // One group room ("arena") for everyone, plus a private room per match for its two players.
 const ARENA = 'arena';
@@ -141,7 +160,7 @@ function view(m, pid) {
   const pl = (c) => {
     const p = m.players[c];
     if (!p) return null;
-    return { ...(profiles.get(p.pid) || { user: 'guest', country: 'US', avatar: '' }), connected: online(p.pid), deposited: p.deposited, pending: !!p.pending, tx: p.tx || null, rating: 1500, uid: uidOf(p.pid) };
+    return { ...(profiles.get(p.pid) || { user: 'guest', country: 'US', avatar: '' }), connected: online(p.pid), deposited: p.deposited, pending: !!p.pending, tx: p.tx || null, rec: recOf(uidOf(p.pid)), uid: uidOf(p.pid) };
   };
   return {
     id: m.id, stake: m.stake, token: m.token, tc: m.tc, status: m.status, you: colorOf(m, pid), tid: m.tid || null, tname: m.tname || null,
@@ -165,7 +184,7 @@ function lobby() {
     const c = m.players.w ? 'w' : 'b';
     return { id: m.id, stake: m.stake, token: m.token, tc: m.tc, hostColor: c, host: profiles.get(m.players[c].pid) || null };
   });
-  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar), tr: trOf.get(pid) || null }; });
+  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar), tr: trOf.get(pid) || null, rec: recOf(uidOf(pid)) }; });
   const msg = JSON.stringify({ t: 'lobby', matches: open, online: sockets.size, people });
   for (const set of sockets.values()) for (const ws of set) if (ws.readyState === 1) ws.send(msg);
 }
@@ -190,6 +209,14 @@ function finish(m, winner, reason) {
   m.status = 'over';
   m.result = { winner, reason, at: Date.now() };
   m.drawOffer = null;
+  if (m.players.w && m.players.b && m.chess.history().length >= 2) {
+    for (const c of ['w', 'b']) {
+      const uid = uidOf(m.players[c].pid), e = dir.get(uid); if (!e) continue;
+      if (!winner) e.d = (e.d || 0) + 1; else if (winner === c) e.w = (e.w || 0) + 1; else e.l = (e.l || 0) + 1;
+      toPid(m.players[c].pid, { t: 'rec', rec: recOf(uid) });
+    }
+    dirSave();
+  }
   if (m.tid) setTimeout(() => tResult(m), 0);
   // Sign the result for the escrow contract, then send it to both players.
   signResult(REFEREE, ESCROW, m.id, winner, m.chess.history())
@@ -244,9 +271,31 @@ const pidByUid = new Map();
 const dms = new Map(); // "uidA:uidB" (sorted) -> messages
 const dmKey = (a, b) => (a < b ? a + ':' + b : b + ':' + a);
 function peerCard(uid) {
-  const pid = pidByUid.get(uid);
-  const p = profiles.get(pid) || {};
-  return { uid, user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar || ''), online: pid ? online(pid) : false, tr: (pid && trOf.get(pid)) || null };
+  const pid = pidByUid.get(uid), e = dir.get(uid) || {};
+  const p = profiles.get(pid) || e;
+  return { uid, user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar || ''), online: pid ? online(pid) : false, tr: (pid && trOf.get(pid)) || e.tr || null, rec: recOf(uid), seen: e.seen || 0 };
+}
+function dirTouch(pid) {
+  const uid = uidOf(pid), p = profiles.get(pid) || {}, e = dir.get(uid) || { uid, w: 0, l: 0, d: 0 };
+  e.user = p.user || e.user || 'guest'; e.country = p.country || e.country || 'US'; e.avatar = chatAvatar(p.avatar || '');
+  if (trOf.get(pid)) e.tr = trOf.get(pid);
+  e.seen = Date.now();
+  dir.set(uid, e); dirSave();
+}
+/** Find players by username. Exact names first, then names that start with the search, then the rest; online players first. */
+function findPlayers(q, me) {
+  q = String(q || '').toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_]/g, '').slice(0, 20);
+  if (!q) return [];
+  const out = [];
+  for (const e of dir.values()) {
+    if (e.uid === me || !e.user) continue;
+    const i = e.user.indexOf(q);
+    if (i < 0 || (e.user === 'guest' && q !== 'guest')) continue;
+    const pid = pidByUid.get(e.uid);
+    out.push({ e, on: pid && online(pid) ? 1 : 0, rank: e.user === q ? 0 : i === 0 ? 1 : 2 });
+  }
+  out.sort((a, b) => a.rank - b.rank || b.on - a.on || b.e.seen - a.e.seen);
+  return out.slice(0, 25).map((x) => peerCard(x.e.uid));
 }
 
 // ---------------- TapeRelay directory ----------------
@@ -259,19 +308,15 @@ const trOf = new Map();        // pid -> TapeRelay address
 const pidByTr = new Map();     // TapeRelay address -> pid
 const trAllowedBy = new Map(); // TapeRelay address -> Set of addresses it approved
 function trDirectory(pid) {
-  const out = [];
-  for (const [p, tr] of trOf) {
-    if (p === pid) continue;
-    const pr = profiles.get(p) || {};
-    out.push({ uid: uidOf(p), tr, user: pr.user || 'guest', country: pr.country || 'US', avatar: chatAvatar(pr.avatar || ''), online: online(p) });
-  }
-  return out.slice(-500);
+  const me = uidOf(pid);
+  return [...dir.values()].filter((e) => e.tr && e.uid !== me).sort((a, b) => b.seen - a.seen).slice(0, 500)
+    .map((e) => { const p = pidByUid.get(e.uid); return { uid: e.uid, tr: e.tr, user: e.user, country: e.country, avatar: e.avatar || '', online: p ? online(p) : false }; });
 }
 function trHello(ws, msg) {
   const pid = ws.pid, tr = String(msg.account || '');
   if (!TR_RE.test(tr)) return send(ws, { t: 'error', msg: 'Bad TapeRelay address', for: 'tr' });
   const old = trOf.get(pid); if (old && old !== tr) pidByTr.delete(old);
-  trOf.set(pid, tr); pidByTr.set(tr, pid);
+  trOf.set(pid, tr); pidByTr.set(tr, pid); dirTouch(pid);
   const set = new Set((Array.isArray(msg.allowed) ? msg.allowed : []).map(String).filter((a) => TR_RE.test(a)).slice(0, 5000));
   trAllowedBy.set(tr, set);
   const readyBy = [...trAllowedBy].filter(([a, s]) => a !== tr && s.has(tr)).map(([a]) => a);
@@ -325,8 +370,8 @@ const T_NEXT = process.env.ARENA_TEST ? 200 : 5000;    // pause before the next 
 let tSeq = 0;
 function createTournament(host, o = {}) {
   const size = [4, 8].includes(+o.size) ? +o.size : 4;
-  const fee = Math.round(Number(o.fee) * 100) / 100;
-  if (!(fee >= 0 && fee <= 10000)) throw new Error('Pick an entry fee between 0 and 10,000');
+  // Entry is free for now: staked tournament entries need their own escrow, which is not built yet.
+  const fee = 0;
   if (!TCS[o.tc] || o.tc === 'test' && !process.env.ARENA_TEST) throw new Error('Unknown time control');
   let id; do { id = 'T-' + Array.from(crypto.randomBytes(4), (x) => ID_CHARS[x % ID_CHARS.length]).join(''); } while (tournaments.has(id));
   const name = String(o.name || '').replace(/[^\p{L}\p{N} .,'!&#-]/gu, '').trim().slice(0, 40) || `Arena Cup #${++tSeq}`;
@@ -335,7 +380,7 @@ function createTournament(host, o = {}) {
   return t;
 }
 function ensureOpenTournament() {
-  if (![...tournaments.values()].some((t) => t.system && t.status === 'open')) createTournament('system', { name: 'Arena Rapid Cup', size: 4, fee: 10, token: 'USDT', tc: process.env.ARENA_TEST_TC || '3+2' });
+  if (![...tournaments.values()].some((t) => t.system && t.status === 'open')) createTournament('system', { name: 'Arena Rapid Cup', size: 4, fee: 0, token: 'USDT', tc: process.env.ARENA_TEST_TC || '3+2' });
 }
 function tView(t, pid) {
   const card = (p) => (p ? { ...peerCard(uidOf(p)), you: p === pid } : null);
@@ -432,7 +477,8 @@ function handle(ws, msg) {
     if (!sockets.has(ws.pid)) sockets.set(ws.pid, new Set());
     sockets.get(ws.pid).add(ws);
     pidByUid.set(uidOf(ws.pid), ws.pid);
-    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), chain: CHAIN.public });
+    dirTouch(ws.pid);
+    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), chain: CHAIN.public, rec: recOf(uidOf(ws.pid)) });
     send(ws, { t: 'dm-history', threads: dmHistory(ws.pid) });
     send(ws, { t: 'tournaments', list: [...tournaments.values()].sort((a, b) => (a.status === 'done') - (b.status === 'done') || b.createdAt - a.createdAt).slice(0, 20).map((t) => tView(t, ws.pid)) });
     send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });
@@ -445,7 +491,7 @@ function handle(ws, msg) {
   }
   if (!pid) return send(ws, { t: 'error', msg: 'Say hello first' });
 
-  if (msg.t === 'profile') { profiles.set(pid, cleanProfile(msg)); for (const m of matches.values()) if (colorOf(m, pid)) broadcast(m); lobby(); return; }
+  if (msg.t === 'profile') { profiles.set(pid, cleanProfile(msg)); dirTouch(pid); for (const m of matches.values()) if (colorOf(m, pid)) broadcast(m); lobby(); return; }
 
   if (msg.t === 'chat' && (msg.room || ARENA) === ARENA) {
     const text = cleanText(msg.text);
@@ -465,7 +511,7 @@ function handle(ws, msg) {
   }
   if (msg.t === 'dm') {
     const to = String(msg.to || ''), dest = pidByUid.get(to);
-    if (!dest) return send(ws, { t: 'error', msg: 'That player is not around', for: 'dm' });
+    if (!dest && !dir.has(to)) return send(ws, { t: 'error', msg: 'No player with that id', for: 'dm' });
     if (dest === pid) return send(ws, { t: 'error', msg: "You can't message yourself", for: 'dm' });
     const data = cleanDmData(msg.data);
     const text = data ? '' : cleanText(msg.text);
@@ -474,9 +520,10 @@ function handle(ws, msg) {
     const me = uidOf(pid), cm = chatMsg(pid, data ? { kind: data.k, text: '', data } : { kind: 'text', text }), k = dmKey(me, to);
     const list = dms.get(k) || []; list.push(cm); if (list.length > 150) list.splice(0, list.length - 150); dms.set(k, list);
     toPid(pid, { t: 'dm', with: to, peer: peerCard(to), msg: cm });
-    toPid(dest, { t: 'dm', with: me, peer: peerCard(me), msg: cm });
+    if (dest) toPid(dest, { t: 'dm', with: me, peer: peerCard(me), msg: cm });
     return;
   }
+  if (msg.t === 'find') return send(ws, { t: 'found', q: String(msg.q || '').slice(0, 24), list: findPlayers(msg.q, uidOf(pid)) });
   if (msg.t === 'tr-hello') return trHello(ws, msg);
   if (msg.t === 'tr-allowed') return trAllowed(ws, msg);
   if (msg.t === 'auth') return void privyAuth(ws, msg.token);

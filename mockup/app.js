@@ -121,6 +121,10 @@
   I.gear = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   I.privy = '<svg class="tk" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor" opacity=".16"/><path d="M11 23V9h6a4.5 4.5 0 0 1 0 9h-3.2v5z" fill="currentColor"/></svg>';
   I.mail = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+  I.home = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>';
+  I.bell = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+  I.user = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>';
+  I.plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   I.usdc = '<svg class="tk" viewBox="0 0 32 32" aria-label="USDC"><circle cx="16" cy="16" r="16" fill="#2775CA"/><path fill="#fff" d="M20.4 18.1c0-2.3-1.4-3.1-4.2-3.4-2-.3-2.4-.8-2.4-1.7s.7-1.5 2-1.5c1.2 0 1.8.4 2.2 1.4.1.2.2.3.4.3h1.1c.3 0 .4-.2.4-.4-.3-1.4-1.4-2.5-2.9-2.7V8.6c0-.3-.2-.4-.5-.5h-1c-.3 0-.4.2-.5.5v1.5c-1.9.3-3.1 1.5-3.1 3.1 0 2.2 1.3 3 4.1 3.4 1.9.3 2.5.7 2.5 1.8s-.9 1.8-2.2 1.8c-1.7 0-2.3-.7-2.5-1.7 0-.2-.2-.4-.4-.4h-1.2c-.3 0-.4.2-.4.4.3 1.5 1.2 2.6 3.2 2.9v1.5c0 .3.2.4.5.5h1c.3 0 .4-.2.5-.5v-1.5c1.9-.3 3.2-1.6 3.2-3.3z"/><path fill="#fff" d="M12.9 24.9c-5-1.8-7.5-7.3-5.7-12.2 1-2.7 3.1-4.7 5.7-5.7.3-.1.4-.3.4-.6v-.9c0-.3-.1-.4-.4-.5h-.2c-6 1.9-9.3 8.3-7.4 14.3 1.1 3.6 3.9 6.3 7.4 7.4.3.1.5 0 .6-.3v-1c0-.2-.2-.4-.4-.5zm6.3-19.6c-.3-.1-.5 0-.6.3v.9c0 .3.2.5.4.6 5 1.8 7.5 7.3 5.7 12.2-1 2.7-3.1 4.7-5.7 5.7-.3.1-.4.3-.4.6v.9c0 .3.1.4.4.5h.2c6-1.9 9.3-8.3 7.4-14.3-1.1-3.6-3.9-6.4-7.4-7.4z"/></svg>';
   I.chip = '<svg class="tk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8" fill="currentColor" stroke="none"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></svg>';
   I.trophy = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
@@ -188,7 +192,7 @@
   let saved = {};
   try { saved = JSON.parse(store.get('ca.profile') || '{}') || {}; } catch (e) {}
   let guest = ''; try { guest = sessionStorage.getItem('ca.guest') || ''; if (!guest) { guest = 'guest_' + (1000 + Math.floor(Math.random() * 9000)); sessionStorage.setItem('ca.guest', guest); } } catch (e) { guest = 'guest'; }
-  const ME = { user: saved.user || guest, country: saved.country || 'US', avatar: saved.avatar || '', rating: 1580 };
+  const ME = { user: saved.user || guest, country: saved.country || 'US', avatar: saved.avatar || '', rec: { w: 0, l: 0, d: 0 } };
   // Only used for practice games, so it is clearly a bot, never a stranger.
   const OPP = { user: 'practice_bot', country: 'US', rating: 1200, avatar: 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=arena&radius=50' };
   const TAKEN = ['kingslayer', 'adaeze', 'tobi_gm', 'sumi_ink', 'oyelowo', 'magnus', 'admin', 'chessarena'];
@@ -205,6 +209,9 @@
   const FEE_BPS = 0;
   const fee = (s) => +(s * 2 * FEE_BPS / 10000).toFixed(2);
   const feeNote = () => (FEE_BPS ? `${FEE_BPS / 100}% fee` : 'no fee at launch');
+  /** A player's real record from the server: wins, losses, draws. */
+  const recTxt = (r) => (r && r.w + r.l + r.d ? `${r.w}W · ${r.l}L · ${r.d}D` : 'New player');
+  const pRec = (p) => (p && p.user === 'practice_bot' ? 'Practice bot' : recTxt(p && p.rec));
   const fmt$ = (n) => n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const tk = (t = S.token) => (t === 'USDC' ? I.usdc : I.usdt);
   const money = (n, t = S.token) => tk(t) + fmt$(n) + ' ' + t;
@@ -235,11 +242,11 @@
     </section>`;
   }
   function signedIn() {
-    return `<div class="who">${av(ME)}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · Rating ${ME.rating}</small></div></div>
+    return `<div class="who">${av(ME)}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · ${recTxt(ME.rec)}</small></div></div>
       <div class="wallet-chip" title="${esc(ME.address || '')}"><span class="wc-dot"></span>${ME.walletKind || 'Privy wallet'}<span class="mono">${ME.address ? shortAddr(ME.address) : 'creating…'}</span><span class="sp"></span><span class="bal">${I.usdt}${ME.usdt == null ? '—' : fmt$(ME.usdt)}</span></div>
-      ${CH() ? `<div class="faucet-row"><small>${CH().symbol} on ${esc(CH().name)} · free test money for real stakes</small><button class="btn ghost sm" data-act="faucet">Get ${CH().faucet} test USDT</button></div>` : ''}`;
+      ${CH() ? `<div class="faucet-row"><small>${CH().symbol} · ${esc(CH().name)}</small><button class="btn ghost sm" data-act="faucet">Get ${CH().faucet} ${CH().symbol}</button></div>` : ''}`;
   }
-  const pcard = (p, side, extra = '') => `<div class="pcard">${av(p, 'lg')}<b>@${p.user}</b><small>${flag(p.country)}${p.rating} · ${side}</small>${extra}</div>`;
+  const pcard = (p, side, extra = '') => `<div class="pcard">${av(p, 'lg')}<b>@${p.user}</b><small>${flag(p.country)}${pRec(p)} · ${side}</small>${extra}</div>`;
 
   function countryPicker() {
     return `<div class="cp" id="cp">
@@ -272,22 +279,20 @@
             <p class="lead">${sl.p}</p></div>`).join('')}</div>
           <div class="rot-dots">${HERO_SLIDES.map((_, i) => `<button type="button" data-rot="${i}" class="${on(i)}" aria-label="Message ${i + 1}"><i></i></button>`).join('')}</div>
           <div class="row"><button class="btn pri lg" data-act="quick">Play now ${I.arrow}</button><button class="btn ghost lg" data-go="${S.wallet ? 'create' : 'signin'}">Create a match</button></div>
-          <div class="chips"><span class="chip">${I.xlayer}Settles on X Layer</span><span class="chip">${I.usdt}USDT</span><span class="chip">${I.usdc}USDC</span><span class="chip">${I.chip}Verified by TapeOut</span></div>
+          <div class="chips"><span class="chip">${I.xlayer}Settles on X Layer</span><span class="chip">${I.usdt}USDT</span><span class="chip">${I.chip}MoveCheck circuit</span><span class="chip">${I.lock}TapeRelay chat</span></div>
         </div>
         <div class="hero-r">
           <div class="hero-board"><img class="hero-sticker" src="img/logo-full.png" alt="">${framed(board(fenGrid(MID_FEN), { marks: { last: ['g1', 'g8'] } }))}
-            <div class="hb-float f1">${av({ user: 'mei_chen' }, 'sm')}<span><b>@mei_chen ${flag('CN')}</b><small>gg! rematch for 100?</small></span></div>
-            <div class="hb-float f2"><span class="hb-ok">${I.check}</span><span><b>Move 23 verified</b><small>MoveCheck · 4,130 gates</small></span></div>
-            <div class="hb-float f3">${I.trophy}<span><b>+100 USDT</b><small>won by checkmate</small></span></div>
+            <div class="hb-float f2"><span class="hb-ok">${I.check}</span><span><b>Legal move</b><small>MoveCheck · 4,130 gates</small></span></div>
           </div>
           <div class="hero-stats"><div><b>1</b><small>Signature to stake</small></div><div><b>4,130</b><small>Gates check every move</small></div><div><b>0%</b><small>Fee at launch</small></div></div>
         </div>
       </section>
       <section class="how2">
         <div class="h2-head">
-          <span class="h2-k">How it works</span>
-          <h3>From stake to payout<br><em>in four moves.</em></h3>
-          <p>No middleman holds your money and no one can sneak in an illegal move. Here is the whole journey of a match.</p>
+          <span class="h2-k">How a match works</span>
+          <h3>Stake, play,<br><em>get paid.</em></h3>
+          <p>Both stakes sit in an escrow contract on X Layer until the game ends. The server checks every move and the contract pays the winner.</p>
           <button class="h2-btn" data-act="intro">${I.play}<span>Watch the intro</span></button>
         </div>
         <ol class="h2-steps">${HOW.map((h, i) => `<li class="h2-s" style="--i:${i}">
@@ -332,7 +337,7 @@
           <label class="field"><span>Join by match ID</span><input class="input mono" id="lobby-id" placeholder="CA-7F3K9Q" autocomplete="off"></label>
           <button class="btn pri block" data-act="find">Find match</button>
           <button class="btn ghost block" style="margin-top:8px" data-act="practice">Practice against the bot</button>
-          <button class="btn ghost block" style="margin-top:8px" data-chat-toggle>${I.chat} Open the group chat</button>
+          <button class="btn ghost block" style="margin-top:8px" data-go="chat">${I.chat} Chat and private messages</button>
           <div class="hr"></div>
           <p class="note" style="margin:0">${CH() ? `Stakes go into the escrow contract on ${esc(CH().name)}. You sign once, the arena pays the gas, and the winner is paid the moment the game ends.` : 'Stakes go into the escrow contract. The winner is paid the moment the game ends.'}</p>
         </section>
@@ -345,7 +350,7 @@
         <section class="card">
           ${signedIn()}
           <div class="stk" id="stk">
-            <div class="stk-top"><span>Stake per player</span><div class="seg sm" data-group="token"><button class="${S.token === 'USDT' ? 'on' : ''}" data-v="USDT">${I.usdt}USDT</button><button class="${S.token === 'USDC' ? 'on' : ''}" data-v="USDC">${I.usdc}USDC</button></div></div>
+            <div class="stk-top"><span>Stake per player</span><span class="stk-tok">${I.usdt}${CH() ? esc(CH().symbol) : 'USDT'}</span></div>
             <div class="stk-main">
               <button type="button" class="stk-step" data-step="-1" aria-label="Lower the stake">${I.chevL}</button>
               <label class="stk-val"><span class="stk-tk">${tk()}</span><input id="stake-in" inputmode="decimal" value="${S.stake}" aria-label="Stake amount" autocomplete="off"><em>${S.token}</em></label>
@@ -411,7 +416,7 @@
         : '<span class="t-seat empty">?</span>').join('')}</div>`;
       let action = '';
       if (sel) {
-        if (sel.status === 'open' && !sel.joined) action = `<button class="btn pri block lg" data-act="t-join" data-id="${sel.id}">Register · pay ${fmt$(sel.fee)} ${sel.token}</button>`;
+        if (sel.status === 'open' && !sel.joined) action = `<button class="btn pri block lg" data-act="t-join" data-id="${sel.id}">${sel.fee ? `Register · pay ${fmt$(sel.fee)} ${sel.token}` : 'Register · free'}</button>`;
         else if (sel.status === 'open') action = `<div class="t-in">${I.check}<span>You're registered. The bracket is drawn when ${sel.size - sel.players.length} more ${sel.size - sel.players.length === 1 ? 'player joins' : 'players join'}.</span><button class="btn quiet sm" data-act="t-leave" data-id="${sel.id}">Leave</button></div>`;
         else if (sel.status === 'live' && sel.myMatch) action = `<button class="btn pri block lg" data-act="t-play" data-id="${sel.myMatch}">${I.play} Go to your game</button>`;
         else if (sel.status === 'live' && sel.joined && sel.out) action = `<p class="note">You're out of this one. The bracket updates live.</p>`;
@@ -420,7 +425,6 @@
       const form = `<div class="t-form" id="tform" ${S.tform ? '' : 'hidden'}>
           <label class="field"><span>Name</span><input class="input" id="t-name" maxlength="40" placeholder="Friday Night Cup" value="${esc(S.tname || '')}" autocomplete="off"></label>
           <div class="field"><span>Players</span><div class="seg full" data-group="tsize">${[4, 8].map((v) => `<button data-v="${v}" class="${(S.tsize || 4) === v ? 'on' : ''}">${v} players</button>`).join('')}</div></div>
-          <div class="field"><span>Entry fee</span><div class="seg full" data-group="tfee">${[0, 5, 10, 25, 50].map((v) => `<button data-v="${v}" class="${(S.tfee ?? 10) === v ? 'on' : ''}">${v ? fmt$(v) : 'Free'}</button>`).join('')}</div></div>
           <div class="field"><span>Time control</span><div class="seg full" data-group="ttc">${['1+0', '3+2', '5+0', '10+0'].map((v) => `<button data-v="${v}" class="${(S.ttc || '3+2') === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>
           <button class="btn pri block" data-act="t-create">Create and register</button>
         </div>`;
@@ -431,16 +435,16 @@
             <a class="mitem titem ${sel && t.id === sel.id ? 'sel' : ''}" data-go="tournaments/${t.id}">
               <span class="t-ic">${I.trophy}</span>
               <div class="mi-txt"><b>${esc(t.name)}</b><small>Knockout · ${t.size} players · ${t.tc}</small><small>Entry ${t.fee ? tk(t.token) + fmt$(t.fee) + ' ' + t.token : 'free'}${t.joined ? ' · <b class="good-t">you\'re in</b>' : ''}</small></div>
-              <div class="mi-r"><small class="muted">Prize pool</small><b class="amt">${tk(t.token)}${fmt$(t.pool)}</b>${stBadge(t)}</div>
+              <div class="mi-r">${t.fee ? `<small class="muted">Prize pool</small><b class="amt">${tk(t.token)}${fmt$(t.pool)}</b>` : '<b class="amt">Free</b>'}${stBadge(t)}</div>
             </a>`).join('') : '<p class="note">No tournaments yet. Create the first one.</p>'}</div>
         </section>
         ${sel ? `<section class="card stack">
           ${cardH(esc(sel.name), '', stBadge(sel))}
-          ${sel.champion ? `<div class="t-champ">${I.trophy}<div><small>Champion</small><b>@${esc(sel.champion.user)} ${flag(sel.champion.country)}</b><span>won ${tk(sel.token)}${fmt$(sel.prizes[0])} ${sel.token}</span></div>${av(sel.champion, 'lg')}</div>` : ''}
+          ${sel.champion ? `<div class="t-champ">${I.trophy}<div><small>Champion</small><b>@${esc(sel.champion.user)} ${flag(sel.champion.country)}</b><span>${sel.fee ? `won ${tk(sel.token)}${fmt$(sel.prizes[0])} ${sel.token}` : 'won the tournament'}</span></div>${av(sel.champion, 'lg')}</div>` : ''}
           <div class="box">
-            <div class="kv"><small>Entry fee</small><b>${sel.fee ? money(sel.fee, sel.token) : 'Free'}</b></div>
-            <div class="kv"><small>Prize pool</small><b>${money(sel.pool, sel.token)}</b></div>
-            <div class="kv"><small>Prizes</small><b>${sel.prizes.map((p, i) => `${['1st', '2nd', '3rd', '4th'][i]} ${fmt$(p)}`).join(' · ')}</b></div>
+            <div class="kv"><small>Entry</small><b>${sel.fee ? money(sel.fee, sel.token) : 'Free'}</b></div>
+            ${sel.fee ? `<div class="kv"><small>Prize pool</small><b>${money(sel.pool, sel.token)}</b></div>
+            <div class="kv"><small>Prizes</small><b>${sel.prizes.map((p, i) => `${['1st', '2nd', '3rd', '4th'][i]} ${fmt$(p)}`).join(' · ')}</b></div>` : ''}
             <div class="kv"><small>Format</small><b>Knockout · ${sel.size} players · ${sel.tc}</b></div>
             <div class="kv"><small>Draws</small><b>Black goes through</b></div>
             <div class="kv"><small>Anti-cheat</small><b class="row" style="gap:6px;justify-content:flex-end">${I.chip}Every move checked by MoveCheck</b></div>
@@ -448,7 +452,7 @@
           ${sel.status === 'open' ? `<div><small class="muted">Players</small>${seats(sel)}</div>` : ''}
           ${bracket(sel)}
           ${action}
-          <p class="note">No platform cut at launch: the whole pool goes to the players. ${CH() ? 'Tournament entry fees and prizes are simulated for now; one-on-one stakes are real, in the escrow on ' + esc(CH().name) + '.' : 'Entry fees and prizes are simulated until the X Layer escrow is live.'}</p>
+          <p class="note">Tournaments are free to enter for now. Staked one-on-one matches go through the escrow${CH() ? ' on ' + esc(CH().name) : ''}.</p>
         </section>` : ''}
       </div>`;
     },
@@ -527,7 +531,7 @@
       const g = G(), opp = g.opp || { ...OPP, color: 'b' }, me = g.me;
       const flip = me.color === 'b';
       const fen = g.online ? NET.match.fen : MID_FEN;
-      const bar = (p, you) => `<div class="pbar">${av(p)}<div class="who"><div><b>@${p.user}${you ? ' (you)' : ''} ${flag(p.country)}</b><small>${p.rating || 1500} · ${colorName(p.color)}${g.online && p.connected === false ? ' · <span class="off-t">offline</span>' : ''}</small></div></div><span class="clock" data-clock="${p.color}">--:--</span></div>`;
+      const bar = (p, you) => `<div class="pbar">${av(p)}<div class="who"><div><b>@${p.user}${you ? ' (you)' : ''} ${flag(p.country)}</b><small>${pRec(p)} · ${colorName(p.color)}${g.online && p.connected === false ? ' · <span class="off-t">offline</span>' : ''}</small></div></div><span class="clock" data-clock="${p.color}">--:--</span></div>`;
       return `<div class="livegrid">
         <section class="card">
           <div class="live-board">
@@ -609,39 +613,35 @@
           <div class="ss-grid">${card('classic', 'Classic', 'Walnut and cream. The default.')}${card('japan', 'Japanese', 'Night garden, lanterns, ink and koto.')}</div>
           <div class="setrow"><div><b>Appearance</b><small>Light or dark, in either style</small></div><div class="seg sm"><button data-set-mode="light" class="${S.mode === 'light' ? 'on' : ''}">Light</button><button data-set-mode="dark" class="${S.mode === 'dark' ? 'on' : ''}">Dark</button></div></div>
           <div class="setrow"><div><b>Koto music</b><small>Plays in the Japanese style</small></div><button class="toggle ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music"></button></div>
-          <div class="setrow"><div><b>Board coordinates</b><small>Show a–h and 1–8 on the board</small></div><button class="toggle on" data-toggle aria-label="Coordinates"></button></div>
-          <div class="setrow"><div><b>Piece animation</b><small>Pieces slide; captures splash</small></div><button class="toggle on" data-toggle aria-label="Animation"></button></div>
         </section>
-        <section class="card">${cardH('Network and token', '')}
-          <div class="setrow"><div><b>Network</b><small>Where stakes are held and settled</small></div><div class="seg sm"><button class="on">${I.xlayer}Mainnet</button><button>${I.xlayer}Testnet</button></div></div>
-          <div class="setrow"><div><b>Default stake token</b><small>Used when you create a match</small></div><div class="seg sm" data-group="token"><button class="${S.token === 'USDT' ? 'on' : ''}" data-v="USDT">${I.usdt}USDT</button><button class="${S.token === 'USDC' ? 'on' : ''}" data-v="USDC">${I.usdc}USDC</button></div></div>
-          <div class="box" style="margin:6px 0 14px">
-            <div class="kv"><small>Chain</small><b class="row" style="gap:6px;justify-content:flex-end">${I.xlayer}X Layer Mainnet · 196</b></div>
-            <div class="kv"><small>Gas</small><b class="row" style="gap:6px;justify-content:flex-end">${I.okb}OKB</b></div>
-            <div class="kv"><small>Stake tokens</small><b class="row" style="gap:6px;justify-content:flex-end">${I.usdt}USDT ${I.usdc}USDC</b></div>
-            <div class="kv"><small>TapeOut processor</small><b class="mono">0x3fA1…9C2e</b></div>
-            <div class="kv"><small>Escrow contract</small><b class="mono">0xA7e3…C4f1</b></div>
+        <section class="card">${cardH('Network', '')}
+          ${CH() ? `<div class="box" style="margin:6px 0 14px">
+            <div class="kv"><small>Chain</small><b class="row" style="gap:6px;justify-content:flex-end">${I.xlayer}${esc(CH().name)} · ${CH().chainId}</b></div>
+            <div class="kv"><small>Stake token</small><b>${addrA(CH().token)} · ${esc(CH().symbol)}</b></div>
+            <div class="kv"><small>Escrow contract</small><b>${addrA(CH().escrow)}</b></div>
+            <div class="kv"><small>Gas</small><b class="row" style="gap:6px;justify-content:flex-end">${I.okb}Paid by the arena</b></div>
+            <div class="kv"><small>Fee</small><b>0%</b></div>
           </div>
-          <div class="row"><button class="btn ghost" data-go="security">Account and wallet</button><button class="btn quiet" data-act="explorer">${I.xlayer} Open explorer</button></div>
+          <p class="note">This is X Layer testnet: ${esc(CH().symbol)} has no cash value.</p>` : `<p class="note">${NET.ok ? 'Stakes are simulated on this server.' : 'Connecting to the game server…'}</p>`}
+          <div class="row"><button class="btn ghost" data-go="security">Account and wallet</button></div>
         </section>
       </div>`;
     },
 
     security() {
+      const c = CH();
       return `<div class="grid2">
         <section class="card">${cardH('Account', '')}
-          <div class="who">${av(ME, 'lg')}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · Rating ${ME.rating} · Signed in with Privy</small></div></div>
-          <div class="row" style="margin:14px 0 4px"><button class="btn ghost sm" data-go="onboarding">Edit profile</button><button class="btn pri sm" data-act="signout">Sign out</button></div>
+          <div class="who">${av(ME, 'lg')}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · ${recTxt(ME.rec)}</small></div></div>
+          <div class="row" style="margin:14px 0 4px"><button class="btn ghost sm" data-go="onboarding">Edit profile</button><button class="btn ghost sm" data-go="settings">Settings</button><button class="btn pri sm" data-act="signout">Sign out</button></div>
           <div class="hr"></div>
-          <div class="setrow"><div><b>Privy wallet</b><small class="mono">${ME.address ? shortAddr(ME.address) : '—'} on X Layer</small>${ME.email ? `<small>${esc(ME.email)}</small>` : ''}<small>Created and secured by Privy. No seed phrase needed.</small></div><span class="badge ok">Secured</span></div>
-          <div class="setrow"><div><b>Export wallet</b><small>Move your wallet to another app through Privy.</small></div><button class="btn ghost sm">Export</button></div>
-          <div class="setrow"><div><b>Max stake per match</b><small>A spending limit you set for yourself.</small></div><select class="input" style="width:120px"><option>250 USDT</option><option selected>500 USDT</option><option>1,000 USDT</option><option>No limit</option></select></div>
+          <div class="setrow"><div><b>${esc(ME.walletKind || 'Wallet')}</b><small class="mono">${ME.address ? addrA(ME.address) : 'creating…'}</small><small>${ME.usdt == null ? '—' : fmt$(ME.usdt)} ${c ? esc(c.symbol) : 'USDT'}${ME.walletKind === 'Guest wallet' ? ' · the key is kept in this browser' : ''}</small></div>${ME.address ? '<button class="btn ghost sm" data-act="copy-addr">Copy</button>' : ''}</div>
+          <div class="setrow"><div><b>Record</b><small>${ME.rec.w} wins · ${ME.rec.l} losses · ${ME.rec.d} draws</small></div></div>
         </section>
-        <section class="card">${cardH('Sessions and keys', '')}
-          <div class="setrow"><div><b>Chrome · Windows</b><small>Lagos · this device · active now</small></div><span class="badge ok">Current</span></div>
-          <div class="setrow"><div><b>Safari · iPhone</b><small>Accra · 2 days ago</small></div><button class="btn ghost sm">Sign out</button></div>
-          <div class="setrow"><div><b>Move-signing key</b><small>A short-lived key signs your moves, so your wallet doesn't pop up every turn. It expires when the match ends.</small></div><button class="btn ghost sm">Revoke</button></div>
-          <div class="setrow"><div><b>Payout address</b><small class="mono">${ME.address ? shortAddr(ME.address) : '—'} (your ${ME.walletKind || 'Privy wallet'})</small></div><button class="btn ghost sm">Change</button></div>
+        <section class="card">${cardH('Private messages', '')}
+          <div class="setrow"><div><b>TapeRelay</b><small>${TAPE.status === 'ready' ? 'Connected. Your private messages are end-to-end encrypted.' : 'Connecting…'}</small></div>${tapePill()}</div>
+          <div class="setrow"><div><b>Your TapeRelay address</b><small class="mono">${TAPE.account ? shortTr(TAPE.account) : '—'}</small></div>${TAPE.account ? '<button class="btn ghost sm" data-act="ch-tr-copy">Copy</button>' : ''}</div>
+          <div class="setrow"><div><b>Where your keys live</b><small>Your message keys and history are stored only in this browser. Clearing the site data deletes them.</small></div></div>
         </section>
       </div>`;
     },
@@ -650,13 +650,14 @@
   // ---------------- render ----------------
   function header() {
     return `<header class="top card">
-      <a class="brand" data-go="landing">${logo()}<span><b>Chess Arena</b><small>PvP · Stake · Win</small></span></a>
+      <a class="brand" data-go="landing">${logo()}<span><b>Chess Arena</b><small>Staked chess on X Layer</small></span></a>
       <div class="top-r">
         <nav class="navl" aria-label="Main">
           <a data-go="chat" title="Group chat and encrypted messages" class="${current() === 'chat' ? 'on' : ''}">${I.chat}<span>Chat</span></a>
           <a data-go="tournaments" title="Anti-cheat tournaments" class="${current() === 'tournaments' ? 'on' : ''}">${I.trophy}<span>Tournaments</span></a>
           <a href="whitepaper.html" title="Whitepaper">${I.doc}<span>Whitepaper</span></a>
         </nav>
+        <span class="top-on" title="Players online"><i class="isl-dot ${NET.ok ? '' : 'off'}"></i><b>${NET.ok ? NET.online : '–'}</b></span>
         <button class="icon-btn snd ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music" title="Koto music">♪</button>
         <button class="icon-btn mode-btn" data-toggle-mode aria-label="Toggle light and dark">${S.mode === 'dark' ? I.sun : I.moon}</button>
         <button class="icon-btn" data-go="settings" aria-label="Settings" title="Settings">${I.gear}</button>
@@ -684,6 +685,7 @@
   }
   function render() {
     cleanup.forEach((fn) => fn()); cleanup = [];
+    S.token = 'USDT'; // the only stake token with a real contract
     let id = FRAMES.some((f) => f.id === current()) ? current() : 'landing';
     if (LIVE_SITE && !G().online && ((['waiting', 'opponent', 'escrow'].includes(id)) || (id === 'live' && !S.practice) || (id === 'result' && !S.practice && !S.result.fromPractice))) {
       id = 'lobby'; history.replaceState(null, '', '#/lobby');
@@ -696,9 +698,10 @@
     if (id === 'landing') startRotator();
     renderChatLists();
     document.body.classList.toggle('on-chat', id === 'chat');
+    if (id !== 'chat') { CHAT.find = false; document.body.classList.remove('ch-in'); }
+    bnavUpdate();
     if (id === 'chat') { if (CHAT.open) chatOpen(false); chatPageMount(true); }
     if (id === 'live') initLive();
-    if (id === 'result') { const t = setTimeout(() => { const el = $('#settle'); if (el) { el.className = 'badge ok'; el.innerHTML = 'Settled · block 4,812,337'; } }, 2200); cleanup.push(() => clearTimeout(t)); }
     if (id === 'waiting' && NET.match && NET.match.status === 'waiting') {
       // After 15 seconds alone, offer a practice game while the match stays open.
       const wid = NET.match.id; S.waitSince = S.waitSince || {}; S.waitSince[wid] = S.waitSince[wid] || Date.now();
@@ -1180,7 +1183,6 @@
     if (a === 'rematch') return netSend({ t: 'rematch', id: NET.match && NET.match.id });
     if (a === 'draw-accept' || a === 'draw-decline') return netSend({ t: a, id: NET.match && NET.match.id });
     if (a === 'signout') { if (window.CAPrivy && window.CAPrivy.authenticated) window.CAPrivy.logout(); S.wallet = false; store.set('ca.wallet', '0'); toast('Signed out'); return go('signin'); }
-    if (a === 'register') { toast('Registered for the X Layer Rapid Cup · 100 USDC paid'); el.disabled = true; el.innerHTML = I.check + ' Registered'; return; }
     if (a === 'resign') {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.innerHTML = 'Tap again to resign'; later(3000, () => { el.dataset.sure = ''; el.innerHTML = I.flag + ' Resign'; }); return; }
       if (L && L.online) return netSend({ t: 'resign', id: NET.match.id });
@@ -1253,10 +1255,13 @@
   }
   function onNet(m) {
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
+    if (m.t === 'rec') { ME.rec = m.rec || ME.rec; return; }
+    if (m.t === 'found') { foundIn(m); return; }
     if (m.t === 'hello-ok') {
+      if (m.rec) ME.rec = m.rec;
       NET.uid = m.uid; const had = !!CH(); NET.chain = m.chain || null;
       fetchBalance();
-      if (CH() && !had && ['lobby', 'create', 'join', 'escrow', 'security'].includes(current())) render();
+      if (CH() && !had && ['lobby', 'create', 'join', 'escrow', 'security', 'settings'].includes(current())) render();
       return;
     }
     if (m.t === 'balance') { if (ME.address && m.address.toLowerCase() === ME.address.toLowerCase()) setBal(m.amount); return; }
@@ -1296,6 +1301,7 @@
     if (m.t === 'chat') return chatIncoming(m.room, m.msg);
     if (m.t === 'lobby') {
       NET.lobby = m.matches; NET.online = m.online; CHAT.people = m.people || [];
+      document.querySelectorAll('.top-on').forEach((x) => { x.querySelector('b').textContent = m.online; x.querySelector('.isl-dot').classList.remove('off'); });
       { const fresh = CHAT.people.filter((p) => p.tr && p.uid !== NET.uid && !TAPE.byTr.has(p.tr)); fresh.forEach(tapePeer); if (fresh.length) tapeAllow(fresh.map((p) => p.tr)); }
       Object.values(CHAT.peers).forEach((p) => { p.online = CHAT.people.some((x) => x.uid === p.uid); });
       chatRefresh();
@@ -1655,11 +1661,10 @@
 
   // ---------- landing: sliding headlines ----------
   const HERO_SLIDES = [
-    { eb: 'Skill, not luck', h: 'Bet on yourself.|Win in Chess Arena.', p: 'Stake USDT or USDC and play anyone in real time. The winner takes the whole pot.' },
-    { eb: 'Anti-cheat by design', h: 'Every move checked|by a TapeOut circuit.', p: 'MoveCheck, 4,130 NAND gates on X Layer, decides whether each move is legal. An illegal move never reaches the board.' },
-    { eb: 'Play the world', h: 'Shanghai. New York.|Lagos. One board.', p: 'Find an opponent in the group chat, post a challenge and be playing in seconds.' },
-    { eb: 'No fee at launch', h: 'Stake 50.|Win 100.', p: 'Both stakes wait in an escrow contract on X Layer. A signed result pays the winner everything; a draw refunds both.' },
-    { eb: 'Your keys, your stake', h: 'Locked on-chain,|not with us.', p: 'Sign in with Privy and get a wallet in one step. Gas is paid in OKB, stakes stay in your name until the game ends.' },
+    { eb: 'Staked chess', h: 'Play chess|for real stakes.', p: 'Both players put up the same amount of USDT. The winner gets both stakes. No fee.' },
+    { eb: 'Move checking', h: 'Every move goes|through MoveCheck.', p: 'MoveCheck is a 4,130-gate circuit built for TapeOut. A move that fails it never reaches the board.' },
+    { eb: 'Private chat', h: 'Find a player.|Agree a match.', p: 'Search by username, then set the stake and start time in a chat that is end-to-end encrypted over TapeRelay.' },
+    { eb: 'Escrow on X Layer', h: 'Stake 50.|Win 100.', p: 'The escrow contract holds both stakes until the result is signed. A draw refunds both players.' },
   ];
   const words = (h) => { let n = 0; return h.split('|').map((line) => line.split(' ').map((w) => `<span class="w" style="--w:${n++}"><span>${w}</span></span>`).join(' ')).join('<br>'); };
   const letters = (t) => t.split('').map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
@@ -1681,9 +1686,9 @@
     cleanup.push(() => clearInterval(ROT.t));
   }
   const HOW = [
-    { ic: I.coins, t: 'Stake', d: 'Both players lock the same stake in USDT or USDC in an escrow contract on X Layer. OKB pays the gas.', vis: `<span class="hv-chip">${I.usdt}50</span><span class="hv-plus">+</span><span class="hv-chip">${I.usdt}50</span><span class="hv-eq">${I.lock}100 locked</span>` },
+    { ic: I.coins, t: 'Stake', d: 'Both players lock the same USDT stake in an escrow contract on X Layer. You sign once; the arena pays the gas.', vis: `<span class="hv-chip">${I.usdt}50</span><span class="hv-plus">+</span><span class="hv-chip">${I.usdt}50</span><span class="hv-eq">${I.lock}100 locked</span>` },
     { ic: I.knight, t: 'Play', d: 'Real-time chess on clocks the server keeps, with a private chat to your opponent.', vis: `<span class="hv-clk">04:57</span><span class="hv-mv">Nf3</span><span class="hv-mv">e5</span><span class="hv-mv on">Bc4</span>` },
-    { ic: I.chip, t: 'Verify', d: 'Every move has to pass MoveCheck, a 4,130-gate NAND circuit taped out with TapeOut.', vis: `<span class="hv-gates">${'<i></i>'.repeat(18)}</span><span class="hv-ok">${I.check}legal</span>` },
+    { ic: I.chip, t: 'Verify', d: 'Every move has to pass MoveCheck, a 4,130-gate NAND circuit built for TapeOut.', vis: `<span class="hv-gates">${'<i></i>'.repeat(18)}</span><span class="hv-ok">${I.check}legal</span>` },
     { ic: I.trophy, t: 'Get paid', d: 'The referee signs the result and the escrow pays the winner the whole pot. A draw refunds both.', vis: `<span class="hv-win">+${I.usdt}100</span><span class="hv-fee">0% fee</span>` },
   ];
 
@@ -1750,7 +1755,7 @@
     const side = (p, who) => (p ? `<div class="vs-side ${who}">
         <div class="vs-av">${av(p, 'xl')}${dep ? `<span class="vs-dep ${dep[who]}" title="${dep[who] === 'ok' ? 'Stake locked' : 'No deposit yet'}">${dep[who] === 'ok' ? I.check : I.lock}</span>` : ''}</div>
         <b>@${esc(p.user)}</b><small>${flag(p.country)}${regionName(p.country)}</small>
-        <span class="vs-meta">${colorName(p.color)} · ${p.rating || 1500}</span>${connBadge(p)}</div>`
+        <span class="vs-meta">${colorName(p.color)} · ${pRec(p)}</span>${connBadge(p)}</div>`
       : `<div class="vs-side opp ghost"><div class="vs-av radar"><span class="av xl ghost-av">?</span><i></i><i></i><i></i></div><b>Opponent</b><small>Waiting to join…</small><span class="badge wait">Not connected</span></div>`);
     return `<div class="versus">${side(g.me, 'me')}
       <div class="vs-mid"><span class="vs-x">VS</span><div class="vs-pot"><small>Pot</small><b>${tk(g.token)}${fmt$(g.stake * 2)}</b><em>${g.token}</em></div><span class="vs-tc">${g.tc}</span></div>
@@ -1759,7 +1764,7 @@
 
   // ---------- chat ----------
   // "arena" is the group room everyone shares; each match also has a private room for its two players.
-  const CHAT = { open: false, tab: 'arena', rooms: { arena: [] }, unread: {}, people: [], peers: {}, dm: null, el: null, page: undefined, q: '', rev: 0 };
+  const CHAT = { open: false, tab: 'arena', rooms: { arena: [] }, unread: {}, people: [], peers: {}, dm: null, el: null, page: undefined, q: '', rev: 0, find: false, found: [], foundQ: null, findT: 0 };
   const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   function dayLabel(t) {
     const d = new Date(t), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
@@ -1880,6 +1885,7 @@
     chatRefresh();
     const total = Object.values(CHAT.unread).reduce((a, b) => a + b, 0);
     const b = $('#cx-fab .cx-badge'); if (b) { b.hidden = !total; b.textContent = total > 9 ? '9+' : total; }
+    bnavUpdate();
   }
   // Phones: keep the chat sheet sized to what is visible above the keyboard.
   (function keyboardFit() {
@@ -1915,7 +1921,7 @@
     const seen = (CHAT.open && chatRoom() === room) || (current() === 'chat' && CHAT.page === room && !document.hidden) || (room !== 'arena' && !room.startsWith('dm:') && current() === 'live');
     if (!seen && !mine) {
       CHAT.unread[room] = (CHAT.unread[room] || 0) + 1;
-      if (room !== 'arena') islandNote(`${room.startsWith('dm:') ? '✉ ' : ''}@${msg.user}: ${msg.text}`, 'info');
+      if (room !== 'arena' && innerWidth > 760) islandNote(`@${msg.user}: ${room.startsWith('dm:') ? preview(msg).replace(/<[^>]+>/g, '') : msg.text}`, 'info');
       else if (msg.kind === 'invite' && msg.match) islandNote(`@${msg.user} posted a ${fmt$(msg.match.stake)} ${msg.match.token} challenge`, 'info');
     }
     renderChat();
@@ -1959,6 +1965,7 @@
     e2eLoad();
     renderChat();
     tapeBoot();
+    bnavInit();
   }
 
   // ---------- TapeRelay: end-to-end encrypted private messages ----------
@@ -1970,10 +1977,10 @@
     TAPE.bound = true;
     const T = window.CATape;
     T.on((type, d) => {
-      if (type === 'status') { TAPE.status = d.status; TAPE.account = T.account; if (d.status === 'ready') tapeHello(); chatRefresh(); }
+      if (type === 'status') { TAPE.status = d.status; TAPE.account = T.account; if (d.status === 'ready') tapeHello(); tapeChanged(); }
       if (type === 'message') tapeIncoming(d);
     });
-    const start = () => T.start().then(() => { TAPE.account = T.account; TAPE.status = 'ready'; tapeHello(); chatRefresh(); })
+    const start = () => T.start().then(() => { TAPE.account = T.account; TAPE.status = 'ready'; tapeHello(); tapeChanged(); })
       .catch(() => { TAPE.status = 'retrying'; chatRefresh(); setTimeout(start, Math.min(30000, 2000 * 2 ** TAPE.tries++)); });
     start();
   }
@@ -2000,7 +2007,11 @@
         .catch(() => batch.forEach((a) => TAPE.queue.add(a)));
     }, 300);
   }
-  const peerOf = (uid) => CHAT.peers[uid] || TAPE.dir.get(uid) || null;
+  function peerOf(uid) {
+    const p = CHAT.peers[uid] || TAPE.dir.get(uid) || null;
+    if (p && NET.ok) p.online = CHAT.people.some((x) => x.uid === uid); // the live list is the truth
+    return p;
+  }
   /** Encrypted delivery works once both sides run TapeRelay and the other player has approved us. */
   function e2eReady(uid) { const p = peerOf(uid); return TAPE.status === 'ready' && !!p && !!p.tr && TAPE.readyBy.has(p.tr); }
   const e2eState = (uid) => (e2eReady(uid) ? 'on' : TAPE.status === 'ready' && peerOf(uid) && !peerOf(uid).tr ? 'peer' : TAPE.status === 'ready' ? 'wait' : 'off');
@@ -2174,6 +2185,7 @@
     }
     if (a === 'ch-back') { CHAT.page = null; chatPageMount(true); return true; }
     if (a === 'ch-room') { CHAT.page = el.dataset.room; OFFER.open = false; chatPageMount(true); return true; }
+    if (a === 'copy-addr') { try { navigator.clipboard.writeText(ME.address || ''); } catch (e) {} toast('Wallet address copied'); return true; }
     if (a === 'ch-tr-copy') { try { navigator.clipboard.writeText(TAPE.account || ''); } catch (e) {} toast('Your TapeRelay address is copied'); return true; }
     return false;
   }
@@ -2196,6 +2208,33 @@
     }
   }, 1000);
 
+  // ---------- bottom navigation on phones ----------
+  function bnavInit() {
+    if ($('#bnav')) return;
+    const n = document.createElement('nav'); n.className = 'bnav'; n.id = 'bnav'; n.setAttribute('aria-label', 'Main');
+    document.body.appendChild(n); bnavUpdate();
+  }
+  function bnavUpdate() {
+    const n = $('#bnav'); if (!n) return;
+    const id = current(), find = id === 'chat' && CHAT.find;
+    const total = Object.values(CHAT.unread).reduce((a, b) => a + b, 0);
+    const tab = (k, ic, label, on, extra = '') => `<button class="bn ${on ? 'on' : ''}" data-bn="${k}" aria-label="${label}"${on ? ' aria-current="page"' : ''}><span class="bn-ic">${ic}${extra}</span><span>${label}</span></button>`;
+    n.innerHTML = `<div class="bn-bar">${tab('home', I.home, 'Home', id === 'landing' || id === 'lobby')}${tab('search', I.search, 'Search', find)}<span class="bn-gap" aria-hidden="true"></span>${tab('inbox', I.bell, 'Inbox', id === 'chat' && !find, total ? `<i class="bn-n">${total > 9 ? '9+' : total}</i>` : '')}${tab('me', I.user, 'Profile', ['security', 'settings', 'onboarding', 'signin', 'wallet'].includes(id))}</div>`
+      + `<button class="bn-plus" data-bn="new" aria-label="Create a match">${I.plus}</button>`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bn]'); if (!b) return;
+    const k = b.dataset.bn;
+    if (k === 'home') return go(S.wallet ? 'lobby' : 'landing');
+    if (k === 'new') return go(S.wallet ? 'create' : 'signin');
+    if (k === 'me') return go(S.wallet ? 'security' : 'signin');
+    CHAT.find = k === 'search';
+    if (CHAT.find) CHAT.page = null;
+    else { CHAT.q = ''; if (innerWidth <= 760) CHAT.page = null; }
+    go('chat');
+    if (CHAT.find) setTimeout(() => { const q = $('#ch-q'); if (q) q.focus(); }, 80);
+  });
+
   // ---------- the Chat page: group rooms and encrypted messages ----------
   function tapePill() {
     const s = TAPE.status;
@@ -2212,23 +2251,55 @@
     if (m.kind === 'invite' || (m.kind === 'invite' && m.match)) return 'Challenge';
     return who + esc(m.text || (m.match ? 'Posted a challenge' : ''));
   }
+  const normQ = (q) => String(q || '').toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_]/g, '').slice(0, 20);
+  function seenTxt(t) {
+    if (!t) return 'offline';
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 2 ? 'seen just now' : m < 60 ? `seen ${m}m ago` : m < 1440 ? `seen ${Math.round(m / 60)}h ago` : `seen ${Math.round(m / 1440)}d ago`;
+  }
+  /** Search results from the server: every player who has ever joined, not only the ones online. */
+  function foundIn(m) {
+    const q = normQ(m.q);
+    (m.list || []).forEach((p) => { CHAT.peers[p.uid] = { ...(CHAT.peers[p.uid] || {}), ...p }; if (p.tr) tapePeer(p); });
+    if (m.list && m.list.length) tapeAllow(m.list.map((p) => p.tr).filter(Boolean));
+    if (q !== normQ(CHAT.q)) return;
+    CHAT.found = m.list || []; CHAT.foundQ = q;
+    const side = $('#ch-side'); if (side) side.innerHTML = chSide();
+  }
+  function findPlayers(q) {
+    clearTimeout(CHAT.findT);
+    if (!normQ(q)) return;
+    CHAT.findT = setTimeout(() => { if (NET.ok) NET.ws.send(JSON.stringify({ t: 'find', q: normQ(q) })); }, 180);
+  }
   function chSide() {
-    const q = (CHAT.q || '').toLowerCase();
+    const q = normQ(CHAT.q);
     const room = CHAT.page;
+    const row = (p, sub, at, n, lock) => `<button class="ch-row ${room === 'dm:' + p.uid ? 'on' : ''}" data-act="ch-room" data-room="dm:${p.uid}"><span class="ch-av">${av(p, 'sm')}<i class="${p.online ? 'on' : ''}"></i></span><span class="ch-tt"><b>@${esc(p.user)} ${flag(p.country || 'US')}</b><small>${lock ? `<span class="ch-lk">${I.lock}</span>` : ''}${sub}</small></span><span class="ch-r">${at ? `<time>${hhmm(at)}</time>` : ''}${n ? `<i class="cx-n">${n}</i>` : ''}</span></button>`;
+    if (q) {
+      const seen = new Map();
+      const add = (p) => { if (p && p.uid && p.uid !== NET.uid && (p.user || '').includes(q)) seen.set(p.uid, { ...(seen.get(p.uid) || {}), ...p }); };
+      CHAT.people.forEach((p) => add({ ...p, online: true }));
+      Object.values(CHAT.peers).forEach(add);
+      if (CHAT.foundQ === q) CHAT.found.forEach(add);
+      const list = [...seen.values()].sort((a, b) => (a.user === q ? -1 : 0) - (b.user === q ? -1 : 0) || (a.user.startsWith(q) ? -1 : 0) - (b.user.startsWith(q) ? -1 : 0) || (b.online ? 1 : 0) - (a.online ? 1 : 0) || (b.seen || 0) - (a.seen || 0));
+      const wait = NET.ok && CHAT.foundQ !== q;
+      return `<div class="ch-sec">Players matching “${esc(q)}”${wait ? '<span class="spin ch-spin"></span>' : ''}</div>`
+        + (list.length ? list.map((p) => row(p, `${p.online ? '<span class="g">online</span>' : seenTxt(p.seen)} · ${recTxt(p.rec)}`, 0, CHAT.unread['dm:' + p.uid], !!p.tr)).join('')
+          : `<p class="ch-none">${wait ? 'Searching…' : NET.ok ? `No player called @${esc(q)}. Check the spelling.` : 'Connect to the game server to search all players.'}</p>`);
+    }
     const mid = myMatchId(), opp = mid ? G().opp : null;
     const la = lastOf('arena');
-    const groups = `<div class="ch-sec">Group chats</div>
-      <button class="ch-row ${room === 'arena' ? 'on' : ''}" data-act="ch-room" data-room="arena"><span class="ch-ico arena">${I.chat}</span><span class="ch-tt"><b>Arena <em>everyone</em></b><small>${la ? (la.kind === 'invite' && la.match ? '⚔ @' + esc(la.user) + ' posted a challenge' : '@' + esc(la.user) + ': ' + esc(la.text || '')) : 'Say hello to the arena'}</small></span><span class="ch-r">${la ? `<time>${hhmm(la.at)}</time>` : ''}${unr('arena')}<span class="ch-on">${NET.ok ? NET.online : 0} online</span></span></button>
+    const groups = CHAT.find ? '' : `<div class="ch-sec">Group chats</div>
+      <button class="ch-row ${room === 'arena' ? 'on' : ''}" data-act="ch-room" data-room="arena"><span class="ch-ico arena">${I.chat}</span><span class="ch-tt"><b>Arena <em>everyone</em></b><small>${la ? (la.kind === 'invite' && la.match ? '@' + esc(la.user) + ' posted a challenge' : '@' + esc(la.user) + ': ' + esc(la.text || '')) : 'No messages yet'}</small></span><span class="ch-r">${la ? `<time>${hhmm(la.at)}</time>` : ''}${unr('arena')}<span class="ch-on">${NET.ok ? NET.online : 0} online</span></span></button>
       ${mid ? `<button class="ch-row ${room === mid ? 'on' : ''}" data-act="ch-room" data-room="${mid}"><span class="ch-ico match">${I.swords}</span><span class="ch-tt"><b>Match room <em>${esc(mid)}</em></b><small>${opp ? 'You and @' + esc(opp.user) : 'Your current match'}</small></span><span class="ch-r">${unr(mid)}</span></button>` : ''}`;
     const threads = Object.keys(CHAT.rooms).filter((k) => k.startsWith('dm:') && CHAT.rooms[k].length)
-      .map((k) => ({ uid: k.slice(3), last: lastOf(k) })).sort((a, b) => b.last.at - a.last.at)
-      .filter((t) => !q || ((peerOf(t.uid) || {}).user || '').toLowerCase().includes(q));
-    const row = (p, sub, at, n, lock) => `<button class="ch-row ${room === 'dm:' + p.uid ? 'on' : ''}" data-act="ch-room" data-room="dm:${p.uid}"><span class="ch-av">${av(p, 'sm')}<i class="${p.online ? 'on' : ''}"></i></span><span class="ch-tt"><b>@${esc(p.user)} ${flag(p.country || 'US')}</b><small>${lock ? `<span class="ch-lk">${I.lock}</span>` : ''}${sub}</small></span><span class="ch-r">${at ? `<time>${hhmm(at)}</time>` : ''}${n ? `<i class="cx-n">${n}</i>` : ''}</span></button>`;
-    const dms = `<div class="ch-sec">Direct messages <span class="ch-e2e">${I.lock}end-to-end encrypted</span></div>`
-      + (threads.length ? threads.map((t) => row(peerOf(t.uid) || { uid: t.uid, user: t.last.user, country: t.last.country }, preview(t.last), t.last.at, CHAT.unread['dm:' + t.uid], t.last.e2e)).join('') : (S.wallet ? '<p class="ch-none">No conversations yet. Pick someone below.</p>' : `<p class="ch-none">Sign in to message other players.</p><button class="btn pri sm" style="margin:0 12px 8px" data-go="signin">Sign in</button>`));
-    const online = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid && !threads.some((t) => t.uid === p.uid) && (!q || p.user.toLowerCase().includes(q)));
-    const on = `<div class="ch-sec">Online now</div>` + (online.length ? online.map((p) => row({ ...p, online: true }, p.tr ? 'Start an encrypted chat' : 'Start a chat', 0, 0, !!p.tr)).join('') : '<p class="ch-none">Nobody else is online right now.</p>');
-    return groups + dms + on;
+      .map((k) => ({ uid: k.slice(3), last: lastOf(k) })).sort((a, b) => b.last.at - a.last.at);
+    const dms = CHAT.find ? '' : `<div class="ch-sec">Private messages <span class="ch-e2e">${I.lock}encrypted</span></div>`
+      + (threads.length ? threads.map((t) => row(peerOf(t.uid) || { uid: t.uid, user: t.last.user, country: t.last.country }, preview(t.last), t.last.at, CHAT.unread['dm:' + t.uid], t.last.e2e)).join('') : (S.wallet ? '<p class="ch-none">No conversations yet. Search for a player by username, or pick someone online.</p>' : `<p class="ch-none">Sign in to message other players.</p><button class="btn pri sm" style="margin:0 12px 8px" data-go="signin">Sign in</button>`));
+    const online = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid && (CHAT.find || !threads.some((t) => t.uid === p.uid)));
+    const on = `<div class="ch-sec">Online now</div>` + (online.length ? online.map((p) => row({ ...p, online: true }, recTxt(p.rec), 0, 0, !!p.tr)).join('') : '<p class="ch-none">Nobody else is online right now.</p>');
+    const hint = CHAT.find ? `<p class="ch-hint">Type a username to find any player, online or not.</p>` : '';
+    return hint + groups + dms + on;
   }
   function chHead(room) {
     if (room === 'arena') {
@@ -2241,16 +2312,22 @@
       const badge = st === 'on' ? `<span class="ch-badge on" title="Sealed in your browser with X25519 + XChaCha20-Poly1305, carried by TapeRelay">${I.lock}End-to-end encrypted · TapeRelay</span>`
         : st === 'wait' ? `<span class="ch-badge wait" title="Waiting for @${esc(p.user)}'s browser to approve you on TapeRelay. Until then messages go through the game server.">${I.lock}Securing the chat…</span>`
           : `<span class="ch-badge off" title="${esc(p.user)} is not on TapeRelay yet, so messages go through the game server.">Not encrypted yet</span>`;
-      return `<div class="ch-h"><button class="ch-back" data-act="ch-back" aria-label="All chats">${I.chevL}</button><span class="ch-av lg">${av(p, 'sm')}<i class="${p.online ? 'on' : ''}"></i></span><div class="ch-ht"><b>@${esc(p.user)} ${flag(p.country || 'US')}</b><small>${p.online ? '<span class="g">online</span>' : 'offline'} · ${esc(regionName(p.country || 'US'))}</small></div>${badge}</div>`;
+      return `<div class="ch-h"><button class="ch-back" data-act="ch-back" aria-label="All chats">${I.chevL}</button><span class="ch-av lg">${av(p, 'sm')}<i class="${p.online ? 'on' : ''}"></i></span><div class="ch-ht"><b>@${esc(p.user)} ${flag(p.country || 'US')}</b><small>${p.online ? '<span class="g">online</span>' : seenTxt(p.seen)} · ${recTxt(p.rec)}</small></div>${badge}</div>`;
     }
     const opp = G().opp;
     return `<div class="ch-h"><button class="ch-back" data-act="ch-back" aria-label="All chats">${I.chevL}</button><span class="ch-ico match lg">${I.swords}</span><div class="ch-ht"><b>Match room · ${esc(room)}</b><small>${opp ? 'You and @' + esc(opp.user) : 'Only the two players'}</small></div></div>`;
+  }
+  /** Says plainly whether this chat is encrypted right now. */
+  function e2eNote(uid) {
+    const u = esc((peerOf(uid) || {}).user || 'player'), st = e2eState(uid);
+    if (st === 'on') return `<div class="ch-e2e-note">${I.lock}<span>End-to-end encrypted over <b>TapeRelay</b>. Only you and @${u} can read these messages.</span></div>`;
+    return `<div class="ch-e2e-note off">${I.lock}<span>${st === 'wait' ? `Setting up encryption with @${u}.` : `@${u} hasn't connected to TapeRelay yet.`} Until then, messages go through the game server.</span></div>`;
   }
   function chMain() {
     const room = CHAT.page;
     if (!room) return `<div class="ch-blank"><div class="ch-orb">${I.lock}</div><b>Pick a chat</b><small>Talk to everyone in the Arena, or open a private chat. Private messages are end-to-end encrypted over <b>TapeRelay</b>, TapeOut's relay network on X Layer. Not even Chess Arena can read them.</small></div>`;
     const dm = room.startsWith('dm:');
-    const banner = dm ? `<div class="ch-e2e-note">${I.lock}<span>Messages and match proposals in this chat are sealed in your browser and carried by <b>TapeRelay</b>. Only you and @${esc((peerOf(room.slice(3)) || {}).user || 'player')} can read them.</span></div>` : '';
+    const banner = dm ? e2eNote(room.slice(3)) : '';
     const form = dm
       ? `<form class="cx-form ch-form" data-room="${room}"><button type="button" class="cx-chal" data-act="offer-open" title="Propose a match" aria-label="Propose a match">${I.swords}</button><input class="cx-in" maxlength="1000" data-ph="Encrypted message" placeholder="${S.wallet ? 'Encrypted message' : 'Sign in to chat'}" autocomplete="off" aria-label="Message"><button class="cx-send" type="submit" aria-label="Send">${I.send}</button></form>`
       : chatForm(room, room === 'arena' ? 'Message the arena' : 'Message your opponent');
@@ -2267,7 +2344,7 @@
     if (room && room.startsWith('dm:')) {
       const uid = room.slice(3), p = peerOf(uid) || { user: 'player', country: 'US' };
       const agreed = (CHAT.rooms[room] || []).filter((m) => m.kind === 'offer').map((m) => ({ m, ...offerThread(room, m.data.oid) })).filter((x) => x.reply && x.reply.data.ok && !x.invite);
-      return `<div class="ch-card ch-prof">${av(p, 'lg')}<b>@${esc(p.user)}</b><small>${flag(p.country || 'US')}${esc(regionName(p.country || 'US'))} · ${p.online ? '<span class="g">online</span>' : 'offline'}</small>
+      return `<div class="ch-card ch-prof">${av(p, 'lg')}<b>@${esc(p.user)}</b><small>${flag(p.country || 'US')}${esc(regionName(p.country || 'US'))} · ${p.online ? '<span class="g">online</span>' : seenTxt(p.seen)}</small><span class="ch-rec">${recTxt(p.rec)}</span>
         <button class="btn pri sm block" data-act="offer-open">${I.swords} Propose a match</button></div>
         ${agreed.length ? `<div class="ch-card"><h4>${I.clock} Agreed matches</h4>${agreed.map((x) => `<div class="ch-ag"><b>${fmt$(x.m.data.stake)} USDT · ${esc(x.m.data.tc)}</b><small>${whenLabel(x.m.data.at)}</small><span class="of-cd" data-at="${x.m.data.at || Date.now()}">${x.m.data.at ? countdown(x.m.data.at) : 'Due now'}</span></div>`).join('')}</div>` : ''}
         ${enc}`;
@@ -2279,8 +2356,8 @@
   function chatPage() {
     if (CHAT.page === undefined) CHAT.page = innerWidth > 760 ? 'arena' : null;
     return `<div class="ch ${CHAT.page ? 'sel' : ''}" id="ch">
-      <aside class="ch-side card"><div class="ch-side-h"><h2>Chat</h2>${tapePill()}</div>
-        <label class="ch-search">${I.search}<input id="ch-q" placeholder="Search players" autocomplete="off" value="${esc(CHAT.q || '')}"></label>
+      <aside class="ch-side card"><div class="ch-side-h"><h2>${CHAT.find ? 'Find players' : 'Chat'}</h2>${tapePill()}</div>
+        <label class="ch-search">${I.search}<input id="ch-q" type="search" placeholder="Search by username" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(CHAT.q || '')}"></label>
         <div class="ch-scroll" id="ch-side">${chSide()}</div></aside>
       <section class="ch-main card" id="ch-main" data-room="${CHAT.page || ''}">${chMain()}</section>
       <aside class="ch-info" id="ch-info">${chInfo()}</aside>
@@ -2290,19 +2367,24 @@
   function chatPageMount(roomChanged) {
     const root = $('#ch'); if (!root) return;
     root.classList.toggle('sel', !!CHAT.page);
+    document.body.classList.toggle('ch-in', !!CHAT.page);
     const side = $('#ch-side'); if (side) { const y = side.scrollTop; side.innerHTML = chSide(); side.scrollTop = y; }
     const pill = root.querySelector('.tr-pill'); if (pill) pill.outerHTML = tapePill();
     const main = $('#ch-main');
     if (main && (roomChanged || main.dataset.room !== (CHAT.page || ''))) {
       main.dataset.room = CHAT.page || ''; main.innerHTML = chMain();
       if (CHAT.page) { CHAT.unread[CHAT.page] = 0; const l = main.querySelector('.cx-list'); if (l) l.scrollTop = l.scrollHeight; if (innerWidth > 760) { const i = main.querySelector('.cx-in'); if (i) i.focus(); } }
-    } else if (main && CHAT.page) { const h = main.querySelector('.ch-h'); if (h) h.outerHTML = chHead(CHAT.page); }
+    } else if (main && CHAT.page) {
+      const h = main.querySelector('.ch-h'); if (h) h.outerHTML = chHead(CHAT.page);
+      const n = main.querySelector('.ch-e2e-note'); if (n && CHAT.page.startsWith('dm:')) n.outerHTML = e2eNote(CHAT.page.slice(3));
+    }
     const info = $('#ch-info'); if (info) info.innerHTML = chInfo();
     renderChatLists();
   }
   function chatRefresh() { if (current() === 'chat') chatPageMount(false); }
+  function tapeChanged() { chatRefresh(); if (current() === 'security') render(); }
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'ch-q') { CHAT.q = e.target.value; const side = $('#ch-side'); if (side) side.innerHTML = chSide(); }
+    if (e.target.id === 'ch-q') { CHAT.q = e.target.value; findPlayers(CHAT.q); const side = $('#ch-side'); if (side) side.innerHTML = chSide(); }
     if (e.target.id === 'of-time') { OFFER.time = e.target.value; OFFER.when = 'time'; document.querySelectorAll('.of-chip[data-g="when"]').forEach((b) => b.classList.remove('on')); e.target.closest('.of-time').classList.add('on'); }
   });
 
@@ -2466,14 +2548,14 @@
       <section class="sc sc1" data-n="1">
         <img class="in-logo" src="img/logo-full.png" alt="">
         <h1 class="in-title">${letters('Chess Arena')}</h1>
-        <p class="in-tag"><span>Skill,</span> <span>not luck.</span></p>
+        <p class="in-tag"><span>Staked chess</span> <span>on X Layer.</span></p>
       </section>
       <section class="sc sc2" data-n="2">
         <p class="in-kicker">Two players · one stake</p>
         <div class="in-duel">
-          <div class="in-p l">${av(you, 'xl')}<b>@${you.user}</b><small>${flag(you.country)}China · ${you.rating}</small><span class="in-chip">${I.usdt}50 USDT</span></div>
+          <div class="in-p l">${av(you, 'xl')}<b>@${you.user}</b><small>${flag(you.country)}China</small><span class="in-chip">${I.usdt}50 USDT</span></div>
           <div class="in-vs">VS</div>
-          <div class="in-p r">${av(them, 'xl')}<b>@${them.user}</b><small>${flag(them.country)}United States · ${them.rating}</small><span class="in-chip">${I.usdt}50 USDT</span></div>
+          <div class="in-p r">${av(them, 'xl')}<b>@${them.user}</b><small>${flag(them.country)}United States</small><span class="in-chip">${I.usdt}50 USDT</span></div>
         </div>
         <div class="in-pot">${I.lock}<span>Locked in escrow on X Layer</span><b>${I.usdt}<em class="in-c1">0</em> USDT</b></div>
       </section>
@@ -2489,40 +2571,40 @@
       <section class="sc scdm" data-n="4">
         <p class="in-kicker">Private messages · end-to-end encrypted</p>
         <div class="dm-stage">
-          <div class="dm-ph l"><div class="dm-ph-h">${av(you, 'sm')}<span><b>@${you.user} ${flag(you.country)}</b><small>${I.lock}encrypted</small></span></div><div class="dm-feed" id="dm-l"></div><div class="dm-in"><span>Message</span><i>${I.send}</i></div><em class="dm-who">${flag(them.country)}@${them.user}'s phone</em></div>
+          <div class="dm-ph l"><div class="dm-sb"><b>21:04</b><span><i></i><i></i><i></i><em></em></span></div><div class="dm-ph-h">${av(them, 'sm')}<span><b>@${them.user} ${flag(them.country)}</b><small>${I.lock}end-to-end encrypted</small></span></div><div class="dm-feed" id="dm-l"><span class="dm-day">Yesterday</span><div class="dm-b old"><p>gg. That endgame was close</p></div><div class="dm-b me old"><p>Too close. Rematch soon</p></div><span class="dm-day">Today</span></div><div class="dm-in"><span>Message</span><i>${I.send}</i></div><em class="dm-who">${flag(you.country)}@${you.user}</em></div>
           <div class="dm-relay"><div class="dm-wire"></div><div class="dm-node">${I.chip}<b>TapeRelay</b><small>by TapeOut</small></div><div class="dm-pk" id="dm-pk"></div></div>
-          <div class="dm-ph r"><div class="dm-ph-h">${av(them, 'sm')}<span><b>@${them.user} ${flag(them.country)}</b><small>${I.lock}encrypted</small></span></div><div class="dm-feed" id="dm-r"></div><div class="dm-in"><span>Message</span><i>${I.send}</i></div><em class="dm-who">${flag(you.country)}@${you.user}'s phone</em></div>
+          <div class="dm-ph r"><div class="dm-sb"><b>21:04</b><span><i></i><i></i><i></i><em></em></span></div><div class="dm-ph-h">${av(you, 'sm')}<span><b>@${you.user} ${flag(you.country)}</b><small>${I.lock}end-to-end encrypted</small></span></div><div class="dm-feed" id="dm-r"><span class="dm-day">Yesterday</span><div class="dm-b me old"><p>gg. That endgame was close</p></div><div class="dm-b old"><p>Too close. Rematch soon</p></div><span class="dm-day">Today</span></div><div class="dm-in"><span>Message</span><i>${I.send}</i></div><em class="dm-who">${flag(them.country)}@${them.user}</em></div>
         </div>
         <div class="dm-seal"><span>${I.lock}<b>Sealed in the browser</b></span><span>X25519 · XChaCha20-Poly1305</span><span>The relay only sees ciphertext</span></div>
       </section>
       <section class="sc scgr" data-n="5">
         <p class="in-kicker">The Arena · group chat</p>
         <div class="gr-room">
-          <div class="gr-h"><span class="gr-ic">${I.chat}</span><span><b>Arena</b><small>Everyone, everywhere</small></span><span class="gr-on"><i></i><em class="in-c4">0</em> online</span></div>
+          <div class="gr-h"><span class="gr-ic">${I.chat}</span><span><b>Arena</b><small>Group chat</small></span><span class="gr-on"><i></i><em class="in-c4">0</em> online</span></div>
           <div class="gr-ppl">${[['adaeze', 'KE'], ['sumi_ink', 'JP'], ['tobi_gm', 'GH'], ['mei_chen', 'CN'], ['kingslayer', 'US'], ['lucas_br', 'BR'], ['priya_k', 'IN']].map(([u, c], i) => `<span style="--p:${i}">${av({ user: u }, 'sm')}${flag(c)}</span>`).join('')}</div>
           <div class="gr-feed">
-            <div class="gm" style="--m:0">${av({ user: 'adaeze' }, 'sm')}<p><b>@adaeze ${flag('KE')}</b>GM from Nairobi ☀️</p></div>
+            <div class="gm" style="--m:0">${av({ user: 'adaeze' }, 'sm')}<p><b>@adaeze ${flag('KE')}</b>gm from Nairobi</p></div>
             <div class="gm" style="--m:1">${av({ user: 'sumi_ink' }, 'sm')}<p><b>@sumi_ink ${flag('JP')}</b>Anyone for blitz? 10 USDT</p></div>
             <div class="gm inv" style="--m:2"><span>${I.swords}<b>@tobi_gm ${flag('GH')}</b> CA-4K2M8P · ${I.usdt}10 · 1+0</span><i>Accept</i></div>
-            <div class="gm" style="--m:3">${av({ user: 'mei_chen' }, 'sm')}<p><b>@mei_chen ${flag('CN')}</b>Accepted! gl hf 🤝</p></div>
+            <div class="gm" style="--m:3">${av({ user: 'mei_chen' }, 'sm')}<p><b>@mei_chen ${flag('CN')}</b>Accepted. gl hf</p></div>
           </div>
         </div>
       </section>
       <section class="sc sc4" data-n="6">
-        <p class="in-kicker">Everything in one arena</p>
+        <p class="in-kicker">What's inside</p>
         <div class="in-feats">
           <div class="in-f" style="--d:0"><h5>${I.lock}Chat · TapeRelay</h5>
             <div class="in-msgs">
               <div class="im" style="--m:0">${av(them, 'sm')}<p><b>@jake_nyc ${flag('US')}</b>Rematch at 21:00? 50 each<time>18:42</time></p></div>
-              <div class="im me" style="--m:1"><p><b>@lin_wei ${flag('CN')}</b>Deal 🤝<time>18:42</time></p>${av(you, 'sm')}</div>
+              <div class="im me" style="--m:1"><p><b>@lin_wei ${flag('CN')}</b>Deal<time>18:42</time></p>${av(you, 'sm')}</div>
               <div class="im inv" style="--m:2"><span>${I.lock}Group chat + encrypted DMs</span><i>Open</i></div>
             </div></div>
           <div class="in-f" style="--d:1"><h5>${I.arrow}Slide to stake</h5>
             <div class="in-s2"><div class="s2-fill"></div><span>Slide to deposit 50 USDT</span><i>${I.arrow}</i></div>
             ${chevron([['You stake', '50'], ['Pot', '100'], ['Winner', '100']], 'USDT')}</div>
-          <div class="in-f" style="--d:2"><h5>${I.chip}Verified by TapeOut</h5>
+          <div class="in-f" style="--d:2"><h5>${I.chip}MoveCheck circuit</h5>
             <div class="in-gates">${'<i></i>'.repeat(60)}</div>
-            <b class="in-g"><em class="in-c3">0</em> NAND gates</b><small>check every move, on X Layer</small></div>
+            <b class="in-g"><em class="in-c3">0</em> NAND gates</b><small>check every move</small></div>
           <div class="in-f" style="--d:3"><h5>${I.xlayer}Settles on X Layer</h5>
             <div class="in-pay"><span class="ip-pot">${I.lock}Pot ${I.usdt}100</span><span class="ip-arrow">${I.arrow}</span><span class="ip-to">${av(you, 'sm')}@lin_wei ${flag('CN')}</span></div>
             <div class="in-fee"><b>0%</b><small>fee at launch</small></div></div>
@@ -2563,22 +2645,22 @@
     requestAnimationFrame(step);
   }
   /** Intro: one private message leaves a phone, crosses TapeRelay as ciphertext, and is decrypted on the other phone. */
-  function introDm(el, side, text, offer) {
+  function introDm(el, side, text, offer, ms = 700) {
     return new Promise((res) => {
       const from = el.querySelector(side === 'l' ? '#dm-l' : '#dm-r'), to = el.querySelector(side === 'l' ? '#dm-r' : '#dm-l');
       const card = (mine) => `<div class="dm-of"><div class="dm-of-h">${I.swords}<b>Match proposal</b></div><div class="dm-of-m">${I.usdt}<b>50</b><small>USDT each</small><span>${I.clock}21:00 · 3+2</span></div><div class="dm-of-f">${mine ? '<i class="dm-wait">Waiting for a reply…</i>' : '<i class="dm-acc">Accept</i>'}<em>${I.check}Agreed · starts in 2h 14m</em></div></div>`;
       const bubble = (mine) => { const b = document.createElement('div'); b.className = 'dm-b' + (mine ? ' me' : '') + (offer ? ' dm-card' : ''); b.innerHTML = offer ? card(mine) : '<p></p>'; return b; };
       const a = bubble(true); if (!offer) a.querySelector('p').textContent = text; from.appendChild(a); play('tick');
       const pk = el.querySelector('#dm-pk');
-      pk.className = 'dm-pk'; void pk.offsetWidth; pk.className = 'dm-pk go-' + side;
+      pk.className = 'dm-pk'; void pk.offsetWidth; pk.style.animationDuration = ms + 'ms'; pk.className = 'dm-pk go-' + side;
       const hexs = '0123456789abcdef'; let k = 0;
-      const iv = setInterval(() => { pk.textContent = '0x' + Array.from({ length: 10 }, () => hexs[(Math.random() * 16) | 0]).join(''); if (++k === 5) el.querySelector('.dm-node').classList.add('ping'); }, 70);
+      const iv = setInterval(() => { pk.textContent = '0x' + Array.from({ length: 10 }, () => hexs[(Math.random() * 16) | 0]).join(''); if (++k === 4) el.querySelector('.dm-node').classList.add('ping'); }, 60);
       setTimeout(() => {
         clearInterval(iv); el.querySelector('.dm-node').classList.remove('ping');
         const b = bubble(false); to.appendChild(b);
-        if (!offer) scrambleIn(b.querySelector('p'), text, 520);
+        if (!offer) scrambleIn(b.querySelector('p'), text, 420);
         play('pop'); res();
-      }, 980);
+      }, ms);
     });
   }
   async function playIntro(el, run) {
@@ -2598,18 +2680,18 @@
     scene(1);
     await wait(250); play('thud'); shock(el, q('.sc1 .in-logo')); shake(el);
     for (let i = 0; i < 11; i++) play('tick', 250 + i * 45);
-    play('chime', 1050);
-    await wait(2450); if (!alive()) return;
+    play('chime', 900);
+    await wait(1700); if (!alive()) return;
     // 2. the stakes
     scene(2);
-    play('pop', 420); play('pop', 520);
-    await wait(1000); play('thud'); shake(el, true); shock(el, q('.in-vs'));
-    await wait(700); if (!alive()) return;
-    q('.sc2').classList.add('lock'); play('whooshDown'); play('coin', 650); play('coin', 760);
-    await wait(650); countUp(q('.in-c1'), 100, 900, true);
-    await wait(1600); if (!alive()) return;
+    play('pop', 380); play('pop', 460);
+    await wait(750); play('thud'); shake(el, true); shock(el, q('.in-vs'));
+    await wait(450); if (!alive()) return;
+    q('.sc2').classList.add('lock'); play('whooshDown'); play('coin', 500); play('coin', 600);
+    await wait(450); countUp(q('.in-c1'), 100, 700, true);
+    await wait(1000); if (!alive()) return;
     // 3. the game
-    scene(3); await wait(950);
+    scene(3); await wait(650);
     const bd = q('.ib'), log = q('#in-log');
     const MV = [['e2', 'e4', 'e4'], ['e7', 'e5', 'e5'], ['f1', 'c4', 'Bc4'], ['b8', 'c6', 'Nc6'], ['d1', 'h5', 'Qh5'], ['g8', 'f6', 'Nf6??'], ['h5', 'f7', 'Qxf7#']];
     for (let i = 0; i < MV.length; i++) {
@@ -2621,41 +2703,42 @@
         li.innerHTML = `<span>${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'}</span><b>${san}</b><em>${I.check}ok</em>`;
         log.appendChild(li);
       }, 520);
-      await wait(i === MV.length - 2 ? 900 : 620);
+      await wait(i === MV.length - 2 ? 700 : 470);
     }
-    await wait(450); if (!alive()) return;
+    await wait(250); if (!alive()) return;
     bd.querySelector('[data-sq="e8"]').classList.add('chk');
     q('.sc3').classList.add('mate'); play('boom'); shake(el, true); shock(el, q('.in-board'));
-    await wait(1100); if (!alive()) return;
+    await wait(800); if (!alive()) return;
     q('.sc3').classList.add('won');
     play('win');
     celebrate('win', '', { banner: false, palette: INTRO_PAL });
-    countUp(q('.in-c2'), 100, 1300, true);
-    await wait(3400); if (!alive()) return;
+    countUp(q('.in-c2'), 100, 1000, true);
+    await wait(2000); if (!alive()) return;
     // 4. private messages: two players agree a time and a stake, sealed end to end over TapeRelay
+    FX.parts = []; if (FX.ctx) FX.ctx.clearRect(0, 0, FX.cv.width, FX.cv.height); // the win confetti ends with its scene
     scene(4);
-    await wait(800); if (!alive()) return;
-    for (const [side, text] of [['l', 'Rematch tonight? I want my 50 back 😄'], ['r', 'Deal. What time?'], ['l', '21:00 UTC · 50 each · 3+2?']]) {
-      await introDm(el, side, text); if (!alive()) return; await wait(220);
+    await wait(550); if (!alive()) return;
+    for (const [side, text] of [['l', 'Rematch tonight? 50 each'], ['r', 'Deal. 21:00, 3+2']]) {
+      await introDm(el, side, text); if (!alive()) return; await wait(150);
     }
     await introDm(el, 'l', null, true); if (!alive()) return;
-    await wait(500); if (!alive()) return;
-    q('#dm-r .dm-acc').classList.add('press'); play('pop');
     await wait(350); if (!alive()) return;
+    q('#dm-r .dm-acc').classList.add('press'); play('pop');
+    await wait(250); if (!alive()) return;
     el.querySelectorAll('.dm-of').forEach((x) => x.classList.add('ok')); q('.scdm').classList.add('agreed'); play('chime'); shock(el, q('.dm-node'));
-    await wait(1700); if (!alive()) return;
+    await wait(1200); if (!alive()) return;
     // 5. the group chat
     scene(5);
-    countUp(q('.in-c4'), 24, 1300);
-    [0, 1, 2, 3, 4, 5, 6].forEach((i) => play('tick', 300 + i * 90));
-    [0, 1, 2, 3].forEach((m) => play('pop', 1000 + m * 520));
-    await wait(4300); if (!alive()) return;
+    countUp(q('.in-c4'), 24, 900);
+    [0, 1, 2, 3, 4, 5, 6].forEach((i) => play('tick', 250 + i * 70));
+    [0, 1, 2, 3].forEach((m) => play('pop', 550 + m * 330));
+    await wait(2700); if (!alive()) return;
     // 6. the feature reel
     scene(6);
     [0, 1, 2, 3].forEach((d) => play('pop', 350 + d * 180));
     [0, 1, 2].forEach((m) => play('tick', 1000 + m * 550));
-    countUp(q('.in-c3'), 4130, 1800);
-    await wait(5600); if (!alive()) return;
+    countUp(q('.in-c3'), 4130, 1300);
+    await wait(3300); if (!alive()) return;
     // 7. launch
     scene(7); play('chime', 300); play('pop', 1050);
   }
@@ -2676,6 +2759,8 @@
   // ---------------- Privy ----------------
   // privy.js mounts Privy's SDK and fires "privy-state" whenever sign-in or the wallet changes.
   const shortAddr = (a) => a.slice(0, 6) + '…' + a.slice(-4);
+  /** An address that links to the X Layer explorer. */
+  function addrA(a) { if (!a) return '—'; const c = CH(); return c && c.explorer ? `<a href="${c.explorer}/address/${a}" target="_blank" rel="noopener">${shortAddr(a)} ↗</a>` : shortAddr(a); }
   // ---------------- real stakes on X Layer ----------------
   // The server says whether stakes are real (hello-ok.chain). The player's wallet only signs; the arena pays gas.
   function CH() { return NET.chain && NET.chain.enabled ? NET.chain : null; }

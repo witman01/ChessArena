@@ -195,7 +195,7 @@ try {
   await D.ready;
   await A.until((p) => p.tours && p.tours.some((t) => t.status === 'open' && t.name === 'Arena Rapid Cup'), 'open tournament');
   const T = A.tours.find((t) => t.status === 'open' && t.name === 'Arena Rapid Cup');
-  ok(T.size === 4 && T.fee === 10 && T.pool === 40 && T.prizes.join() === '28,12', 'there is always an open 4-player cup with its prize split');
+  ok(T.size === 4 && T.fee === 0 && T.pool === 0, 'there is always an open 4-player cup, free to enter');
   const four = [A, B2, C2, D];
   for (const p of four) p.send({ t: 't-join', id: T.id });
   const tv = (p) => (p.tours || []).find((t) => t.id === T.id);

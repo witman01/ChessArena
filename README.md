@@ -19,7 +19,7 @@ npm start
 
 Open http://127.0.0.1:5210. The Node server serves the app and runs live games over WebSocket (`/ws`). It is the referee: it holds every game, checks every move with chess.js, runs the clocks, and decides checkmate, stalemate, draws, resignations and timeouts.
 
-To play yourself, open two tabs, two browsers, or a private window. Each tab is its own player. Create a match in one, then open the invite link in the other.
+To play yourself, open two browsers, or a normal and a private window. Each one is its own player. On phones the app has a bottom bar: Home, Search (find players), a button to create a match, Inbox (chat) and Profile. Create a match in one, then open the invite link in the other.
 
 `npm test` plays scripted games between two simulated players and checks the referee (simulated stakes).
 `npm run test:chain` runs the same server against a local chain with the real escrow: faucet, signed deposits, a game, the payout and a refund.
@@ -27,6 +27,8 @@ To play yourself, open two tabs, two browsers, or a private window. Each tab is 
 ## Chat: group rooms and encrypted messages (TapeRelay)
 
 The Chat page (`#/chat`) has the Arena group chat, a private room for each match, and private messages between players.
+
+Players can find each other by username, online or not. The server keeps a directory of every player who has joined (public id, name, country, public TapeRelay address and their win/loss/draw record) in `server/data/players.json`, which is git-ignored. Set `PLAYERS_FILE` to keep it somewhere else, for example on a persistent disk. Profiles show this real record; there is no made-up rating.
 
 Private messages are end-to-end encrypted and carried by **TapeRelay**, TapeOut's relay network on X Layer (`@taperelay/client`, bundled into `mockup/relay.js` by `npm run build:relay` from `mockup/relay-src.mjs`):
 
@@ -44,6 +46,8 @@ Stakes go into `ChessArenaEscrow` on X Layer. Players never pay gas and never ap
 2. **Stake with one signature.** You sign a `Deposit` message (EIP-712) for exactly this match, colour and amount. The arena submits it with `depositFor` and pays the gas. The money can't go anywhere else.
 3. **Play.** Every move passes the TapeOut MoveCheck circuit; the referee signs the result.
 4. **Get paid.** The arena calls `settle` the moment the game ends. The escrow pays the winner the whole pot (0% fee) or refunds both on a draw. If the other player never stakes, the referee hands your stake straight back.
+
+Tournaments are free to enter for now. Staked tournament entries need their own escrow, which is not built yet.
 
 The arena key (`ARENA_KEY`) is the deployer, referee, relayer and faucet on testnet. It lives only in `.env` locally and in the host's private settings.
 
