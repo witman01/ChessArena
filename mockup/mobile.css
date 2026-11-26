@@ -5,7 +5,7 @@
 .stk-tok .tk { width: 16px; height: 16px; margin: 0; }
 
 @media (max-width: 760px) {
-  :root { --top-h: 56px; --bn-h: 64px; --bn-space: calc(var(--bn-h) + 34px + env(safe-area-inset-bottom)); --bn-bg: #fbfaf8; --bn-red: #e3222c; }
+  :root { --top-h: 56px; --bn-h: 64px; --bn-space: calc(var(--bn-h) + 34px + env(safe-area-inset-bottom)); --bn-bg: #fbfaf8; --bn-red: #A88462; }
   html, body { overflow-x: hidden; }
   .page { padding: 0 10px var(--bn-space) !important; }
 
@@ -48,7 +48,7 @@
 
   /* ----- bottom navigation ----- */
   .bnav { display: block; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 78; height: var(--bn-h); pointer-events: none; }
-  .bnav::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -16px; height: 46px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(227, 34, 44, .55), transparent); filter: blur(14px); }
+  .bnav::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -16px; height: 46px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(168, 132, 98, .55), transparent); filter: blur(14px); }
   .bn-bar {
     position: relative; height: 100%; display: grid; grid-template-columns: 1fr 1fr 86px 1fr 1fr; align-items: center;
     border-radius: 999px; background: var(--bn-bg); pointer-events: auto;
@@ -69,8 +69,8 @@
   .bn-plus {
     position: absolute; left: 50%; top: -25px; z-index: 1; width: 62px; height: 62px; margin-left: -31px; border-radius: 50%;
     display: grid; place-items: center; color: #fff; pointer-events: auto; -webkit-tap-highlight-color: transparent;
-    background: radial-gradient(circle at 34% 28%, #ff5d55, var(--bn-red) 52%, #b3101b);
-    box-shadow: 0 12px 26px -6px rgba(214, 22, 34, .75), inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -3px 6px rgba(120, 0, 10, .35);
+    background: radial-gradient(circle at 34% 28%, #d4b490, var(--bn-red) 52%, #7d5e40);
+    box-shadow: 0 12px 26px -6px rgba(124, 94, 64, .7), inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -3px 6px rgba(70, 48, 28, .35);
     transition: transform .2s cubic-bezier(.3, 1.6, .5, 1);
   }
   .bn-plus svg { width: 28px; height: 28px; }
