@@ -76,7 +76,7 @@ createRoot(mount).render(
       loginMethods: ['google'],
       appearance: {
         theme: document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light',
-        accentColor: '#2D3327',
+        accentColor: '#3A2418',
         logo: new URL('img/logo-full.png', location.href).href,
         landingHeader: 'Sign in to Chess Arena',
         loginMessage: 'Stake, play and get paid on X Layer',

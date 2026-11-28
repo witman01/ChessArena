@@ -192,10 +192,12 @@
 
   let saved = {};
   try { saved = JSON.parse(store.get('ca.profile') || '{}') || {}; } catch (e) {}
+  if (/^guest/.test(saved.user || '')) saved.user = ''; // an automatic name from before sign-in: the player still has to choose one
   let guest = ''; try { guest = sessionStorage.getItem('ca.guest') || ''; if (!guest) { guest = 'guest_' + (1000 + Math.floor(Math.random() * 9000)); sessionStorage.setItem('ca.guest', guest); } } catch (e) { guest = 'guest'; }
-  const ME = { user: saved.user || guest, country: saved.country || 'US', avatar: saved.avatar || '', rec: { w: 0, l: 0, d: 0 } };
+  const ME = { user: saved.user || guest, country: saved.country || 'US', avatar: saved.avatar || '', rec: { w: 0, l: 0, d: 0 }, hist: [] };
   // Only used for practice games, so it is clearly a bot, never a stranger.
   const OPP = { user: 'practice_bot', country: 'US', rating: 1200, avatar: 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=arena&radius=50' };
+  const PV_IC = '<img class="pv-ic" src="img/privy.png" alt="">';
   const NAMECHK = { user: '', ok: null, t: 0 }; // the server's answer to "is this username free?"
   const MATCHES = [
     { id: 'CA-7F3K9Q', stake: 50, tc: '5+0', user: 'kingslayer', country: 'US', rating: 1640, st: 'wait' },
@@ -246,6 +248,20 @@
     return `<div class="who">${av(ME)}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · ${recTxt(ME.rec)}</small></div></div>
       <div class="wallet-chip" title="${esc(ME.address || '')}"><span class="wc-dot"></span>${ME.walletKind || 'Privy wallet'}<span class="mono">${ME.address ? shortAddr(ME.address) : 'creating…'}</span><span class="sp"></span><span class="bal">${I.usdt}${ME.usdt == null ? '—' : fmt$(ME.usdt)}</span></div>
       ${CH() ? `<div class="faucet-row"><small>${CH().symbol} · ${esc(CH().name)}</small><button class="btn ghost sm" data-act="faucet">Get ${CH().faucet} ${CH().symbol}</button></div>` : ''}`;
+  }
+  /** The wallet card: balance, address and free test money. */
+  function moneyCard(full) {
+    const c = CH(), sym = c ? esc(c.symbol) : 'USDT';
+    return `<div class="money-card">
+      <div class="mc-top">${full ? `<small class="mc-l">${esc(ME.walletKind || 'Wallet')}</small>` : `<span class="mc-who">${av(ME, 'sm')}<b>@${esc(ME.user)}</b></span>`}<span class="mc-net"><i></i>${c ? esc(c.name) : 'X Layer'}</span></div>
+      <small class="mc-l">Balance</small>
+      <div class="mc-bal">${I.usdt}<b data-bal>${ME.usdt == null ? '—' : fmt$(ME.usdt)}</b><em>${sym}</em></div>
+      <div class="mc-row faucet-row">
+        <button class="mc-addr" data-act="copy-addr" ${ME.address ? '' : 'disabled'}><span class="mono">${ME.address ? shortAddr(ME.address) : 'creating wallet…'}</span>${I.copy}</button>
+        ${c ? `<button class="btn mc-btn" data-act="faucet">+ ${c.faucet} ${sym}</button>` : ''}
+      </div>
+      ${full && ME.address && c && c.explorer ? `<a class="mc-ex" href="${c.explorer}/address/${ME.address}" target="_blank" rel="noopener">View on the explorer ${I.ext}</a>` : ''}
+    </div>`;
   }
   const pcard = (p, side, extra = '') => `<div class="pcard">${av(p, 'lg')}<b>@${p.user}</b><small>${flag(p.country)}${pRec(p)} · ${side}</small>${extra}</div>`;
 
@@ -310,7 +326,7 @@
         <img class="auth-logo" src="img/logo-full.png" alt="Chess Arena">
         <h2>Welcome to the Arena</h2>
         <p class="muted">Sign in or create an account to stake and play.</p>
-        <button class="btn pri lg block" data-act="privy">${PRIVY_ON ? I.privy + ' Continue with Privy' : 'Continue ' + I.arrow}</button>
+        <button class="btn pri lg block pv-btn" data-act="privy">${PRIVY_ON ? PV_IC + 'Continue with Privy' : 'Continue ' + I.arrow}</button>
         <p class="note">${PRIVY_ON ? 'Sign in with Google. Privy creates a secure wallet for you on X Layer automatically: no seed phrase, no existing wallet needed.' : 'We create a wallet for you in this browser, with free test USDT to stake. No seed phrase, no existing wallet needed. Google sign-in is coming back soon.'}</p>
       </section></div>`;
     },
@@ -340,26 +356,28 @@
     },
 
     lobby() {
-      return `<div class="split">
-        <section class="card">
-          ${signedIn()}
-          <button class="btn pri lg block quick-btn" data-act="quick">${I.arrow}<span><b>Quick match</b><small>${fmt$(S.quickStake || 10)} USDT · 3+2 · we find you an opponent</small></span></button>
-          <div class="tabs"><button class="btn ghost sm" data-go="create">Create Match</button><button class="btn ghost sm" data-go="join">Join Match</button><button class="btn ghost sm" data-go="tournaments">Tournaments</button></div>
-          <label class="field"><span>Join by match ID</span><input class="input mono" id="lobby-id" placeholder="CA-7F3K9Q" autocomplete="off"></label>
-          <button class="btn pri block" data-act="find">Find match</button>
-          <button class="btn ghost block" style="margin-top:8px" data-act="practice">Practice against the bot</button>
-          <button class="btn ghost block" style="margin-top:8px" data-go="chat">${I.chat} Chat and private messages</button>
-          <div class="hr"></div>
-          <p class="note" style="margin:0">${CH() ? `Stakes go into the escrow contract on ${esc(CH().name)}. You sign once, the arena pays the gas, and the winner is paid the moment the game ends.` : 'Stakes go into the escrow contract. The winner is paid the moment the game ends.'}</p>
+      const tile = (attr, ic, t, d) => `<button class="hm-tile" ${attr}><span class="hm-ic">${ic}</span><b>${t}</b><small>${d}</small></button>`;
+      return `<div class="split home">
+        <section class="home-main">
+          ${S.wallet ? moneyCard() : `<div class="money-card mc-out"><small class="mc-l">Chess Arena</small><h3>Play chess for real stakes</h3><p>Sign in with Google. You get a wallet and free test USDT.</p><button class="btn mc-btn" data-go="signin">Sign in ${I.arrow}</button></div>`}
+          <button class="quick-cta" data-act="quick"><span class="qc-ic">${I.arrow}</span><span class="qc-t"><b>Quick match</b><small>${fmt$(S.quickStake || 10)} USDT · 3+2 · we find you an opponent</small></span></button>
+          <div class="hm-grid">
+            ${tile('data-go="create"', I.plus, 'Create', 'Your stake and clock')}
+            ${tile('data-go="join"', I.link, 'Join', 'With a match ID')}
+            ${tile('data-go="tournaments"', I.trophy, 'Tournaments', 'Free to enter')}
+            ${tile('data-act="practice"', I.chip, 'Practice', 'Against the bot')}
+          </div>
+          <div class="hm-join"><input class="input mono" id="lobby-id" placeholder="Match ID, like CA-7F3K9Q" autocomplete="off"><button class="btn pri" data-act="find">Join</button></div>
+          <p class="hm-note">${I.lock}<span>${CH() ? `Stakes sit in the escrow contract on ${esc(CH().name)}. The arena pays the gas and the winner is paid when the game ends.` : 'Stakes sit in the escrow contract. The winner is paid when the game ends.'}</span></p>
         </section>
         ${matchesCard()}
       </div>`;
     },
 
     create() {
-      return `<div class="split">
+      return `<div class="split cr">
         <section class="card">
-          ${signedIn()}
+          <div class="cr-head"><div><h2>New match</h2><small>Pick a stake and a clock, then send the link.</small></div><span class="cr-bal">${I.usdt}<b data-bal>${ME.usdt == null ? '—' : fmt$(ME.usdt)}</b></span></div>
           <div class="stk" id="stk">
             <div class="stk-top"><span>Stake per player</span><span class="stk-tok">${I.usdt}${CH() ? esc(CH().symbol) : 'USDT'}</span></div>
             <div class="stk-main">
@@ -374,7 +392,7 @@
           <div class="field"><span>Time control</span><div class="seg full" data-group="tc">${['1+0', '3+2', '5+0', '10+0'].map((v) => `<button data-v="${v}" class="${v === S.tc ? 'on' : ''}">${v}</button>`).join('')}</div></div>
           <div class="field"><span>Your colour</span><div class="seg full" data-group="color">${[['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(([v, n]) => `<button data-v="${v}" class="${(S.color || 'w') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
           <label class="post-chk"><input type="checkbox" id="post-chat" ${S.postChat !== false ? 'checked' : ''}><span>Also post it to the group chat, so anyone can take it</span></label>
-          <button class="btn pri block lg" style="margin-top:12px" data-act="gen">Create match ${I.arrow}</button>
+          <div class="cr-go"><button class="btn pri block lg" data-act="gen">Create match ${I.arrow}</button></div>
           <div id="gen-out"></div>
         </section>
         ${matchesCard()}
@@ -640,6 +658,34 @@
     },
 
     security() {
+      const c = CH(), h = ME.hist || [];
+      const won = h.filter((x) => x.net > 0).reduce((a, x) => a + x.net, 0), lost = h.filter((x) => x.net < 0).reduce((a, x) => a - x.net, 0), net = won - lost;
+      const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
+      const row = (x) => `<div class="hx"><span class="hx-av">${av(x.opp, 'sm')}</span><span class="hx-t"><b>vs @${esc(x.opp.user)} ${flag(x.opp.country)}</b><small>${x.out === 'w' ? 'Won' : x.out === 'l' ? 'Lost' : 'Draw'} · ${esc(x.tc)} · ${ago(x.at)}${x.staked ? '' : ' · not staked'}</small></span><span class="hx-r"><b class="${x.net > 0 ? 'pos' : x.net < 0 ? 'neg' : ''}">${x.net > 0 ? '+' : x.net < 0 ? '−' : ''}${fmt$(Math.abs(x.net))}</b>${x.tx ? txA(x.tx, 'payout') : `<small>${esc(x.token || 'USDT')}</small>`}</span></div>`;
+      return `<div class="prof">
+        <section class="card pf-head">
+          <span class="pf-av">${av(ME, 'xl')}</span>
+          <div class="pf-t"><h2>@${esc(ME.user)} ${flag(ME.country)}</h2><small>${esc(regionName(ME.country))} · ${recTxt(ME.rec)}</small></div>
+          <button class="btn ghost sm" data-go="onboarding">Edit</button>
+        </section>
+        ${moneyCard(true)}
+        <div class="pf-stats">
+          <div><small>Won</small><b class="pos">+${fmt$(won)}</b></div>
+          <div><small>Lost</small><b class="neg">−${fmt$(lost)}</b></div>
+          <div><small>Net</small><b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${net > 0 ? '+' : net < 0 ? '−' : ''}${fmt$(Math.abs(net))}</b></div>
+          <div><small>Games</small><b>${ME.rec.w + ME.rec.l + ME.rec.d}</b></div>
+        </div>
+        <section class="card pf-hist">${cardH('Recent games', '')}
+          ${h.length ? h.map(row).join('') : '<p class="note" style="margin:4px 0 0">No games yet. What you win and lose shows up here.</p>'}
+        </section>
+        <section class="card pf-more">
+          <div class="setrow"><div><b>Private messages</b><small>${TAPE.status === 'ready' ? 'End-to-end encrypted with TapeRelay' : 'Connecting…'}</small></div>${tapePill()}</div>
+          <button class="pf-link" data-go="settings">${I.gear}<span>Settings</span>${I.chevR}</button>
+          <button class="pf-link danger" data-act="signout">${I.arrow}<span>Sign out</span></button>
+        </section>
+      </div>`;
+    },
+    securityOld() {
       const c = CH();
       return `<div class="grid2">
         <section class="card">${cardH('Account', '')}
@@ -1287,7 +1333,7 @@
       replayTap();
     };
     ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
-    ws.onclose = () => { const was = NET.ok; NET.ok = false; netBadge(); if (was && !NET.switching) toast('Lost the game server. Reconnecting…'); NET.switching = false; setTimeout(netConnect, 1500); };
+    ws.onclose = () => { const was = NET.ok; NET.ok = false; netBadge(); NET.switching = false; setTimeout(netConnect, 1500); };
   }
   function netBadge() {
     document.querySelectorAll('.net').forEach((el) => { el.classList.toggle('srv-off', !NET.ok); el.title = NET.ok ? 'Connected to the game server' : 'Game server offline'; });
@@ -1300,12 +1346,13 @@
   }
   function onNet(m) {
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
-    if (m.t === 'rec') { ME.rec = m.rec || ME.rec; return; }
+    if (m.t === 'rec') { ME.rec = m.rec || ME.rec; if (m.hist) { ME.hist = m.hist; if (current() === 'security') render(); } return; }
     if (m.t === 'found') { foundIn(m); return; }
     if (m.t === 'name') { if (m.user === NAMECHK.user) { NAMECHK.ok = !!m.ok; checkUser(); } return; }
     if (m.t === 'profile-ok') { if (S.pendingName && m.user === S.pendingName) finishProfile(m.user); return; }
     if (m.t === 'hello-ok') {
       if (m.rec) ME.rec = m.rec;
+      if (m.hist) { ME.hist = m.hist; if (current() === 'security') setTimeout(render, 0); }
       if (m.user === 'guest' && saved.user && LIVE_SITE) {
         // Another player owns this name on the server now: pick a new one.
         toast('@' + saved.user + ' belongs to another player. Pick a new username.');
@@ -2867,6 +2914,7 @@
       NET.ws.send(JSON.stringify({ t: 'faucet', address: ME.address }));
     }
     document.querySelectorAll('.wallet-chip .bal').forEach((b) => { b.innerHTML = I.usdt + fmt$(n); });
+    document.querySelectorAll('[data-bal]').forEach((b) => { b.textContent = fmt$(n); });
     if (current() === 'escrow' && !S.signing) render();
     else if (!S.fauceting && document.querySelector('.faucet-row [data-act="faucet"][disabled]')) render();
   }
@@ -2917,7 +2965,7 @@
   }
   function onPrivy() {
     S.loggingIn = false;
-    const btn = $('[data-act="privy"]'); if (btn) { btn.disabled = false; btn.innerHTML = I.privy + ' Continue with Privy'; }
+    const btn = $('[data-act="privy"]'); if (btn) { btn.disabled = false; btn.innerHTML = PV_IC + 'Continue with Privy'; }
     toast('Signed in with Privy');
     if (!saved.user) { const u = suggestUser(); if (u) { ME.user = u; if (!ME.avatar) ME.avatar = dice(u); } return go('onboarding'); }
     if (!afterSignIn()) go('lobby');

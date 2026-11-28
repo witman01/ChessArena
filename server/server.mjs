@@ -97,7 +97,7 @@ function nameOwner(user) {
   for (const e of dir.values()) if (e.user === user) return e.uid;
   return null;
 }
-const nameFree = (user, uid) => user.length >= 3 && !RESERVED.has(user) && (() => { const o = nameOwner(user); return !o || o === uid; })();
+const nameFree = (user, uid) => user.length >= 3 && !RESERVED.has(user) && !/^guest/.test(user) && (() => { const o = nameOwner(user); return !o || o === uid; })();
 let dirTimer = null;
 function dirSave() {
   if (dirTimer) return;
@@ -218,7 +218,7 @@ function lobby() {
     const c = m.players.w ? 'w' : 'b';
     return { id: m.id, stake: m.stake, token: m.token, tc: m.tc, hostColor: c, host: profiles.get(m.players[c].pid) || null };
   });
-  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar, uidOf(pid)), tr: trOf.get(pid) || null, rec: recOf(uidOf(pid)) }; });
+  const people = [...sockets.keys()].filter((pid) => { const u = (profiles.get(pid) || {}).user; return u && u !== 'guest'; }).slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar, uidOf(pid)), tr: trOf.get(pid) || null, rec: recOf(uidOf(pid)) }; });
   const msg = JSON.stringify({ t: 'lobby', matches: open, online: sockets.size, people });
   for (const set of sockets.values()) for (const ws of set) if (ws.readyState === 1) ws.send(msg);
 }
@@ -244,10 +244,15 @@ function finish(m, winner, reason) {
   m.result = { winner, reason, at: Date.now() };
   m.drawOffer = null;
   if (m.players.w && m.players.b && m.chess.history().length >= 2) {
+    const staked = !!(m.players.w.tx && m.players.b.tx);
     for (const c of ['w', 'b']) {
       const uid = uidOf(m.players[c].pid), e = dir.get(uid); if (!e) continue;
       if (!winner) e.d = (e.d || 0) + 1; else if (winner === c) e.w = (e.w || 0) + 1; else e.l = (e.l || 0) + 1;
-      toPid(m.players[c].pid, { t: 'rec', rec: recOf(uid) });
+      // The player's money history: what each finished game paid or cost them.
+      const o = c === 'w' ? 'b' : 'w', op = profiles.get(m.players[o].pid) || {};
+      const out = !winner ? 'd' : winner === c ? 'w' : 'l';
+      e.h = [{ id: m.id, stake: m.stake, token: m.token, tc: m.tc, out, net: out === 'w' ? m.stake : out === 'l' ? -m.stake : 0, staked, at: Date.now(), opp: { user: op.user || 'guest', country: op.country || 'US', avatar: chatAvatar(op.avatar || '', uidOf(m.players[o].pid)) } }, ...(e.h || [])].slice(0, 30);
+      toPid(m.players[c].pid, { t: 'rec', rec: recOf(uid), hist: e.h });
     }
     dirSave();
   }
@@ -260,7 +265,11 @@ function finish(m, winner, reason) {
       if (CHAIN.enabled && m.players.w?.tx && m.players.b?.tx) {
         m.result.settle = { status: 'pending' };
         CHAIN.settle(proof)
-          .then((tx) => { m.result.settle = { status: 'done', tx }; })
+          .then((tx) => {
+            m.result.settle = { status: 'done', tx };
+            for (const c of ['w', 'b']) { const e = dir.get(uidOf(m.players[c].pid)); const h = e && (e.h || []).find((x) => x.id === m.id); if (h) { h.tx = tx; toPid(m.players[c].pid, { t: 'rec', rec: recOf(e.uid), hist: e.h }); } }
+            dirSave();
+          })
           .catch((e) => { console.error('settle failed', m.id, e.message); m.result.settle = { status: 'failed', error: e.message }; })
           .finally(() => broadcast(m));
       }
@@ -524,13 +533,13 @@ function handle(ws, msg) {
     if (ws.pid && ws.pid !== msg.pid) sockets.get(ws.pid)?.delete(ws);
     ws.pid = msg.pid;
     const hp = cleanProfile(msg);
-    if (!nameFree(hp.user, uidOf(ws.pid))) hp.user = 'guest'; // that name belongs to another player
+    if (/^guest/.test(hp.user) || !nameFree(hp.user, uidOf(ws.pid))) hp.user = 'guest'; // no name yet, or it belongs to another player
     profiles.set(ws.pid, hp);
     if (!sockets.has(ws.pid)) sockets.set(ws.pid, new Set());
     sockets.get(ws.pid).add(ws);
     pidByUid.set(uidOf(ws.pid), ws.pid);
     dirTouch(ws.pid);
-    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), user: hp.user, chain: CHAIN.public, rec: recOf(uidOf(ws.pid)), ver: APP_VER });
+    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), user: hp.user, chain: CHAIN.public, rec: recOf(uidOf(ws.pid)), hist: (dir.get(uidOf(ws.pid)) || {}).h || [], ver: APP_VER });
     send(ws, { t: 'dm-history', threads: dmHistory(ws.pid) });
     send(ws, { t: 'tournaments', list: [...tournaments.values()].sort((a, b) => (a.status === 'done') - (b.status === 'done') || b.createdAt - a.createdAt).slice(0, 20).map((t) => tView(t, ws.pid)) });
     send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });

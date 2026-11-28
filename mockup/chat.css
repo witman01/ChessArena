@@ -24,7 +24,7 @@ body.on-chat .foot { display: none; }
 .ch-row:hover { background: var(--card2); }
 .ch-row.on { background: var(--accent-soft); }
 .ch-row.on::before { content: ''; position: absolute; left: -8px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--accent); }
-.ch-ico { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: #f4f6ef; background: linear-gradient(140deg, #4a5640, #2D3327); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); }
+.ch-ico { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: #F6EDE1; background: linear-gradient(140deg, #4a5640, #3A2418); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); }
 .ch-ico.match { background: linear-gradient(140deg, #8a6a40, #5a3e28); }
 .ch-ico svg { width: 20px; height: 20px; }
 .ch-ico.lg { width: 44px; height: 44px; }
