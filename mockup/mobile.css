@@ -549,3 +549,34 @@
 .btn.pri.lg:hover, .navl a.nav-play:hover { filter: brightness(1.1); }
 .btn.pri.lg:disabled { filter: grayscale(.5) brightness(.8); }
 .pv-btn { text-transform: none !important; font-family: var(--fb, Inter, sans-serif) !important; letter-spacing: 0 !important; }
+
+/* =========================================================
+   v15: gold on every main button, the island and the board edge
+   ========================================================= */
+:root { --gold-rim: linear-gradient(180deg, #f5e2a8 0%, #c79a4a 34%, #6e4a1c 58%, #e8c574 100%); --gold-ink: #EBCB82; --gold-bg: linear-gradient(180deg, #2b1e15, #120c08); }
+.btn.pri, .mc-btn, .hm-join .btn, [data-style] .btn.pri {
+  border: 2px solid transparent !important; border-radius: 999px !important; color: var(--gold-ink) !important;
+  background: var(--gold-bg) padding-box, var(--gold-rim) border-box !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 10px 22px -12px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 236, 190, .12), inset 0 -6px 12px rgba(0, 0, 0, .45) !important;
+  font-family: 'Libre Baskerville', Georgia, serif !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0, 0, 0, .7);
+}
+.btn.pri.sm { font-size: 11px !important; }
+.btn.pri:not(.lg):not(.sm) { font-size: 12.5px !important; }
+.btn.pri svg, .mc-btn svg { color: var(--gold-ink); }
+.btn.pri:hover, .mc-btn:hover { filter: brightness(1.12); }
+.btn.pri:disabled { filter: grayscale(.55) brightness(.8); }
+.pv-btn { text-transform: none !important; font-family: var(--fb, Inter, sans-serif) !important; letter-spacing: 0 !important; }
+/* the raised + in the phone bar and the hero arrow get the same rim */
+.bn-plus { background: radial-gradient(circle at 34% 28%, #3a2a1d, #120c08 70%) padding-box, var(--gold-rim) border-box !important; border: 3px solid transparent; color: var(--gold-ink) !important; }
+.hh-go { background: var(--gold-bg) padding-box, var(--gold-rim) border-box !important; border: 2px solid transparent; color: var(--gold-ink) !important; }
+
+/* the island: dark with a gold rim */
+.island { border: 1.5px solid transparent !important; background: linear-gradient(180deg, #24180f, #0e0906) padding-box, var(--gold-rim) border-box !important; color: #F3E3BE !important; box-shadow: 0 10px 26px -10px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 236, 190, .1) !important; }
+.island.note.win, .island.over.won, .island.note.lose, .island.over.lost, .island.live, .island.wait, .island.ready, .island.note { background: linear-gradient(180deg, #24180f, #0e0906) padding-box, var(--gold-rim) border-box !important; }
+.island .isl-ic { background: var(--gold-rim) !important; color: #1A120E !important; }
+.isl-up, .island b { color: var(--gold-ink); }
+
+/* the chess board sits in a gold frame */
+.board-frame { position: relative; border: 3px solid transparent; background: linear-gradient(145deg, #5a3e28, #3A2418) padding-box, var(--gold-rim) border-box !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 18px 36px -14px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 236, 190, .14) !important; }
+.mc-btn { text-transform: none !important; font-size: 13px !important; }
