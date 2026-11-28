@@ -197,7 +197,7 @@
   const ME = { user: saved.user || guest, country: saved.country || 'US', avatar: saved.avatar || '', rec: { w: 0, l: 0, d: 0 }, hist: [] };
   // Only used for practice games, so it is clearly a bot, never a stranger.
   const OPP = { user: 'practice_bot', country: 'US', rating: 1200, avatar: 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=arena&radius=50' };
-  const PV_IC = '<img class="pv-ic" src="img/privy.png" alt="">';
+  const PV_IC = '<span class="pv-ic">' + I.google + '</span>';
   const NAMECHK = { user: '', ok: null, t: 0 }; // the server's answer to "is this username free?"
   const MATCHES = [
     { id: 'CA-7F3K9Q', stake: 50, tc: '5+0', user: 'kingslayer', country: 'US', rating: 1640, st: 'wait' },
@@ -248,6 +248,12 @@
     return `<div class="who">${av(ME)}<div><b>@${ME.user} ${flag(ME.country)}</b><small>${regionName(ME.country)} · ${recTxt(ME.rec)}</small></div></div>
       <div class="wallet-chip" title="${esc(ME.address || '')}"><span class="wc-dot"></span>${ME.walletKind || 'Privy wallet'}<span class="mono">${ME.address ? shortAddr(ME.address) : 'creating…'}</span><span class="sp"></span><span class="bal">${I.usdt}${ME.usdt == null ? '—' : fmt$(ME.usdt)}</span></div>
       ${CH() ? `<div class="faucet-row"><small>${CH().symbol} · ${esc(CH().name)}</small><button class="btn ghost sm" data-act="faucet">Get ${CH().faucet} ${CH().symbol}</button></div>` : ''}`;
+  }
+  /** Players online now, as a row of faces on the home screen. Tap one to message them. */
+  function homeOnline() {
+    const ppl = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid);
+    return ppl.length ? `<div class="hm-online"><div class="hm-sec"><b>Online now</b><span>${ppl.length}</span></div>
+          <div class="hm-ppl">${ppl.slice(0, 16).map((p) => `<button class="hm-p" data-act="dm-go" data-uid="${p.uid}" aria-label="Message @${esc(p.user)}"><span class="hm-pa">${av(p)}<i class="isl-dot"></i></span><small>@${esc(p.user)}</small></button>`).join('')}</div></div>` : '';
   }
   /** The wallet card: balance, address and free test money. */
   function moneyCard(full) {
@@ -326,7 +332,7 @@
         <img class="auth-logo" src="img/logo-full.png" alt="Chess Arena">
         <h2>Welcome to the Arena</h2>
         <p class="muted">Sign in or create an account to stake and play.</p>
-        <button class="btn pri lg block pv-btn" data-act="privy">${PRIVY_ON ? PV_IC + 'Continue with Privy' : 'Continue ' + I.arrow}</button>
+        <button class="btn pri lg block pv-btn" data-act="privy">${PRIVY_ON ? PV_IC + 'Continue with Google' : 'Continue ' + I.arrow}</button>
         <p class="note">${PRIVY_ON ? 'Sign in with Google. Privy creates a secure wallet for you on X Layer automatically: no seed phrase, no existing wallet needed.' : 'We create a wallet for you in this browser, with free test USDT to stake. No seed phrase, no existing wallet needed. Google sign-in is coming back soon.'}</p>
       </section></div>`;
     },
@@ -357,7 +363,6 @@
     lobby() {
       const tile = (attr, ic, t, d) => `<button class="hm-tile" ${attr}><span class="hm-ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`;
       const hr = new Date().getHours(), greet = hr < 5 ? 'Late night chess' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-      const ppl = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid);
       return `<div class="split home">
         <section class="home-main">
           <div class="hm-hi"><small>${greet}</small><h2>${S.wallet && saved.user ? '@' + esc(ME.user) : 'Welcome to the Arena'}</h2></div>
@@ -373,8 +378,7 @@
             ${tile('data-go="tournaments"', I.trophy, 'Tournaments', 'Free entry')}
             ${tile('data-act="practice"', I.chip, 'Practice', 'Play the bot')}
           </div>
-          ${ppl.length ? `<div class="hm-sec"><b>Online now</b><span>${ppl.length}</span></div>
-          <div class="hm-ppl">${ppl.slice(0, 16).map((p) => `<button class="hm-p" data-act="dm-go" data-uid="${p.uid}" aria-label="Message @${esc(p.user)}"><span class="hm-pa">${av(p)}<i class="isl-dot"></i></span><small>@${esc(p.user)}</small></button>`).join('')}</div>` : ''}
+          <div id="hm-on">${homeOnline()}</div>
         </section>
         ${matchesCard()}
       </div>`;
@@ -585,7 +589,7 @@
             <div class="tape-st" id="tape-st">${I.check}<span>${g.online ? refereeLine() : 'Every move verified'}</span></div>
           </div>
           <div class="row"><button class="btn ghost sm" data-act="draw">Offer draw</button><button class="btn danger sm" data-act="resign">${I.flag} Resign</button></div>
-          ${g.online ? `<div class="mchat"><div class="mchat-h">${I.chat}<b>Match chat</b><small>Only you two can see this</small></div>${chatBox(g.id, 'Message @' + esc(opp.user))}</div>` : ''}
+          ${g.online ? `<div class="mchat"><div class="mchat-h">${I.chat}<b>Chat with @${esc(opp.user)}</b><small>${opp.uid && e2eReady(opp.uid) ? I.lock + ' encrypted' : 'Only you two can see this'}</small></div>${chatBox(opp.uid ? 'dm:' + opp.uid : g.id, 'Message @' + esc(opp.user))}</div>` : ''}
           <p class="note">${g.online ? 'Click a piece, then a highlighted square. Each move must pass the TapeOut MoveCheck circuit.' : S.practice ? 'Practice game against the bot. Nothing is staked.' + (NET.match && NET.match.you && NET.match.status === 'waiting' ? ' Your match is still open: we bring you back the moment someone joins.' : '') : 'The game server is offline, so you are playing a bot. Start the server to play a real opponent.'}</p>
         </section>
       </div>`;
@@ -715,8 +719,11 @@
       <a class="brand" data-go="landing">${logo()}<span><b>Chess Arena</b><small>Staked chess on X Layer</small></span></a>
       <div class="top-r">
         <nav class="navl" aria-label="Main">
+          <a data-go="${S.wallet ? 'lobby' : 'landing'}" title="Home" class="${['lobby', 'landing'].includes(current()) ? 'on' : ''}">${I.home}<span>Home</span></a>
+          <a data-go="${S.wallet ? 'create' : 'signin'}" title="Create a match" class="${current() === 'create' ? 'on' : ''}">${I.plus}<span>Play</span></a>
           <a data-go="chat" title="Group chat and encrypted messages" class="${current() === 'chat' ? 'on' : ''}">${I.chat}<span>Chat</span></a>
           <a data-go="tournaments" title="Anti-cheat tournaments" class="${current() === 'tournaments' ? 'on' : ''}">${I.trophy}<span>Tournaments</span></a>
+          ${S.wallet ? `<a data-go="security" title="Your profile and money" class="${current() === 'security' ? 'on' : ''}">${I.user}<span>Profile</span></a>` : ''}
           <a href="whitepaper.html" title="Whitepaper">${I.doc}<span>Whitepaper</span></a>
         </nav>
         ${S.wallet ? `<span class="top-on ${NET.ok ? '' : 'off'}" title="Players online"><i class="isl-dot ${NET.ok ? '' : 'off'}"></i><b>${NET.ok ? NET.online : '–'}</b></span>` : ''}
@@ -810,7 +817,7 @@
         const mine = m.clock.turn === m.you;
         return { cls: 'live' + (mine ? ' mine' : ''), go: 'live', html: `${av(g.me, 'sm')}<b class="mono isl-clk" data-c="${m.you}">--:--</b><span class="isl-turn">${mine ? 'Your move' : 'Their move'}</span><b class="mono isl-clk" data-c="${opp.color}">--:--</b>${av(opp, 'sm')}` };
       }
-      if (m.status === 'over' && m.result) {
+      if (m.status === 'over' && m.result && Date.now() + (NET.offset || 0) - (m.result.at || 0) < 7000) {
         const r = m.result, t = m.token, net = m.stake * 2 - fee(m.stake);
         if (m.tid) {
           const thru = r.winner ? r.winner === m.you : m.you === 'b';
@@ -1374,6 +1381,7 @@
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
     if (m.t === 'rec') { ME.rec = m.rec || ME.rec; if (m.hist) { ME.hist = m.hist; if (current() === 'security') render(); } return; }
     if (m.t === 'found') { foundIn(m); return; }
+    if (m.t === 'peer' && m.peer && m.peer.uid) { CHAT.peers[m.peer.uid] = { ...(CHAT.peers[m.peer.uid] || {}), ...m.peer }; if (m.peer.tr) tapePeer(m.peer); CHAT.rev++; renderChat(); if (current() === 'lobby') render(); return; }
     if (m.t === 'name') { if (m.user === NAMECHK.user) { NAMECHK.ok = !!m.ok; checkUser(); } return; }
     if (m.t === 'profile-ok') { if (S.pendingName && m.user === S.pendingName) finishProfile(m.user); return; }
     if (m.t === 'hello-ok') {
@@ -1401,7 +1409,7 @@
       if (!sg) { S.signing = false; return render(); }
       S.signing = true;
       const t1 = $('.s2-txt'); if (t1 && current() === 'escrow') t1.innerHTML = '<span class="spin"></span> Confirm in your wallet (free, no gas)…';
-      Promise.resolve().then(() => sg.sign(m.typedData)).then((sig) => {
+      Promise.race([Promise.resolve().then(() => sg.sign(m.typedData)), new Promise((_, no) => setTimeout(() => no(new Error('Signing took too long. Tap Deposit to try again.')), 45000))]).then((sig) => {
         netSend({ t: 'deposit', id: m.id, address: sg.address, sig });
       }).catch((e) => {
         S.signing = false;
@@ -1449,6 +1457,7 @@
       { const st = CHAT.el && CHAT.el.querySelector('.cx-dmh .cx-st'); const pr = CHAT.dm && CHAT.peers[CHAT.dm]; if (st && pr) { st.classList.toggle('on', !!pr.online); st.textContent = pr.online ? 'online' : 'offline'; } }
       renderPeople();
       const card = $('#mcard'); if (card) card.outerHTML = matchesCard();
+      const ho = $('#hm-on'); if (ho) ho.innerHTML = homeOnline();
       return;
     }
     if (m.t === 'created') {
@@ -1466,6 +1475,15 @@
       const box = $('#join-err'); if (box && m.for === 'join') box.textContent = m.msg;
       if (m.for !== 'move' || m.msg !== 'Illegal move') toast(m.msg);
     }
+  }
+  /** Put the result of a finished match into the private chat with that opponent. */
+  function resultToChat(m) {
+    const opp = G().opp; if (!opp || !opp.uid || m.tid) return;
+    const r = m.result || {}, out = !r.winner ? 'd' : r.winner === m.you ? 'w' : 'l';
+    const room = 'dm:' + opp.uid;
+    CHAT.peers[opp.uid] = { ...(CHAT.peers[opp.uid] || {}), uid: opp.uid, user: opp.user, country: opp.country, avatar: opp.avatar || '' };
+    chatIncoming(room, { id: 'res-' + m.id, from: NET.uid, user: ME.user, at: Date.now(), kind: 'result', text: '', data: { out, amt: m.stake * 2 - fee(m.stake), stake: m.stake, token: m.token, reason: r.reason || '', mid: m.id, opp: opp.user } });
+    e2eSave();
   }
   const ACTIVE = ['waiting', 'ready', 'live'];
   function applyState(m) {
@@ -1504,7 +1522,7 @@
         S.seenCancel = S.seenCancel || {};
         if (!S.seenCancel[key]) {
           S.seenCancel[key] = 1;
-          if (!rf) toast('The match was cancelled');
+          if (!rf) toast(m.why ? 'Match called off' : 'The match was cancelled', 'info', m.why || '');
           else if (mineRf && rf.status === 'pending') toast('Match cancelled · sending your stake back…');
           else if (mineRf && rf.status === 'done') { toast('Your stake is back in your wallet', 'ok'); fetchBalance(); }
           else if (mineRf && rf.status === 'failed') toast('Refund failed. You can reclaim it from the escrow after a day.', 'warn');
@@ -1525,6 +1543,7 @@
           } else if (!r.winner) { celebrate('draw', 'Stakes refunded · ' + r.reason); toast('Draw · ' + r.reason, 'info'); }
           else if (r.winner === m.you) { celebrate('win', `+${fmt$(net)} ${m.token} · ${r.reason}`); toast('You won by ' + r.reason.toLowerCase(), 'win'); }
           else { celebrate('lose', `−${fmt$(m.stake)} ${m.token} · ${r.reason}`); toast('You lost by ' + r.reason.toLowerCase(), 'lose'); }
+          resultToChat(m);
           if (id === 'live') { syncLive(m); later(1600, () => go('result')); return; }
         }
         if (id === 'result' || id === 'live') return id === 'live' ? syncLive(m) : render();
@@ -1655,7 +1674,7 @@
     const extra = m && m.drawOffer === L.you ? ' · draw offered' : '';
     if (g.turn() === L.you) return (g.inCheck() ? 'Check! ' : '') + 'Your move · ' + colorName(L.you) + extra;
     const off = m && G().opp && G().opp.connected === false ? ' <span class="off-t">(offline, their clock is running)</span>' : '';
-    return `<span class="spin"></span>${oppName} is thinking…${off}${extra}`;
+    return `<span class="think" aria-hidden="true"><i></i><i></i><i></i></span>${oppName} is thinking${off}${extra}`;
   }
 
   function renderMoves() {
@@ -1785,7 +1804,8 @@
   // =====================================================================
   Object.assign(I, {
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
-    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-3 3V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2z"/><path d="M18 9h1a2 2 0 0 1 2 2v10l-3-3h-6a2 2 0 0 1-2-2v-1"/></svg>',
+    reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
     doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
     chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
     chevR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>',
@@ -1927,6 +1947,8 @@
   const DEMO_PEOPLE = [['jake_nyc', 'US'], ['mei_chen', 'CN'], ['tobi_gm', 'GH'], ['sumi_ink', 'JP'], ['kingslayer', 'US'], ['li_hua', 'CN'], ['adaeze', 'KE']].map(([user, country]) => ({ user, country }));
   const myMatchId = () => (NET.match && NET.match.you && NET.match.status !== 'cancelled' && !S.practice ? NET.match.id : '');
   const chatRoom = () => (CHAT.tab === 'match' && myMatchId() ? myMatchId() : CHAT.tab === 'dm' ? (CHAT.dm ? 'dm:' + CHAT.dm : 'dm-list') : 'arena');
+  /** The sender's name as it is now (a player may have picked a name after sending). */
+  const nameOf = (m) => { const p = m.from && (CHAT.peers[m.from] || CHAT.people.find((x) => x.uid === m.from)); return (p && p.user && p.user !== 'guest' ? p.user : m.user) || 'player'; };
   const isMine = (m) => (m.from && NET.uid ? m.from === NET.uid : m.user === ME.user);
   function chatItems(room, seen = Infinity) {
     const msgs = CHAT.rooms[room] || [];
@@ -1943,7 +1965,11 @@
       let body;
       if (m.kind === 'offer' && m.data) body = offerCard(m, room);
       else if (m.kind === 'offer-reply' && m.data) {
-        out += `<div class="cm-sys ${m.data.ok ? 'ok' : ''} ${n >= seen ? 'new' : ''}">${m.data.ok ? I.check : '×'}<span>${mine ? 'You' : '@' + esc(m.user)} ${m.data.ok ? 'accepted the match' : 'declined the match'}</span>${m.e2e ? `<i>${I.lock}</i>` : ''}<time>${hhmm(m.at)}</time></div>`;
+        out += `<div class="cm-sys ${m.data.ok ? 'ok' : ''} ${n >= seen ? 'new' : ''}">${m.data.ok ? I.check : '×'}<span>${mine ? 'You' : '@' + esc(nameOf(m))} ${m.data.ok ? 'accepted the match' : 'declined the match'}</span>${m.e2e ? `<i>${I.lock}</i>` : ''}<time>${hhmm(m.at)}</time></div>`;
+        prev = null; continue;
+      } else if (m.kind === 'result' && m.data) {
+        const d = m.data;
+        out += `<div class="cm-res ${d.out}">${d.out === 'w' ? I.trophy : d.out === 'l' ? '♚' : '½'}<span>${d.out === 'd' ? 'Draw · stakes refunded' : d.out === 'w' ? `You won · <b>+${fmt$(d.amt)} ${esc(d.token)}</b>` : `@${esc(d.opp)} won · <b>−${fmt$(d.stake)} ${esc(d.token)}</b>`}<small>${esc(d.reason)} · ${esc(d.mid)}</small></span><time>${hhmm(m.at)}</time></div>`;
         prev = null; continue;
       } else if (m.kind === 'invite' && m.data) {
         const open = NET.ok ? NET.lobby.some((l) => l.id === m.data.mid) : true;
@@ -1955,10 +1981,10 @@
         body = `<div class="cx-inv"><div class="cx-inv-h">${I.swords}<b>Challenge</b><span class="mono">${esc(x.id)}</span></div>
           <div class="cx-inv-b"><span>${tk(x.token)}<b>${fmt$(x.stake)}</b> ${esc(x.token)}</span><span>${esc(x.tc)}</span><span>plays ${colorName(x.hostColor)}</span></div>
           ${mine ? '<span class="cx-inv-st">Your challenge</span>' : open ? `<button class="btn pri sm block" data-join="${esc(x.id)}">Accept · stake ${fmt$(x.stake)} ${esc(x.token)}</button>` : '<span class="cx-inv-st">Taken</span>'}</div>`;
-      } else body = `<p>${esc(m.text)}</p>`;
-      out += `<div class="cm ${mine ? 'me' : ''} ${grp ? 'grp' : ''} ${m.kind === 'invite' ? 'inv' : ''} ${m.kind === 'offer' ? 'inv offer' : ''} ${m.sending ? 'sending' : ''} ${n >= seen ? 'new' : ''}">
+      } else body = `${m.re ? `<button type="button" class="cm-re" data-goto="${esc(m.re.id)}"><b>@${esc(m.re.user)}</b><span>${esc(m.re.text)}</span></button>` : ''}<p>${esc(m.text)}</p>`;
+      out += `<div class="cm ${mine ? 'me' : ''} ${grp ? 'grp' : ''} ${m.kind === 'invite' ? 'inv' : ''} ${m.kind === 'offer' ? 'inv offer' : ''} ${m.sending ? 'sending' : ''} ${n >= seen ? 'new' : ''}" data-mid="${esc(String(m.id))}" data-room="${room}">${(m.kind || 'text') === 'text' ? `<button type="button" class="cm-rp" data-reply="${esc(String(m.id))}" aria-label="Reply">${I.reply}</button>` : ''}
         ${grp ? '<span class="cm-av"></span>' : `<span class="cm-av" ${!mine && m.from && room === 'arena' ? `data-dm="${m.from}" title="Message @${esc(m.user)}"` : ''}>${av(who, 'sm')}</span>`}
-        <div class="cm-b">${grp || room.startsWith('dm:') ? '' : `<div class="cm-h"><b ${!mine && m.from && room === 'arena' ? `data-dm="${m.from}" title="Message @${esc(m.user)}"` : ''}>${mine ? 'You' : '@' + esc(m.user)}</b>${flag(m.country)}</div>`}${body}<time datetime="${new Date(m.at).toISOString()}">${m.e2e ? `<i class="cm-lk" title="End-to-end encrypted over TapeRelay">${I.lock}</i>` : ''}${hhmm(m.at)}${m.sending ? ' · sealing…' : ''}</time></div></div>`;
+        <div class="cm-b">${grp || room.startsWith('dm:') ? '' : `<div class="cm-h"><b ${!mine && m.from && room === 'arena' ? `data-dm="${m.from}" title="Message @${esc(m.user)}"` : ''}>${mine ? 'You' : '@' + esc(nameOf(m))}</b>${flag(m.country)}</div>`}${body}<time datetime="${new Date(m.at).toISOString()}">${m.e2e ? `<i class="cm-lk" title="End-to-end encrypted over TapeRelay">${I.lock}</i>` : ''}${hhmm(m.at)}${m.sending ? ' · sealing…' : ''}</time></div></div>`;
       prev = m;
     }
     return out;
@@ -2060,7 +2086,8 @@
     if (list.some((x) => x.id === msg.id)) return;
     list.push(msg); if (list.length > 150) list.shift();
     const mine = isMine(msg);
-    const seen = (CHAT.open && chatRoom() === room) || (current() === 'chat' && CHAT.page === room && !document.hidden) || (room !== 'arena' && !room.startsWith('dm:') && current() === 'live');
+    const oppUid = NET.match && G().opp ? G().opp.uid : '';
+    const seen = (CHAT.open && chatRoom() === room) || (current() === 'chat' && CHAT.page === room && !document.hidden) || (current() === 'live' && (room === 'dm:' + oppUid || (room !== 'arena' && !room.startsWith('dm:'))));
     if (!seen && !mine) {
       CHAT.unread[room] = (CHAT.unread[room] || 0) + 1;
       if (room !== 'arena' && innerWidth > 760) islandNote(`@${msg.user}: ${room.startsWith('dm:') ? preview(msg).replace(/<[^>]+>/g, '') : msg.text}`, 'info');
@@ -2088,10 +2115,47 @@
     if (!text) return;
     if (!S.wallet) { toast('Sign in to chat'); chatOpen(false); return go('signin'); }
     const room = f.dataset.room;
-    if (room.startsWith('dm:')) dmSend(room.slice(3), { k: 'text', text });
-    else if (NET.ok) NET.ws.send(JSON.stringify({ t: 'chat', room, text }));
-    else chatIncoming(room, { id: 'l' + Date.now(), user: ME.user, country: ME.country, avatar: '', at: Date.now(), kind: 'text', text });
-    inp.value = '';
+    const re = CHAT.reply && CHAT.reply.room === room ? { id: CHAT.reply.id, user: CHAT.reply.user, text: CHAT.reply.text } : undefined;
+    if (room.startsWith('dm:')) dmSend(room.slice(3), { k: 'text', text, re });
+    else if (NET.ok) NET.ws.send(JSON.stringify({ t: 'chat', room, text, re }));
+    else chatIncoming(room, { id: 'l' + Date.now(), user: ME.user, country: ME.country, avatar: '', at: Date.now(), kind: 'text', text, re });
+    inp.value = ''; replyClear();
+  });
+  // ---------- replies: quote one message ----------
+  function replyTo(room, id) {
+    const m = (CHAT.rooms[room] || []).find((x) => String(x.id) === String(id)); if (!m) return;
+    CHAT.reply = { room, id: String(m.id), user: isMine(m) ? ME.user : nameOf(m), text: String(m.text || '').slice(0, 90) };
+    const f = document.querySelector(`.cx-form[data-room="${CSS.escape(room)}"]`); if (!f) return;
+    let bar = f.querySelector('.cx-reply');
+    if (!bar) { bar = document.createElement('div'); bar.className = 'cx-reply'; f.prepend(bar); }
+    bar.innerHTML = `${I.reply}<span><b>Replying to @${esc(CHAT.reply.user)}</b><small>${esc(CHAT.reply.text)}</small></span><button type="button" data-act="reply-x" aria-label="Cancel the reply">×</button>`;
+    f.classList.add('replying');
+    const i = f.querySelector('.cx-in'); if (i) i.focus();
+  }
+  function replyClear() {
+    CHAT.reply = null;
+    document.querySelectorAll('.cx-reply').forEach((b) => b.remove());
+    document.querySelectorAll('.cx-form.replying').forEach((f) => f.classList.remove('replying'));
+  }
+  document.addEventListener('click', (e) => {
+    const r = e.target.closest('[data-reply]');
+    if (r) { e.preventDefault(); e.stopPropagation(); const c = r.closest('.cm'); return replyTo(c.dataset.room, r.dataset.reply); }
+    const g = e.target.closest('[data-goto]');
+    if (g) { const list = g.closest('.cx-list'); const t = list && list.querySelector(`.cm[data-mid="${CSS.escape(g.dataset.goto)}"]`); if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } }
+    if (e.target.closest('[data-act="reply-x"]')) { e.preventDefault(); replyClear(); }
+  }, true);
+  // On phones: swipe a message to the right to reply.
+  let swp = null;
+  document.addEventListener('touchstart', (e) => { const c = e.target.closest('.cm'); if (!c || !c.querySelector('[data-reply]')) return; const t = e.touches[0]; swp = { c, x: t.clientX, y: t.clientY, dx: 0 }; }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!swp) return; const t = e.touches[0]; const dx = t.clientX - swp.x, dy = t.clientY - swp.y;
+    if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { swp.c.style.transform = ''; swp = null; return; }
+    swp.dx = Math.max(0, Math.min(80, dx)); swp.c.style.transform = `translateX(${swp.dx}px)`; swp.c.classList.toggle('swipe-ok', swp.dx > 56);
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!swp) return; const { c, dx } = swp; swp = null;
+    c.style.transition = 'transform .2s'; c.style.transform = ''; setTimeout(() => { c.style.transition = ''; }, 220); c.classList.remove('swipe-ok');
+    if (dx > 56) { const b = c.querySelector('[data-reply]'); replyTo(c.dataset.room, b.dataset.reply); if (navigator.vibrate) navigator.vibrate(10); }
   });
   function chatInit() {
     const el = document.createElement('aside');
@@ -2203,7 +2267,7 @@
     const k = OFFER_KINDS.includes(d.data && d.data.k) ? d.data.k : 'text';
     const data = k === 'text' ? null : cleanData(d.data);
     if (k !== 'text' && !data) return;
-    chatIncoming('dm:' + uid, { id: 'r' + d.id.slice(0, 20), from: uid, user: p.user || 'player', country: p.country || 'US', avatar: p.avatar || '', at: d.at || Date.now(), kind: k, text: k === 'text' ? String((d.data && d.data.text) || '').slice(0, 1000) : '', data, e2e: true });
+    chatIncoming('dm:' + uid, { id: 'r' + d.id.slice(0, 20), from: uid, user: p.user || 'player', country: p.country || 'US', avatar: p.avatar || '', at: d.at || Date.now(), kind: k, text: k === 'text' ? String((d.data && d.data.text) || '').slice(0, 1000) : '', re: k === 'text' && d.data && d.data.re && d.data.re.id ? { id: String(d.data.re.id).slice(0, 40), user: String(d.data.re.user || '').slice(0, 20), text: String(d.data.re.text || '').slice(0, 90) } : undefined, data, e2e: true });
     e2eSave();
     if (k === 'offer') islandNote(`🔒 @${p.user} proposed a ${fmt$(data.stake)} USDT match`, 'info');
     if (k === 'offer-reply') islandNote(`@${p.user} ${data.ok ? 'accepted' : 'declined'} your match`, data.ok ? 'ok' : 'info');
@@ -2214,7 +2278,7 @@
     if (!S.wallet) { toast('Sign in to send messages'); return go('signin'); }
     const peer = peerOf(uid);
     if (e2eReady(uid) && peer) {
-      const msg = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: NET.uid, user: ME.user, country: ME.country, avatar: ME.avatar, at: Date.now(), kind: data.k, text: data.k === 'text' ? data.text : '', data: data.k === 'text' ? null : data, e2e: true, sending: true };
+      const msg = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: NET.uid, user: ME.user, country: ME.country, avatar: ME.avatar, at: Date.now(), kind: data.k, text: data.k === 'text' ? data.text : '', re: data.re, data: data.k === 'text' ? null : data, e2e: true, sending: true };
       chatIncoming('dm:' + uid, msg);
       window.CATape.send(peer.tr, { ...data, u: { uid: NET.uid, user: ME.user, country: ME.country } })
         .then((r) => { msg.sending = false; msg.cipher = (r.cipher || '').slice(0, 44); CHAT.rev++; e2eSave(); renderChat(); })
@@ -2229,7 +2293,7 @@
   }
   function serverDm(uid, data) {
     if (!NET.ok) return toast('Not connected to the game server');
-    NET.ws.send(JSON.stringify(data.k === 'text' ? { t: 'dm', to: uid, text: data.text } : { t: 'dm', to: uid, data }));
+    NET.ws.send(JSON.stringify(data.k === 'text' ? { t: 'dm', to: uid, text: data.text, re: data.re } : { t: 'dm', to: uid, data }));
   }
 
   // ---------- match proposals ("play at 21:00, 25 USDT each") ----------
@@ -3005,7 +3069,7 @@
   }
   function onPrivy() {
     S.loggingIn = false;
-    const btn = $('[data-act="privy"]'); if (btn) { btn.disabled = false; btn.innerHTML = PV_IC + 'Continue with Privy'; }
+    const btn = $('[data-act="privy"]'); if (btn) { btn.disabled = false; btn.innerHTML = PV_IC + 'Continue with Google'; }
     toast('Signed in with Privy');
     if (!saved.user) return go('onboarding');
     if (!afterSignIn()) go('lobby');

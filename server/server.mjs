@@ -132,6 +132,14 @@ function chatAllowed(pid) {
   t.push(now); chatTimes.set(pid, t);
   return true;
 }
+/** A quoted message in a reply: only an id, a name and a short piece of text. */
+function cleanRe(r) {
+  if (!r || typeof r !== 'object') return undefined;
+  const text = String(r.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 90);
+  const id = String(r.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  if (!id) return undefined;
+  return { id, user: String(r.user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20), text };
+}
 function chatMsg(pid, extra) {
   const pr = profiles.get(pid) || { user: 'guest', country: 'US', avatar: '' };
   return { id: ++chatSeq, from: uidOf(pid), user: pr.user, country: pr.country, avatar: chatAvatar(pr.avatar, uidOf(pid)), at: Date.now(), ...extra };
@@ -199,7 +207,7 @@ function view(m, pid) {
   };
   return {
     id: m.id, stake: m.stake, token: m.token, tc: m.tc, status: m.status, you: colorOf(m, pid), tid: m.tid || null, tname: m.tname || null,
-    onchain: CHAIN.enabled && !m.tid, refund: m.refund || null, quick: !!m.quick,
+    onchain: CHAIN.enabled && !m.tid, refund: m.refund || null, why: m.why || null, quick: !!m.quick,
     players: { w: pl('w'), b: pl('b') },
     fen: m.chess.fen(), history: m.chess.history(), lastMove: m.lastMove,
     clock: { w: m.clock.w, b: m.clock.b, turn: m.chess.turn(), running: m.status === 'live', at: m.turnAt },
@@ -237,7 +245,7 @@ const faucetAt = new Map(); // address or pid -> last faucet time
 function joinMatch(m, pid) {
   const free = m.players.w ? 'b' : 'w';
   m.players[free] = { pid, deposited: false };
-  m.status = 'ready';
+  m.status = 'ready'; m.readyAt = Date.now();
   broadcast(m); lobby();
 }
 function finish(m, winner, reason) {
@@ -554,13 +562,14 @@ function handle(ws, msg) {
   if (msg.t === 'profile') {
     const np = cleanProfile(msg);
     if (!nameFree(np.user, uidOf(pid))) return send(ws, { t: 'error', for: 'name', user: np.user, msg: np.user.length < 3 ? 'Use at least 3 characters' : '@' + np.user + ' is taken. Try another.' });
-    profiles.set(pid, np); dirTouch(pid); send(ws, { t: 'profile-ok', user: np.user }); for (const m of matches.values()) if (colorOf(m, pid)) broadcast(m); lobby(); return; }
+    profiles.set(pid, np); dirTouch(pid); send(ws, { t: 'profile-ok', user: np.user });
+    { const card = peerCard(uidOf(pid)); for (const p of sockets.keys()) if (p !== pid) toPid(p, { t: 'peer', peer: card }); } for (const m of matches.values()) if (colorOf(m, pid)) broadcast(m); lobby(); return; }
 
   if (msg.t === 'chat' && (msg.room || ARENA) === ARENA) {
     const text = cleanText(msg.text);
     if (!text) return;
     if (!chatAllowed(pid)) return send(ws, { t: 'error', msg: 'Slow down a little', for: 'chat' });
-    pushArena(chatMsg(pid, { kind: 'text', text }));
+    pushArena(chatMsg(pid, { kind: 'text', text, re: cleanRe(msg.re) }));
     return;
   }
   if (msg.t === 'chat') {
@@ -569,7 +578,7 @@ function handle(ws, msg) {
     const text = cleanText(msg.text);
     if (!text) return;
     if (!chatAllowed(pid)) return send(ws, { t: 'error', msg: 'Slow down a little', for: 'chat' });
-    pushMatchChat(m, chatMsg(pid, { kind: 'text', text }));
+    pushMatchChat(m, chatMsg(pid, { kind: 'text', text, re: cleanRe(msg.re) }));
     return;
   }
   if (msg.t === 'dm') {
@@ -580,7 +589,7 @@ function handle(ws, msg) {
     const text = data ? '' : cleanText(msg.text);
     if (!text && !data) return;
     if (!chatAllowed(pid)) return send(ws, { t: 'error', msg: 'Slow down a little', for: 'dm' });
-    const me = uidOf(pid), cm = chatMsg(pid, data ? { kind: data.k, text: '', data } : { kind: 'text', text }), k = dmKey(me, to);
+    const me = uidOf(pid), cm = chatMsg(pid, data ? { kind: data.k, text: '', data } : { kind: 'text', text, re: cleanRe(msg.re) }), k = dmKey(me, to);
     const list = dms.get(k) || []; list.push(cm); if (list.length > 150) list.splice(0, list.length - 150); dms.set(k, list);
     toPid(pid, { t: 'dm', with: to, peer: peerCard(to), msg: cm });
     if (dest) toPid(dest, { t: 'dm', with: me, peer: peerCard(me), msg: cm });
@@ -677,17 +686,7 @@ function handle(ws, msg) {
       if (!me || (m.status !== 'waiting' && m.status !== 'ready')) return;
       if (m.players.w?.pending || m.players.b?.pending) return send(ws, { t: 'error', msg: 'A deposit is confirming on X Layer. Try again in a few seconds.' });
       if (!CHAIN.enabled && (m.players.w?.deposited || m.players.b?.deposited)) return send(ws, { t: 'error', msg: 'A deposit is in. Ask your opponent to withdraw first.' });
-      const staked = ['w', 'b'].find((c) => m.players[c]?.tx);
-      m.status = 'cancelled';
-      if (staked) {
-        // One stake is in the escrow and nobody else's is: the referee hands it straight back.
-        m.refund = { status: 'pending', to: staked };
-        CHAIN.cancel(m.id)
-          .then((tx) => { m.refund = { status: 'done', tx, to: staked }; })
-          .catch((e) => { console.error('refund failed', m.id, e.message); m.refund = { status: 'failed', error: e.message, to: staked }; })
-          .finally(() => broadcast(m));
-      }
-      broadcast(m); lobby();
+      cancelMatch(m);
       return;
     }
     case 'deposit': {
@@ -805,9 +804,24 @@ wss.on('connection', (ws) => {
 });
 
 // Flags fall on the server, not the client. Also drop dead sockets and old finished games.
+/** Call off a match before it starts. A stake already in the escrow goes straight back to its owner. */
+function cancelMatch(m, why) {
+  const staked = ['w', 'b'].find((c) => m.players[c]?.tx);
+  m.status = 'cancelled'; m.why = why || null;
+  if (staked && CHAIN.enabled) {
+    m.refund = { status: 'pending', to: staked };
+    CHAIN.cancel(m.id)
+      .then((tx) => { m.refund = { status: 'done', tx, to: staked }; })
+      .catch((e) => { console.error('refund failed', m.id, e.message); m.refund = { status: 'failed', error: e.message, to: staked }; })
+      .finally(() => broadcast(m));
+  }
+  broadcast(m); lobby();
+}
+const DEPOSIT_WAIT = 3 * 60e3; // after this long without the second stake, the first one is refunded
 setInterval(() => {
   const now = Date.now();
   for (const m of matches.values()) {
+    if (m.status === 'ready' && m.readyAt && now - m.readyAt > DEPOSIT_WAIT && !m.players.w?.pending && !m.players.b?.pending && !(m.players.w?.deposited && m.players.b?.deposited)) cancelMatch(m, 'The other player did not deposit in time. Any stake paid in goes back.');
     if (m.status === 'live') {
       const c = m.chess.turn();
       if (m.clock[c] - Math.max(0, now - m.turnAt) <= 0) { tick(m, now); broadcast(m); }

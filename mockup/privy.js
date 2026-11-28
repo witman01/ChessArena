@@ -49,7 +49,8 @@ function Bridge() {
           const amount = (Number(td.message.stake) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 });
           const { signature } = await signTypedData(
             { domain: { ...td.domain, chainId: Number(td.domain.chainId) }, types, primaryType: td.primaryType, message },
-            { address: embedded.address, uiOptions: { title: 'Lock your stake', description: `Puts ${amount} test USDT into the Chess Arena escrow for this match. It's free: the arena pays the gas.`, buttonText: 'Sign (free)' } },
+            // No popup: the player already chose to stake on the escrow screen, and the arena pays the gas.
+            { address: embedded.address, uiOptions: { showWalletUIs: false, title: 'Lock your stake', description: `Puts ${amount} test USDT into the Chess Arena escrow for this match.`, buttonText: 'Sign (free)' } },
           );
           return signature;
         }
@@ -83,7 +84,7 @@ createRoot(mount).render(
         walletChainType: 'ethereum-only',
         showWalletLoginFirst: false,
       },
-      embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' } },
+      embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' }, showWalletUIs: false },
       defaultChain: xlayerTestnet,
       supportedChains: [xlayerTestnet, xlayer],
     },
