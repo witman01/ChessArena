@@ -29,7 +29,7 @@ const xlayerTestnet = {
 };
 
 function Bridge() {
-  const { ready, authenticated, user, login, logout, getAccessToken } = usePrivy();
+  const { ready, authenticated, user, login, logout, getAccessToken, exportWallet } = usePrivy();
   const { wallets } = useWallets();
   const { signTypedData } = useSignTypedData();
   React.useEffect(() => {
@@ -37,6 +37,8 @@ function Bridge() {
     const wallet = (embedded || wallets[0] || user?.wallet || null);
     window.CAPrivy = {
       ready, authenticated, login, logout, getAccessToken,
+      /** Opens Privy's secure window that shows the wallet's private key to its owner. */
+      exportWallet: embedded ? () => exportWallet({ address: embedded.address }) : null,
       email: user?.email?.address || user?.google?.email || '',
       name: user?.google?.name || '',
       address: wallet ? wallet.address : '',

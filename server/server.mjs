@@ -115,6 +115,41 @@ const recOf = (uid) => { const e = dir.get(uid); return e ? { w: e.w || 0, l: e.
 // One group room ("arena") for everyone, plus a private room per match for its two players.
 const ARENA = 'arena';
 const arenaChat = [];
+// An example conversation so a new visitor sees how the Arena chat is used. Every message is marked
+// "example" and the app labels it as such; these names are not real accounts.
+{
+  const P = { tobi_gm: 'NG', mei_chen: 'CN', lucas_br: 'BR', sumi_ink: 'JP', kwame_88: 'GH', priya_r: 'IN', adaeze_k: 'KE', jonas_de: 'DE' };
+  const lines = [
+    ['tobi_gm', 'gm everyone. anyone up for a 3+2 before work?'],
+    ['mei_chen', "I'm in. 10 USDT?"],
+    ['tobi_gm', 'make it 25, I need to win back yesterday'],
+    ['mei_chen', 'deal, sending the link'],
+    ['lucas_br', 'who else plays the London every single game'],
+    ['sumi_ink', 'guilty. it just works under 3 minutes'],
+    ['kwame_88', 'London players when you go ...Bf5 early: panic'],
+    ['lucas_br', 'haha true'],
+    ['priya_r', 'is there going to be a tournament this weekend?'],
+    ['kwame_88', 'we should run an 8 player knockout. free entry, winner takes the prize pool'],
+    ['priya_r', '+1. Saturday 18:00 UTC works for me'],
+    ['sumi_ink', '16 would be better. two groups of 8, winners meet in the final'],
+    ['adaeze_k', 'count me in. blitz or rapid?'],
+    ['kwame_88', '5+0 for the early rounds, 10+0 for the final'],
+    ['jonas_de', 'just won my first staked game. the payout was in my wallet before I closed the tab'],
+    ['adaeze_k', 'nice! what stake?'],
+    ['jonas_de', '5 USDT. starting small'],
+    ['tobi_gm', 'gg @mei_chen, that endgame was brutal'],
+    ['mei_chen', 'gg. rematch at 21:00?'],
+    ['tobi_gm', 'yes, same stake'],
+    ['lucas_br', 'anyone want a 10+0? I want longer games today'],
+    ['priya_r', 'me. send it over'],
+    ['sumi_ink', 'tip: in a private chat you can propose the time and stake before opening the match'],
+    ['jonas_de', 'just tried that with a friend in Berlin. works well'],
+    ['kwame_88', "so who's organising Saturday? I can make the bracket"],
+    ['adaeze_k', 'do it. post the sign up here when it is ready'],
+  ];
+  const t0 = Date.now() - lines.length * 4 * 60e3;
+  lines.forEach(([user, text], i) => arenaChat.push({ id: 'ex' + i, from: '', user, country: P[user], avatar: `https://api.dicebear.com/9.x/avataaars/svg?seed=${user}&radius=50&backgroundColor=c0aede,d1d4f9,ffd5dc,ffdfbf,b6e3f4`, at: t0 + i * 4 * 60e3 + (i % 3) * 37e3, kind: 'text', text, example: true }));
+}
 const CHAT_KEEP = 120;
 const chatTimes = new Map(); // pid -> recent send times, for rate limiting
 let chatSeq = 0;
@@ -252,8 +287,8 @@ function finish(m, winner, reason) {
   m.status = 'over';
   m.result = { winner, reason, at: Date.now() };
   m.drawOffer = null;
-  if (m.players.w && m.players.b && m.chess.history().length >= 2) {
-    const staked = !!(m.players.w.tx && m.players.b.tx);
+  const staked = !!(m.players.w?.tx && m.players.b?.tx);
+  if (m.players.w && m.players.b && (staked || m.chess.history().length >= 2)) {
     for (const c of ['w', 'b']) {
       const uid = uidOf(m.players[c].pid), e = dir.get(uid); if (!e) continue;
       if (!winner) e.d = (e.d || 0) + 1; else if (winner === c) e.w = (e.w || 0) + 1; else e.l = (e.l || 0) + 1;
