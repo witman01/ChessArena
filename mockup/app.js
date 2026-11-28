@@ -6,6 +6,7 @@
 
   const $ = (s, r = document) => r.querySelector(s);
   const root = document.documentElement;
+  root.dataset.pieces = (() => { try { return localStorage.getItem('ca.pieces') || 'gold'; } catch (e) { return 'gold'; } })();
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -618,9 +619,10 @@
       const rem = m && m.tid ? `<button class="btn pri" data-go="tournaments/${m.tid}">Back to the tournament</button>`
         : !m ? '<button class="btn quiet" data-go="create">New match</button>'
         : m.next ? '<button class="btn quiet" disabled>Opening rematch…</button>'
-        : m.rematch === g.you ? '<button class="btn quiet" disabled>Rematch requested…</button>'
-        : m.rematch ? '<button class="btn pri" data-act="rematch">Accept rematch</button>'
-        : '<button class="btn quiet" data-act="rematch">Rematch</button>';
+        : m.rematch === g.you ? '<button class="btn quiet" disabled>Waiting for them to accept…</button>'
+        : m.rematch ? `<button class="btn pri" data-act="rematch">Accept rematch · ${fmt$(m.stake)} ${m.token}</button><button class="btn ghost" data-act="rematch-no">Decline</button>`
+        : m.rematchNo && m.rematchNo !== g.you ? '<button class="btn quiet" data-act="rematch">Rematch declined · ask again</button>'
+        : `<button class="btn quiet" data-act="rematch">Ask for a rematch · ${fmt$(m.stake)} ${m.token}</button>`;
       return `<section class="card">
         ${back()}
         <div class="res-hero">
@@ -656,6 +658,7 @@
         <section class="card">${cardH('Arena style', '')}
           <div class="ss-grid">${card('classic', 'Classic', 'Walnut and cream. The default.')}${card('japan', 'Japanese', 'Night garden, lanterns, ink and koto.')}</div>
           <div class="setrow"><div><b>Appearance</b><small>Light or dark, in either style</small></div><div class="seg sm"><button data-set-mode="light" class="${S.mode === 'light' ? 'on' : ''}">Light</button><button data-set-mode="dark" class="${S.mode === 'dark' ? 'on' : ''}">Dark</button></div></div>
+          <div class="setrow"><div><b>Pieces</b><small>Gold and black, or the classic ivory set</small></div><div class="seg sm"><button data-set-pieces="gold" class="${root.dataset.pieces === 'gold' ? 'on' : ''}">Gold</button><button data-set-pieces="classic" class="${root.dataset.pieces !== 'gold' ? 'on' : ''}">Classic</button></div></div>
           <div class="setrow"><div><b>Koto music</b><small>Plays in the Japanese style</small></div><button class="toggle ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music"></button></div>
         </section>
         <section class="card">${cardH('Network', '')}
@@ -977,7 +980,7 @@
 
   // ---------------- interactions ----------------
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-dm],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
+    const t = e.target.closest('[data-promo],[data-join],[data-stop],[data-sound],[data-go],[data-set-style],[data-set-pieces],[data-set-mode],[data-toggle-mode],[data-act],[data-copy],[data-toggle],[data-av],[data-country],[data-rot],[data-step],[data-chat-toggle],[data-chat-tab],[data-chat-close],[data-chat-challenge],[data-intro-skip],[data-intro-done],[data-dm],[data-intro-start],[data-intro-snd],.seg button,.stake-grid button,#live-board .sq');
     if (!e.target.closest('#cp')) { const pop = $('.cp-pop'); if (pop) pop.hidden = true; }
     if (!t) return;
     if (t.matches('[data-stop]') && !e.target.closest('[data-go],[data-act],button')) return;
@@ -991,6 +994,7 @@
     }
     if (t.dataset.join) {
       if (!S.wallet) return go('signin');
+      if (busyBlock(t.dataset.join)) return;
       if (!NET.ok) return waitServer(t);
       S.matchId = t.dataset.join; sstore.set('ca.match', t.dataset.join); S.practice = false;
       if (CHAT.open) chatOpen(false);
@@ -998,6 +1002,7 @@
     }
     if (t.matches('#live-board .sq')) return clickSquare(t.dataset.sq);
     if (t.dataset.setStyle) { setStyle(t.dataset.setStyle); return render(); }
+    if (t.dataset.setPieces) { root.dataset.pieces = t.dataset.setPieces; store.set('ca.pieces', t.dataset.setPieces); return render(); }
     if (t.dataset.setMode) { setMode(t.dataset.setMode); return render(); }
     if (t.hasAttribute('data-toggle-mode')) { setMode(S.mode === 'dark' ? 'light' : 'dark'); return render(); }
     if (t.hasAttribute('data-sound') && !jp()) return toast('Switch to the Japanese style to hear the koto');
@@ -1169,6 +1174,9 @@
     if (a === 't-play') { S.matchId = el.dataset.id; sstore.set('ca.match', el.dataset.id); S.practice = false; if (NET.match && NET.match.id === el.dataset.id) return go('live'); return netSend({ t: 'watch', id: el.dataset.id }); }
     if (a === 'post-invite') return postChallenge();
     if (a === 'share') { navigator.share({ title: 'Chess Arena', text: `Play me for ${fmt$(G().stake)} ${G().token} on Chess Arena`, url: el.dataset.link }).catch(() => {}); return; }
+    if (a === 'go-active') { const m = myActiveMatch(); if (!m) return; S.matchId = m.id; S.practice = false; return go(m.status === 'live' ? 'live' : m.status === 'ready' ? 'escrow' : 'waiting'); }
+    if (a === 'rematch-no') return netSend({ t: 'rematch-no', id: NET.match && NET.match.id });
+    if ((a === 'gen' || a === 'join') && busyBlock()) return;
     if (a === 'gen' && NET.ok) {
       el.disabled = true; el.innerHTML = '<span class="spin"></span> Creating…';
       S.postNext = S.postChat !== false;
@@ -1391,6 +1399,7 @@
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
     if (m.t === 'rec') { ME.rec = m.rec || ME.rec; if (m.hist) { ME.hist = m.hist; if (current() === 'security') render(); } return; }
     if (m.t === 'found') { foundIn(m); return; }
+    if (m.t === 'blob-ok') { const w = IMG.wait[m.rid]; if (w) { delete IMG.wait[m.rid]; w.ok(m.id); } return; }
     if (m.t === 'peer' && m.peer && m.peer.uid) { CHAT.peers[m.peer.uid] = { ...(CHAT.peers[m.peer.uid] || {}), ...m.peer }; if (m.peer.tr) tapePeer(m.peer); CHAT.rev++; renderChat(); if (current() === 'lobby') render(); return; }
     if (m.t === 'name') { if (m.user === NAMECHK.user) { NAMECHK.ok = !!m.ok; checkUser(); } return; }
     if (m.t === 'profile-ok') { if (S.pendingName && m.user === S.pendingName) finishProfile(m.user); return; }
@@ -1481,6 +1490,8 @@
     }
     if (m.t === 'error') {
       if (m.for === 'watch') { S.matchId = ''; sstore.set('ca.match', ''); return; }
+      if (m.for === 'blob') { const w = IMG.wait[m.rid]; if (w) { delete IMG.wait[m.rid]; w.no(new Error(m.msg)); } return; }
+      if (m.busy) { const b = $('[data-act="gen"]'); if (b) { b.disabled = false; render(); } toast(m.msg, 'info', 'One match at a time.', { actions: '<button class="btn pri sm" data-act="go-active">Go to it</button>' }); return; }
       if (m.for === 'name') { S.pendingName = null; NAMECHK.user = m.user; NAMECHK.ok = false; const b = $('#ob-go'); if (b) b.innerHTML = saved.user ? 'Save profile' : 'Create my profile'; checkUser(); }
       if (m.for === 'deposit') { S.signing = false; if (current() === 'escrow') render(); }
       if (m.for === 'faucet') { S.fauceting = false; if (S.autoFaucet) { S.autoFaucet = false; return; } if (['escrow', 'lobby', 'create', 'join', 'security'].includes(current())) render(); }
@@ -1499,8 +1510,24 @@
     e2eSave();
   }
   const ACTIVE = ['waiting', 'ready', 'live'];
+  /** The match you are in right now, if any. */
+  function myActiveMatch() { const m = NET.match; return m && m.you && !m.tid && ['waiting', 'ready', 'live'].includes(m.status) ? m : null; }
+  /** One match at a time: say so and offer a way back to the current one. */
+  function busyBlock(target) {
+    const m = myActiveMatch(); if (!m || (target && target === m.id)) return false;
+    toast(`You're already in match ${m.id}`, 'info', m.status === 'live' ? 'Finish that game first.' : 'Finish or cancel it first.', { actions: '<button class="btn pri sm" data-act="go-active">Go to it</button>' });
+    return true;
+  }
   function applyState(m) {
     const cur = NET.match;
+    // Rematch: tell the other player wherever they are, with Accept and Decline.
+    if (cur && cur.id === m.id && m.you && m.status === 'over') {
+      if (m.rematch && m.rematch !== m.you && cur.rematch !== m.rematch) {
+        const o = m.players[m.rematch] || {};
+        toast(`@${o.user || 'Your opponent'} wants a rematch`, 'info', `${fmt$(m.stake)} ${m.token} each · ${m.tc} · colours swap`, { id: 'rm-' + m.id, life: 30000, actions: '<button class="btn pri sm" data-act="rematch">Accept</button><button class="btn ghost sm" data-act="rematch-no">Decline</button>' });
+      }
+      if (m.rematchNo && m.rematchNo !== m.you && cur.rematchNo !== m.rematchNo) toast('Rematch declined', 'info', 'They said no this time.');
+    }
     // Which match is "ours": the one we chose, or any active one over a finished one.
     if (cur && cur.id !== m.id) {
       const chosen = m.id === S.matchId;
@@ -1821,6 +1848,7 @@
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-3 3V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2z"/><path d="M18 9h1a2 2 0 0 1 2 2v10l-3-3h-6a2 2 0 0 1-2-2v-1"/></svg>',
     xbird: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
     reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
     doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
     chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
@@ -2066,6 +2094,7 @@
       const who = mine ? { ...m, avatar: ME.avatar || m.avatar } : m;
       let body;
       if (m.kind === 'offer' && m.data) body = offerCard(m, room);
+      else if (m.kind === 'img' && m.data) body = `<button type="button" class="cm-img" data-bid="${esc(m.data.bid)}" data-key="${esc(m.data.key)}" data-iv="${esc(m.data.iv)}" style="aspect-ratio:${m.data.w}/${m.data.h}" aria-label="Open the photo">${IMG.url[m.data.bid] ? `<img src="${IMG.url[m.data.bid]}" alt="">` : IMG.bad[m.data.bid] ? '<span class="cm-img-x">Photo expired</span>' : '<span class="spin"></span>'}</button>`;
       else if (m.kind === 'offer-reply' && m.data) {
         out += `<div class="cm-sys ${m.data.ok ? 'ok' : ''} ${n >= seen ? 'new' : ''}">${m.data.ok ? I.check : '×'}<span>${mine ? 'You' : '@' + esc(nameOf(m))} ${m.data.ok ? 'accepted the match' : 'declined the match'}</span>${m.e2e ? `<i>${I.lock}</i>` : ''}<time>${hhmm(m.at)}</time></div>`;
         prev = null; continue;
@@ -2093,7 +2122,60 @@
   }
   const chatForm = (room, ph) => `<form class="cx-form" data-room="${room}">${room === 'arena' ? `<button type="button" class="cx-chal" data-chat-challenge title="Post a challenge" aria-label="Post a challenge">${I.swords}</button>` : ''}<input class="cx-in" maxlength="280" data-ph="${ph}" placeholder="${S.wallet ? ph : 'Sign in to chat'}" autocomplete="off" aria-label="Message"><button class="cx-send" type="submit" aria-label="Send">${I.send}</button></form>`;
   const chatBox = (room, ph) => `<div class="cx-list" data-room="${room}">${chatItems(room)}</div>${chatForm(room, ph)}`;
+  // ---------- photos: encrypted in the browser, the key goes over TapeRelay ----------
+  const IMG = { url: {}, bad: {}, busy: {}, wait: {} };
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  function hydrateImages() {
+    document.querySelectorAll('.cm-img[data-bid]').forEach((el) => {
+      const bid = el.dataset.bid;
+      if (IMG.url[bid]) { if (!el.querySelector('img')) el.innerHTML = `<img src="${IMG.url[bid]}" alt="">`; return; }
+      if (IMG.bad[bid] || IMG.busy[bid]) return;
+      IMG.busy[bid] = true;
+      (async () => {
+        const r = await fetch('/blob/' + bid); if (!r.ok) throw new Error('gone');
+        const key = await crypto.subtle.importKey('raw', unb64(el.dataset.key), 'AES-GCM', false, ['decrypt']);
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(el.dataset.iv) }, key, new Uint8Array(await r.arrayBuffer()));
+        IMG.url[bid] = URL.createObjectURL(new Blob([plain], { type: 'image/jpeg' }));
+      })().catch(() => { IMG.bad[bid] = true; }).finally(() => {
+        IMG.busy[bid] = false;
+        document.querySelectorAll(`.cm-img[data-bid="${bid}"]`).forEach((x) => { x.innerHTML = IMG.url[bid] ? `<img src="${IMG.url[bid]}" alt="">` : '<span class="cm-img-x">Photo expired</span>'; });
+      });
+    });
+  }
+  /** Shrink a photo, encrypt it, upload the encrypted bytes, then send the key in the private message. */
+  async function sendImage(uid, file) {
+    if (!S.wallet) return go('signin');
+    if (!NET.ok) return toast('Not connected to the game server');
+    if (!/^image\//.test(file.type)) return toast('Pick a photo');
+    const img = new Image(); const src = URL.createObjectURL(file);
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = src; }).catch(() => null);
+    if (!img.width) return toast('That photo could not be read');
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(src);
+    const jpg = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
+    const plain = new Uint8Array(await jpg.arrayBuffer());
+    const raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+    const enc = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
+    const rid = 'r' + Date.now().toString(36);
+    toast('Sending the photo…');
+    const bid = await new Promise((ok, no) => { IMG.wait[rid] = { ok, no }; NET.ws.send(JSON.stringify({ t: 'blob-put', rid, data: b64(enc) })); setTimeout(() => { if (IMG.wait[rid]) { delete IMG.wait[rid]; no(new Error('The upload timed out')); } }, 30000); }).catch((e) => { toast(e.message || 'The photo did not send'); return null; });
+    if (!bid) return;
+    IMG.url[bid] = URL.createObjectURL(jpg);
+    dmSend(uid, { k: 'img', oid: rid, bid, key: b64(raw), iv: b64(iv), w, h });
+  }
+  document.addEventListener('change', (e) => {
+    const room = e.target.dataset && e.target.dataset.imgRoom; if (!room || !e.target.files[0]) return;
+    sendImage(room.slice(3), e.target.files[0]); e.target.value = '';
+  });
+  document.addEventListener('click', (e) => {
+    const im = e.target.closest('.cm-img img'); if (!im) return;
+    const v = document.createElement('div'); v.className = 'img-view'; v.innerHTML = `<img src="${im.src}" alt=""><button aria-label="Close">×</button>`;
+    v.onclick = () => v.remove(); document.body.appendChild(v);
+  });
   function renderChatLists() {
+    setTimeout(hydrateImages, 0);
     document.querySelectorAll('.cx-list[data-room]').forEach((el) => {
       // Rebuild only when something changed, and animate only the messages that are new here.
       const msgs = CHAT.rooms[el.dataset.room] || [];
@@ -2346,13 +2428,14 @@
     for (const m of [...a, ...b]) { const k = String(m.id); if (seen.has(k)) continue; seen.add(k); out.push(m); }
     return out.sort((x, y) => x.at - y.at).slice(-200);
   }
-  const OFFER_KINDS = ['offer', 'offer-reply', 'invite'];
+  const OFFER_KINDS = ['offer', 'offer-reply', 'invite', 'img'];
   function cleanData(d) {
     if (!d || typeof d !== 'object') return null;
     const oid = String(d.oid || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
     if (!oid) return null;
     if (d.k === 'offer') { const stake = +d.stake; if (!(stake > 0 && stake <= 100000) || !/^\d{1,2}\+\d{1,2}$/.test(String(d.tc))) return null; return { k: 'offer', oid, stake, tc: String(d.tc), at: +d.at > 0 ? +d.at : 0 }; }
     if (d.k === 'offer-reply') return { k: 'offer-reply', oid, ok: !!d.ok };
+    if (d.k === 'img') { const bid = String(d.bid || ''), key = String(d.key || ''), iv = String(d.iv || ''); return /^[0-9a-f]{24}$/.test(bid) && /^[A-Za-z0-9+/=_-]{40,48}$/.test(key) && /^[A-Za-z0-9+/=_-]{14,20}$/.test(iv) ? { k: 'img', oid, bid, key, iv, w: +d.w || 1, h: +d.h || 1 } : null; }
     if (d.k === 'invite') { const mid = String(d.mid || '').toUpperCase(); return /^CA-[A-Z0-9]{6}$/.test(mid) ? { k: 'invite', oid, mid, stake: +d.stake || 0, tc: String(d.tc || '').slice(0, 5) } : null; }
     return null;
   }
@@ -2561,6 +2644,7 @@
     const who = isMine(m) ? 'You: ' : '';
     if (m.kind === 'offer') return who + `⚔ ${fmt$(m.data.stake)} USDT · ${esc(m.data.tc)} · ${whenLabel(m.data.at)}`;
     if (m.kind === 'offer-reply') return who + (m.data.ok ? 'Accepted the match ✓' : 'Declined the match');
+    if (m.kind === 'img') return who + 'Photo';
     if (m.kind === 'invite') return who + 'Opened match ' + esc(m.data.mid);
     if (m.kind === 'invite' || (m.kind === 'invite' && m.match)) return 'Challenge';
     return who + esc(m.text || (m.match ? 'Posted a challenge' : ''));
@@ -2644,7 +2728,7 @@
     const dm = room.startsWith('dm:');
     const banner = dm ? e2eNote(room.slice(3)) : '';
     const form = dm
-      ? `<form class="cx-form ch-form" data-room="${room}"><button type="button" class="cx-chal" data-act="offer-open" title="Propose a match" aria-label="Propose a match">${I.swords}</button><input class="cx-in" maxlength="1000" data-ph="Encrypted message" placeholder="${S.wallet ? 'Encrypted message' : 'Sign in to chat'}" autocomplete="off" aria-label="Message"><button class="cx-send" type="submit" aria-label="Send">${I.send}</button></form>`
+      ? `<form class="cx-form ch-form" data-room="${room}"><button type="button" class="cx-chal" data-act="offer-open" title="Propose a match" aria-label="Propose a match">${I.swords}</button><label class="cx-chal cx-pic" title="Send a photo" aria-label="Send a photo">${I.image}<input type="file" accept="image/*" hidden data-img-room="${room}"></label><input class="cx-in" maxlength="1000" data-ph="Encrypted message" placeholder="${S.wallet ? 'Encrypted message' : 'Sign in to chat'}" autocomplete="off" aria-label="Message"><button class="cx-send" type="submit" aria-label="Send">${I.send}</button></form>`
       : chatForm(room, room === 'arena' ? 'Message the arena' : 'Message your opponent');
     return `${chHead(room)}<div class="ch-body">${banner}<div class="cx-list" data-room="${room}">${chatItems(room)}</div>${dm ? offerSheet(room.slice(3)) : ''}</div>${form}`;
   }

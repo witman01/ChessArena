@@ -39,7 +39,15 @@ function player(name, pid = name.padEnd(20, '0')) {
   return p;
 }
 
+/** One match at a time: end whatever game this player is still in before starting the next. */
+async function endActive(p) {
+  const st = p.state;
+  if (!st || !['waiting', 'ready', 'live'].includes(st.status)) return;
+  p.send({ t: st.status === 'live' ? 'resign' : 'cancel', id: st.id });
+  await p.until((q) => q.state && q.state.id === st.id && ['over', 'cancelled'].includes(q.state.status), 'end the previous game');
+}
 async function newGame(a, b, opts = {}) {
+  await endActive(a); await endActive(b);
   a.created = null;
   a.send({ t: 'create', stake: 50, token: 'USDT', tc: '5+0', color: 'w', ...opts });
   await a.until((p) => p.created, 'created');
@@ -114,6 +122,13 @@ try {
   await A.until((p) => p.state.id !== id && p.state.status === 'ready', 'rematch match');
   const r = A.state;
   ok(r.status === 'ready' && r.you === 'b', 'the rematch swaps colours and waits for deposits');
+  // One match at a time: a new match is refused while the rematch is open, and allowed once it is cancelled.
+  A.errors.length = 0; A.created = null;
+  A.send({ t: 'create', stake: 50, token: 'USDT', tc: '5+0', color: 'w' });
+  await A.until((p) => p.errors.some((e) => /Finish your match/.test(e)), 'busy refusal');
+  ok(!A.created, 'a player in an open match cannot create another');
+  A.send({ t: 'cancel', id: r.id });
+  await A.until((p) => p.state.id === r.id && p.state.status === 'cancelled', 'rematch cancelled');
 
   console.log('Resignation, draw, promotion, castling');
   const id2 = await newGame(A, B);
@@ -162,6 +177,7 @@ try {
   C.send({ t: 'chat', room: idc, text: 'let me in' });
   await C.until((p) => p.errors.includes('You are not in that match'), 'outsider refused');
   ok(true, 'an outsider cannot post in a match chat');
+  await endActive(A); await endActive(B2);
   A.created = null;
   A.send({ t: 'create', stake: 25, token: 'USDT', tc: '3+2', color: 'b' });
   await A.until((p) => p.created, 'created for invite');

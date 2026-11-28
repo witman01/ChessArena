@@ -54,6 +54,13 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' }).end(ph.buf);
     return;
   }
+  const blm = /^\/blob\/([0-9a-f]{24})$/.exec(p);
+  if (blm) {
+    const b = blobs.get(blm[1]);
+    if (!b) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Gone'); return; }
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' }).end(b.buf);
+    return;
+  }
   if (p === '/') p = '/index.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
@@ -108,6 +115,24 @@ function dirSave() {
     fs.mkdir(path.dirname(DIR_FILE), { recursive: true }, () => fs.writeFile(DIR_FILE + '.tmp', JSON.stringify(list), (e) => { if (!e) fs.rename(DIR_FILE + '.tmp', DIR_FILE, () => {}); }));
   }, 2000);
   dirTimer.unref?.();
+}
+// Photos in private messages. The sender's browser encrypts each photo with a fresh key and uploads only the
+// encrypted bytes here; the key travels to the other player inside the TapeRelay message. This server cannot see them.
+const blobs = new Map(); // id -> { buf, at, pid }
+const BLOB_MAX = 600 * 1024, BLOB_KEEP = 3 * 864e5, blobTimes = new Map();
+function blobPut(ws, msg) {
+  const pid = ws.pid, data = String(msg.data || '');
+  if (!data || data.length > BLOB_MAX * 1.37) return send(ws, { t: 'error', msg: 'That photo is too large', for: 'blob', rid: msg.rid });
+  const now = Date.now(), times = (blobTimes.get(pid) || []).filter((x) => now - x < 3600e3);
+  if (times.length >= 40) return send(ws, { t: 'error', msg: 'Too many photos for now. Try again later.', for: 'blob', rid: msg.rid });
+  times.push(now); blobTimes.set(pid, times);
+  let buf; try { buf = Buffer.from(data, 'base64'); } catch { return send(ws, { t: 'error', msg: 'Bad photo', for: 'blob', rid: msg.rid }); }
+  if (!buf.length || buf.length > BLOB_MAX) return send(ws, { t: 'error', msg: 'That photo is too large', for: 'blob', rid: msg.rid });
+  for (const [k, b] of blobs) if (now - b.at > BLOB_KEEP) blobs.delete(k);
+  while (blobs.size >= 800) blobs.delete(blobs.keys().next().value);
+  const id = crypto.randomBytes(12).toString('hex');
+  blobs.set(id, { buf, at: now, pid });
+  send(ws, { t: 'blob-ok', rid: String(msg.rid || '').slice(0, 24), id });
 }
 const recOf = (uid) => { const e = dir.get(uid); return e ? { w: e.w || 0, l: e.l || 0, d: e.d || 0 } : { w: 0, l: 0, d: 0 }; };
 
@@ -246,7 +271,7 @@ function view(m, pid) {
     players: { w: pl('w'), b: pl('b') },
     fen: m.chess.fen(), history: m.chess.history(), lastMove: m.lastMove,
     clock: { w: m.clock.w, b: m.clock.b, turn: m.chess.turn(), running: m.status === 'live', at: m.turnAt },
-    inCheck: m.chess.inCheck(), referee: { checks: m.checks || 0, ...MC_INFO, address: REFEREE.address }, result: m.result, drawOffer: m.drawOffer, rematch: m.rematch, next: m.next,
+    inCheck: m.chess.inCheck(), referee: { checks: m.checks || 0, ...MC_INFO, address: REFEREE.address }, result: m.result, drawOffer: m.drawOffer, rematch: m.rematch, rematchNo: m.rematchNo || null, next: m.next,
   };
 }
 
@@ -277,6 +302,8 @@ function tick(m, now = Date.now()) {
   return true;
 }
 const faucetAt = new Map(); // address or pid -> last faucet time
+/** The match this player is in right now (open, depositing or being played), if any. Tournament games aside. */
+function activeOf(pid) { return [...matches.values()].find((x) => colorOf(x, pid) && ['waiting', 'ready', 'live'].includes(x.status) && !x.tid) || null; }
 function joinMatch(m, pid) {
   const free = m.players.w ? 'b' : 'w';
   m.players[free] = { pid, deposited: false };
@@ -446,6 +473,7 @@ function cleanDmData(d) {
     return { k: 'offer', oid, stake, tc: String(d.tc), at: at > 0 && at < Date.now() + 14 * 864e5 ? at : 0 };
   }
   if (d.k === 'offer-reply') return { k: 'offer-reply', oid, ok: !!d.ok };
+  if (d.k === 'img') { const bid = String(d.bid || ''), key = String(d.key || ''), iv = String(d.iv || ''); return /^[0-9a-f]{24}$/.test(bid) && /^[A-Za-z0-9+/=_-]{40,48}$/.test(key) && /^[A-Za-z0-9+/=_-]{14,20}$/.test(iv) ? { k: 'img', oid, bid, key, iv, w: Math.min(4000, Math.max(1, Number(d.w) || 1)), h: Math.min(4000, Math.max(1, Number(d.h) || 1)) } : null; }
   if (d.k === 'invite') { const mid = String(d.mid || '').toUpperCase(); return /^CA-[A-Z0-9]{6}$/.test(mid) ? { k: 'invite', oid, mid, stake: Number(d.stake) || 0, tc: String(d.tc || '').slice(0, 5) } : null; }
   return null;
 }
@@ -632,6 +660,7 @@ function handle(ws, msg) {
   }
   if (msg.t === 'find') return send(ws, { t: 'found', q: String(msg.q || '').slice(0, 24), list: findPlayers(msg.q, uidOf(pid)) });
   if (msg.t === 'tr-hello') return trHello(ws, msg);
+  if (msg.t === 'blob-put') return blobPut(ws, msg);
   if (msg.t === 'tr-allowed') return trAllowed(ws, msg);
   if (msg.t === 'auth') return void privyAuth(ws, msg.token);
   if (msg.t && msg.t.startsWith('t-')) return tHandle(ws, pid, msg);
@@ -653,6 +682,8 @@ function handle(ws, msg) {
   }
 
   if (msg.t === 'create') {
+    const busy = activeOf(pid);
+    if (busy) return send(ws, { t: 'error', msg: `Finish your match ${busy.id} first`, for: 'create', busy: busy.id });
     try {
       const m = createMatch(pid, msg);
       send(ws, { t: 'created', id: m.id });
@@ -714,6 +745,7 @@ function handle(ws, msg) {
     case 'join': {
       if (me) { broadcast(m); return; }
       if (m.status !== 'waiting') return send(ws, { t: 'error', msg: 'That match already has two players', for: 'join' });
+      { const busy = activeOf(pid); if (busy) return send(ws, { t: 'error', msg: `Finish your match ${busy.id} first`, for: 'join', busy: busy.id }); }
       joinMatch(m, pid);
       return;
     }
@@ -804,14 +836,19 @@ function handle(ws, msg) {
     }
     case 'rematch': {
       if (!me || m.status !== 'over' || m.next || m.tid) return;
-      if (!m.rematch) { m.rematch = me; broadcast(m); return; }
+      if (!m.rematch) { m.rematch = me; m.rematchNo = null; broadcast(m); return; }
       if (m.rematch === me) return;
       // Both want it: same stake and clock, colours swapped, straight to deposits.
       const n = createMatch(m.players.b.pid, { stake: m.stake, token: m.token, tc: m.tc, color: 'w' });
       n.players.b = { pid: m.players.w.pid, deposited: false };
-      n.status = 'ready';
+      n.status = 'ready'; n.readyAt = Date.now();
       m.next = n.id;
       broadcast(m); broadcast(n); lobby();
+      return;
+    }
+    case 'rematch-no': {
+      if (!me || m.status !== 'over' || !m.rematch || m.rematch === me) return;
+      m.rematch = null; m.rematchNo = me; broadcast(m);
       return;
     }
     default:
