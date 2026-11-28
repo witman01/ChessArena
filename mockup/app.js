@@ -333,7 +333,7 @@
 
     onboarding() {
       const editing = !!saved.user, first = esc(((window.CAPrivy || {}).name || '').split(' ')[0]);
-      const start = /^guest/.test(ME.user) ? '' : ME.user;
+      const start = saved.user || '';
       return `<div class="center"><section class="card form-card ob ob2">
         <div class="ob-head">
           <p class="ob-kick">${editing ? 'Your profile' : 'Last step'}</p>
@@ -350,25 +350,31 @@
         <p class="note" id="ob-user-msg" style="margin:-4px 0 12px">3 to 20 letters, numbers or _</p>
         <div class="field"><span>Country</span>${countryPicker()}</div>
         <div class="ob-prev"><small>How other players see you</small><div class="ob-prev-row" id="ob-prev"></div></div>
-        <div class="ob-wal">${I.wallet}<span>${ME.address ? `Your wallet is ready: <b class="mono">${shortAddr(ME.address)}</b>` : 'Your wallet is being created…'}</span><small>by Privy</small></div>
         <button class="btn pri lg block" id="ob-go" data-act="finish" disabled>${editing ? 'Save profile' : 'Create my profile'}</button>
       </section></div>`;
     },
 
     lobby() {
-      const tile = (attr, ic, t, d) => `<button class="hm-tile" ${attr}><span class="hm-ic">${ic}</span><b>${t}</b><small>${d}</small></button>`;
+      const tile = (attr, ic, t, d) => `<button class="hm-tile" ${attr}><span class="hm-ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`;
+      const hr = new Date().getHours(), greet = hr < 5 ? 'Late night chess' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+      const ppl = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid);
       return `<div class="split home">
         <section class="home-main">
-          ${S.wallet ? moneyCard() : `<div class="money-card mc-out"><small class="mc-l">Chess Arena</small><h3>Play chess for real stakes</h3><p>Sign in with Google. You get a wallet and free test USDT.</p><button class="btn mc-btn" data-go="signin">Sign in ${I.arrow}</button></div>`}
-          <button class="quick-cta" data-act="quick"><span class="qc-ic">${I.arrow}</span><span class="qc-t"><b>Quick match</b><small>${fmt$(S.quickStake || 10)} USDT · 3+2 · we find you an opponent</small></span></button>
+          <div class="hm-hi"><small>${greet}</small><h2>${S.wallet && saved.user ? '@' + esc(ME.user) : 'Welcome to the Arena'}</h2></div>
+          <button class="hm-hero" data-act="quick">
+            <span class="hh-k">Quick match</span>
+            <b class="hh-t">Play now</b>
+            <small class="hh-s">${fmt$(S.quickStake || 10)} USDT each · 3+2 · we find your opponent</small>
+            <span class="hh-go">${I.arrow}</span>
+          </button>
           <div class="hm-grid">
-            ${tile('data-go="create"', I.plus, 'Create', 'Your stake and clock')}
-            ${tile('data-go="join"', I.link, 'Join', 'With a match ID')}
-            ${tile('data-go="tournaments"', I.trophy, 'Tournaments', 'Free to enter')}
-            ${tile('data-act="practice"', I.chip, 'Practice', 'Against the bot')}
+            ${tile('data-go="create"', I.plus, 'Create', 'Set the stake')}
+            ${tile('data-go="join"', I.link, 'Join', 'Use a match ID')}
+            ${tile('data-go="tournaments"', I.trophy, 'Tournaments', 'Free entry')}
+            ${tile('data-act="practice"', I.chip, 'Practice', 'Play the bot')}
           </div>
-          <div class="hm-join"><input class="input mono" id="lobby-id" placeholder="Match ID, like CA-7F3K9Q" autocomplete="off"><button class="btn pri" data-act="find">Join</button></div>
-          <p class="hm-note">${I.lock}<span>${CH() ? `Stakes sit in the escrow contract on ${esc(CH().name)}. The arena pays the gas and the winner is paid when the game ends.` : 'Stakes sit in the escrow contract. The winner is paid when the game ends.'}</span></p>
+          ${ppl.length ? `<div class="hm-sec"><b>Online now</b><span>${ppl.length}</span></div>
+          <div class="hm-ppl">${ppl.slice(0, 16).map((p) => `<button class="hm-p" data-act="dm-go" data-uid="${p.uid}" aria-label="Message @${esc(p.user)}"><span class="hm-pa">${av(p)}<i class="isl-dot"></i></span><small>@${esc(p.user)}</small></button>`).join('')}</div>` : ''}
         </section>
         ${matchesCard()}
       </div>`;
@@ -679,7 +685,6 @@
           ${h.length ? h.map(row).join('') : '<p class="note" style="margin:4px 0 0">No games yet. What you win and lose shows up here.</p>'}
         </section>
         <section class="card pf-more">
-          <div class="setrow"><div><b>Private messages</b><small>${TAPE.status === 'ready' ? 'End-to-end encrypted with TapeRelay' : 'Connecting…'}</small></div>${tapePill()}</div>
           <button class="pf-link" data-go="settings">${I.gear}<span>Settings</span>${I.chevR}</button>
           <button class="pf-link danger" data-act="signout">${I.arrow}<span>Sign out</span></button>
         </section>
@@ -714,7 +719,7 @@
           <a data-go="tournaments" title="Anti-cheat tournaments" class="${current() === 'tournaments' ? 'on' : ''}">${I.trophy}<span>Tournaments</span></a>
           <a href="whitepaper.html" title="Whitepaper">${I.doc}<span>Whitepaper</span></a>
         </nav>
-        <span class="top-on" title="Players online"><i class="isl-dot ${NET.ok ? '' : 'off'}"></i><b>${NET.ok ? NET.online : '–'}</b></span>
+        ${S.wallet ? `<span class="top-on ${NET.ok ? '' : 'off'}" title="Players online"><i class="isl-dot ${NET.ok ? '' : 'off'}"></i><b>${NET.ok ? NET.online : '–'}</b></span>` : ''}
         <button class="icon-btn snd ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music" title="Koto music">♪</button>
         <button class="icon-btn mode-btn" data-toggle-mode aria-label="Toggle light and dark">${S.mode === 'dark' ? I.sun : I.moon}</button>
         <button class="icon-btn" data-go="settings" aria-label="Settings" title="Settings">${I.gear}</button>
@@ -1041,15 +1046,26 @@
     else if (!LIVE_SITE || v === saved.user) { ok = true; txt = v === saved.user ? 'This is your username' : '@' + v + ' is available'; }
     else if (NAMECHK.user === v && NAMECHK.ok !== null) { ok = NAMECHK.ok; txt = ok ? '@' + v + ' is available' : '@' + v + ' is taken. Try another.'; }
     else {
-      txt = 'Checking @' + v + '…'; st = 'wait';
-      if (NAMECHK.user !== v) { NAMECHK.user = v; NAMECHK.ok = null; clearTimeout(NAMECHK.t); NAMECHK.t = setTimeout(() => { if (NET.ok) NET.ws.send(JSON.stringify({ t: 'name-check', user: v })); }, 250); }
+      txt = 'Checking @' + v + '…'; st = 'wait'; ok = 'maybe';
+      if (NAMECHK.user !== v) { NAMECHK.user = v; NAMECHK.ok = null; NAMECHK.sent = 0; clearTimeout(NAMECHK.t); NAMECHK.t = setTimeout(nameAsk, 250); }
     }
     msg.textContent = txt;
-    msg.className = 'note ' + (ok ? 'ok' : v && !st ? 'err' : '');
-    const s = $('#ob-st'); if (s) { s.className = 'ob-st ' + (st || (ok ? 'ok' : v ? 'bad' : '')); s.innerHTML = ok ? I.check : st ? '<span class="spin"></span>' : ''; }
+    msg.className = 'note ' + (ok === true ? 'ok' : v && !st ? 'err' : '');
+    const s = $('#ob-st'); if (s) { s.className = 'ob-st ' + (st || (ok ? 'ok' : v ? 'bad' : '')); s.innerHTML = st ? '<span class="spin"></span>' : ok ? I.check : ''; }
     const go1 = $('#ob-go'); if (go1 && !S.pendingName) go1.disabled = !ok;
     obPrev();
     return ok ? v : false;
+  }
+  /** Ask the server whether the typed name is free; asked again if no answer comes. */
+  function nameAsk() {
+    if (!NAMECHK.user || NAMECHK.ok !== null) return;
+    if (NET.ok) { NAMECHK.sent = Date.now(); try { NET.ws.send(JSON.stringify({ t: 'name-check', user: NAMECHK.user })); } catch (e) {} }
+    clearTimeout(NAMECHK.t); NAMECHK.t = setTimeout(nameAsk, 2000);
+  }
+  function sendProfile() {
+    if (!S.pendingName) return;
+    if (NET.ok) { try { NET.ws.send(JSON.stringify({ t: 'profile', user: S.pendingName, country: ME.country, avatar: ME.avatar })); } catch (e) {} }
+    setTimeout(() => { if (S.pendingName) sendProfile(); }, 3000);
   }
   /** The live "how other players see you" card on the profile screen. */
   function obPrev() {
@@ -1057,12 +1073,18 @@
     const v = (($('#ob-user') || {}).value || '').trim().replace(/^@/, '').toLowerCase() || 'yourname';
     el.innerHTML = `<span class="ch-av">${av({ ...ME, user: v }, 'sm')}<i class="isl-dot"></i></span><span class="ob-prev-t"><b>@${esc(v)} ${flag(ME.country)}</b><small>${esc(regionName(ME.country))} · ${recTxt(ME.rec)}</small></span><span class="ob-prev-dm">${I.chat}</span>`;
   }
+  /** A Google account's profile: what the server has, else what this device saved for that account. */
+  function acctProfile(acct, server, fallback) {
+    if (server && server.user && !/^guest/.test(server.user)) return server;
+    try { const p = JSON.parse(store.get('ca.prof.' + acct) || 'null'); if (p && p.user && !/^guest/.test(p.user)) return p; } catch (e) {}
+    return fallback && fallback.user && !/^guest/.test(fallback.user) ? fallback : null;
+  }
   function finishProfile(u) {
-    S.pendingName = null;
+    S.pendingName = null; clearTimeout(S.pendingT);
     ME.user = u;
     const first = !saved.user;
     saved = { user: ME.user, country: ME.country, avatar: ME.avatar };
-    store.set('ca.profile', JSON.stringify(saved));
+    store.set('ca.profile', JSON.stringify(saved)); store.set('ca.prof.' + NET.pid, JSON.stringify(saved));
     S.wallet = true; store.set('ca.wallet', '1');
     toast(first ? 'Welcome to the Arena, @' + u : 'Profile saved', 'ok');
     return afterSignIn() || go('lobby');
@@ -1244,10 +1266,9 @@
       const u = checkUser();
       if (!u) return toast('Pick a username that works first');
       if (!LIVE_SITE) return finishProfile(u);
-      if (!NET.ok) return toast('Connecting to the arena… try again in a moment');
       S.pendingName = u; el.disabled = true; el.innerHTML = '<span class="spin"></span> Saving…';
-      NET.ws.send(JSON.stringify({ t: 'profile', user: u, country: ME.country, avatar: ME.avatar }));
-      setTimeout(() => { if (S.pendingName === u) { S.pendingName = null; render(); toast('The arena did not answer. Try again.'); } }, 8000);
+      sendProfile();
+      clearTimeout(S.pendingT); S.pendingT = setTimeout(() => { if (S.pendingName === u) { S.pendingName = null; render(); toast('Could not reach the arena. Check your connection and try again.'); } }, 20000);
       return;
     }
     if (a === 'join') {
@@ -1267,7 +1288,12 @@
     if (a === 'cancel') return netSend({ t: 'cancel', id: NET.match && NET.match.id });
     if (a === 'rematch') return netSend({ t: 'rematch', id: NET.match && NET.match.id });
     if (a === 'draw-accept' || a === 'draw-decline') return netSend({ t: a, id: NET.match && NET.match.id });
-    if (a === 'signout') { if (window.CAPrivy && window.CAPrivy.authenticated) window.CAPrivy.logout(); S.wallet = false; store.set('ca.wallet', '0'); toast('Signed out'); return go('signin'); }
+    if (a === 'signout') {
+      if (window.CAPrivy && window.CAPrivy.authenticated) window.CAPrivy.logout();
+      S.wallet = false; store.set('ca.wallet', '0');
+      saved = { ...saved, user: '' }; store.set('ca.profile', JSON.stringify(saved)); ME.user = guest; ME.avatar = ''; ME.hist = []; ME.rec = { w: 0, l: 0, d: 0 };
+      toast('Signed out'); return go('signin');
+    }
     if (a === 'resign') {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.innerHTML = 'Tap again to resign'; later(3000, () => { el.dataset.sure = ''; el.innerHTML = I.flag + ' Resign'; }); return; }
       if (L && L.online) return netSend({ t: 'resign', id: NET.match.id });
@@ -1359,7 +1385,7 @@
         saved = { ...saved, user: '' }; store.set('ca.profile', JSON.stringify(saved));
         if (S.wallet) setTimeout(() => go('onboarding'), 50);
       }
-      if (current() === 'onboarding') { NAMECHK.user = ''; setTimeout(checkUser, 50); }
+      if (current() === 'onboarding') { if (NAMECHK.ok === null) { NAMECHK.user = ''; setTimeout(checkUser, 50); } }
       if (m.ver) { if (NET.ver && NET.ver !== m.ver) return newVersion(); NET.ver = m.ver; }
       if (normQ(CHAT.q)) { CHAT.foundQ = null; setTimeout(() => findPlayers(CHAT.q), 300); } // a search typed while connecting
       NET.uid = m.uid; const had = !!CH(); NET.chain = m.chain || null;
@@ -1385,19 +1411,26 @@
       });
       return;
     }
-    if (m.t === 'auth-ok' && m.switchTo) {
-      // This Privy account already has a player (from another device): become that player.
-      NET.pid = m.switchTo; store.set('ca.pid', m.switchTo); sstore.set('ca.pid', m.switchTo);
-      if (m.profile && m.profile.user) {
-        ME.user = m.profile.user; ME.country = m.profile.country || ME.country; if (m.profile.avatar) ME.avatar = m.profile.avatar;
-        saved = { user: ME.user, country: ME.country, avatar: ME.avatar }; store.set('ca.profile', JSON.stringify(saved));
-        if (current() === 'onboarding' || current() === 'signin') { toast('Welcome back, @' + ME.user); if (!afterSignIn()) go('lobby'); }
+    if (m.t === 'auth-ok') {
+      // Each Google account has its own profile: from the server, else saved on this device, else set one up.
+      const acct = m.switchTo || NET.pid;
+      const p = acctProfile(acct, m.profile, m.switchTo ? null : saved);
+      if (p) {
+        ME.user = p.user; ME.country = p.country || ME.country; ME.avatar = p.avatar || '';
+        saved = { user: ME.user, country: ME.country, avatar: ME.avatar }; store.set('ca.profile', JSON.stringify(saved)); store.set('ca.prof.' + acct, JSON.stringify(saved));
+        if (['onboarding', 'signin'].includes(current()) && !S.pendingName) { if (!afterSignIn()) go('lobby'); }
+      } else {
+        saved = { ...saved, user: '' }; store.set('ca.profile', JSON.stringify(saved)); ME.avatar = ''; ME.user = guest;
+        if (S.wallet && current() !== 'onboarding') go('onboarding');
       }
-      S.matchId = ''; sstore.set('ca.match', ''); NET.match = null; CHAT.rooms = { arena: [] }; CHAT.unread = {};
-      NET.switching = true; NET.ws.close();
-      return;
+      if (m.switchTo) {
+        NET.pid = m.switchTo; store.set('ca.pid', m.switchTo); sstore.set('ca.pid', m.switchTo);
+        S.matchId = ''; sstore.set('ca.match', ''); NET.match = null; CHAT.rooms = { arena: [] }; CHAT.unread = {};
+        NET.switching = true; NET.ws.close();
+        return;
+      }
+      NET.authed = true; return;
     }
-    if (m.t === 'auth-ok') { NET.authed = true; return; }
     if (m.t === 'dm-history') { (m.threads || []).forEach((th) => { CHAT.peers[th.peer.uid] = { ...(CHAT.peers[th.peer.uid] || {}), ...th.peer }; if (th.peer.tr) tapePeer(th.peer); CHAT.rooms['dm:' + th.peer.uid] = mergeMsgs(CHAT.rooms['dm:' + th.peer.uid] || [], th.msgs); }); return renderChat(); }
     if (m.t === 'dm') { CHAT.peers[m.with] = { ...(CHAT.peers[m.with] || {}), ...m.peer }; if (m.peer && m.peer.tr) tapePeer(m.peer); return chatIncoming('dm:' + m.with, m.msg); }
     if (m.t === 'tr-dir') { (m.list || []).forEach(tapePeer); (m.readyBy || []).forEach((a) => TAPE.readyBy.add(a)); tapeAllow((m.list || []).map((p) => p.tr)); CHAT.rev++; return renderChat(); }
@@ -2293,6 +2326,12 @@
       return true;
     }
     if (a === 'ch-back') { CHAT.page = null; chatPageMount(true); return true; }
+    if (a === 'dm-go') {
+      if (!S.wallet) return go('signin');
+      const uid = el.dataset.uid, p = CHAT.people.find((x) => x.uid === uid);
+      if (p) CHAT.peers[uid] = { ...(CHAT.peers[uid] || {}), ...p, online: true };
+      CHAT.find = false; CHAT.page = 'dm:' + uid; go('chat'); setTimeout(() => chatPageMount(true), 60); return true;
+    }
     if (a === 'ch-room') { CHAT.page = el.dataset.room; OFFER.open = false; chatPageMount(true); return true; }
     if (a === 'copy-addr') { try { navigator.clipboard.writeText(ME.address || ''); } catch (e) {} toast('Wallet address copied'); return true; }
     if (a === 'ch-tr-copy') { try { navigator.clipboard.writeText(TAPE.account || ''); } catch (e) {} toast('Your TapeRelay address is copied'); return true; }
@@ -2408,7 +2447,8 @@
     const online = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid && (CHAT.find || !threads.some((t) => t.uid === p.uid)));
     const on = `<div class="ch-sec">Online now</div>` + (online.length ? online.map((p) => row({ ...p, online: true }, recTxt(p.rec), 0, 0, !!p.tr)).join('') : '<p class="ch-none">Nobody else is online right now.</p>');
     const hint = CHAT.find ? `<p class="ch-hint">Type a username to find any player, online or not.</p>` : '';
-    return hint + groups + dms + on;
+    const foot = CHAT.find ? '' : `<div class="ch-foot"><p>${I.lock}<span>Private messages are end-to-end encrypted with TapeRelay. Only you and the other player can read them.</span></p>${powered()}<small><a href="whitepaper.html">Whitepaper</a> · <a data-act="intro">Replay the intro</a> · Built by <b>witman</b></small></div>`;
+    return hint + groups + dms + on + foot;
   }
   function chHead(room) {
     if (room === 'arena') {
@@ -2967,7 +3007,7 @@
     S.loggingIn = false;
     const btn = $('[data-act="privy"]'); if (btn) { btn.disabled = false; btn.innerHTML = PV_IC + 'Continue with Privy'; }
     toast('Signed in with Privy');
-    if (!saved.user) { const u = suggestUser(); if (u) { ME.user = u; if (!ME.avatar) ME.avatar = dice(u); } return go('onboarding'); }
+    if (!saved.user) return go('onboarding');
     if (!afterSignIn()) go('lobby');
   }
   async function fetchBalance() {

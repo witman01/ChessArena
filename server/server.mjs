@@ -46,6 +46,7 @@ const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('ok'); return; }
+  if (process.env.REDIRECT_TO) { res.writeHead(301, { Location: process.env.REDIRECT_TO.replace(/\/$/, '') + req.url }).end(); return; }
   const avm = /^\/av\/([0-9a-f]{12})\.jpg$/.exec(p);
   if (avm) {
     const ph = photos.get(avm[1]);
@@ -164,7 +165,7 @@ function cleanProfile(p = {}) {
   const user = String(p.user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20) || 'guest';
   const country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'US';
   let avatar = typeof p.avatar === 'string' ? p.avatar : '';
-  if (!(avatar.startsWith('https://api.dicebear.com/') || avatar.startsWith('data:image/jpeg;base64,')) || avatar.length > 120000) avatar = '';
+  if (!(avatar.startsWith('https://api.dicebear.com/') || avatar.startsWith('data:image/jpeg;base64,') || /^\/av\/[0-9a-f]{12}\.jpg\?v=[0-9a-f]{1,16}$/.test(avatar)) || avatar.length > 120000) avatar = '';
   return { user, country, avatar };
 }
 
@@ -305,21 +306,17 @@ async function privyAuth(ws, token) {
   catch { return send(ws, { t: 'error', msg: 'Your sign-in expired. Sign in again.', for: 'auth' }); }
   const owner = pidOfAccount(did);
   if (owner !== ws.pid && !/^a[0-9a-f]{40}$/.test(ws.pid)) {
-    // This browser was a guest player before signing in: move its name, photo and record onto the account.
-    const oldUid = uidOf(ws.pid), newUid = uidOf(owner), old = dir.get(oldUid);
-    if (old && !dir.has(newUid)) {
-      dir.delete(oldUid); dir.set(newUid, { ...old, uid: newUid }); if (photos.has(oldUid)) { photos.set(newUid, photos.get(oldUid)); photos.delete(oldUid); }
-      if (!profiles.has(owner) && profiles.has(ws.pid)) profiles.set(owner, profiles.get(ws.pid));
-      dirSave();
-    } else if (old && old.user && old.user !== 'guest' && !(old.w || old.l || old.d)) { dir.delete(oldUid); dirSave(); } // free its name
+    // This browser was a guest player before signing in: free its name so the account can choose it.
+    const oldUid = uidOf(ws.pid);
+    if (dir.has(oldUid)) { dir.delete(oldUid); photos.delete(oldUid); dirSave(); }
   }
-  if (owner !== ws.pid) {
-    // Become this account's player. If the account already has a name here, the device takes it.
-    const e = dir.get(uidOf(owner)), p = profiles.get(owner) || (e && e.user && e.user !== 'guest' ? e : null);
-    return send(ws, { t: 'auth-ok', switchTo: owner, profile: p ? { user: p.user, country: p.country, avatar: p.avatar || '' } : null });
-  }
+  // The account's profile, if it has one here. With none, the player sets one up.
+  const ae = dir.get(uidOf(owner)), ap = profiles.get(owner);
+  const prof = ap && ap.user && ap.user !== 'guest' ? ap : ae && ae.user && ae.user !== 'guest' ? ae : null;
+  const profile = prof ? { user: prof.user, country: prof.country, avatar: chatAvatar(prof.avatar || '', uidOf(owner)) } : null;
+  if (owner !== ws.pid) return send(ws, { t: 'auth-ok', switchTo: owner, profile });
   ws.did = did;
-  send(ws, { t: 'auth-ok' });
+  send(ws, { t: 'auth-ok', profile });
 }
 
 // ---------------- direct messages ----------------
@@ -336,7 +333,8 @@ function peerCard(uid) {
 function dirTouch(pid) {
   const uid = uidOf(pid), p = profiles.get(pid) || {}, e = dir.get(uid) || { uid, w: 0, l: 0, d: 0 };
   e.user = p.user || e.user || 'guest'; e.country = p.country || e.country || 'US';
-  if (p.avatar !== undefined) { setPhoto(uid, p.avatar); e.avatar = chatAvatar(p.avatar || '', uid); e.ph = photos.get(uid)?.b64; if (!e.ph) delete e.ph; }
+  if (p.avatar !== undefined && p.avatar.startsWith('/av/')) { e.avatar = p.avatar.startsWith('/av/' + uid + '.jpg') && photos.has(uid) ? p.avatar : ''; }
+  else if (p.avatar !== undefined) { setPhoto(uid, p.avatar); e.avatar = chatAvatar(p.avatar || '', uid); e.ph = photos.get(uid)?.b64; if (!e.ph) delete e.ph; }
   if (trOf.get(pid)) e.tr = trOf.get(pid);
   e.seen = Date.now();
   dir.set(uid, e); dirSave();

@@ -257,3 +257,61 @@
   .ch-row { padding: 12px 10px !important; gap: 14px; }
   .ch-none, .ch-hint { padding-left: 6px; padding-right: 6px; line-height: 1.55; }
 }
+
+/* =========================================================
+   v10: phone home, inbox footer, brown status pills
+   ========================================================= */
+.top-on.off { display: none !important; }
+.pv-ic { filter: invert(1); box-shadow: none; }
+
+/* status pills in the palette, not green */
+.tr-pill.on, .badge.ok { border-color: rgba(168, 132, 98, .45); background: rgba(168, 132, 98, .14); color: #6B4A2E; }
+.tr-pill.on b { color: #3A2418; }
+[data-mode="dark"] .tr-pill.on, [data-mode="dark"] .badge.ok { color: #D5C4AE; background: rgba(168, 132, 98, .16); }
+[data-mode="dark"] .tr-pill.on b { color: #F6EDE1; }
+.ch-e2e { color: #A88462 !important; }
+
+/* home */
+.hm-hi { padding: 4px 4px 2px; }
+.hm-hi small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.hm-hi h2 { margin: 2px 0 0; font-size: 26px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-hero { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; min-height: 168px; padding: 20px; border-radius: 24px; text-align: left; border: 0; color: #F6EDE1;
+  background:
+    linear-gradient(105deg, rgba(26, 18, 14, .96) 0%, rgba(58, 36, 24, .9) 52%, rgba(58, 36, 24, .25) 100%),
+    repeating-conic-gradient(#6B4A2E 0 25%, #A88462 0 50%) right -20px top -20px / 56px 56px;
+  box-shadow: 0 20px 40px -20px rgba(26, 18, 14, .8), inset 0 1px 0 rgba(255, 255, 255, .08); transition: transform .15s; }
+.hm-hero:active { transform: scale(.985); }
+.hh-k { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1A120E; background: #D5C4AE; }
+.hh-t { margin-top: auto; font: 700 30px/1.1 var(--fh, Georgia, serif); }
+.hh-s { font-size: 13px; color: rgba(246, 237, 225, .75); max-width: 78%; }
+.hh-go { position: absolute; right: 18px; bottom: 18px; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #1A120E; background: linear-gradient(135deg, #D5C4AE, #A88462); box-shadow: 0 10px 20px -8px rgba(0, 0, 0, .6); }
+.hh-go svg { width: 22px; height: 22px; }
+.hm-hero[disabled] { opacity: .85; justify-content: center; align-items: center; font-weight: 700; }
+.hm-tile { flex-direction: row; align-items: center; gap: 12px; padding: 14px 12px; }
+.hm-tile .hm-ic { margin: 0; flex: none; }
+.hm-tile > span:last-child { min-width: 0; }
+.hm-tile b, .hm-tile small { display: block; }
+.hm-sec { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 0; }
+.hm-sec b { font-size: 15px; }
+.hm-sec span { min-width: 24px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; color: #6B4A2E; background: rgba(168, 132, 98, .16); }
+.hm-ppl { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 8px; margin: 0 -4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hm-ppl::-webkit-scrollbar { display: none; }
+.hm-p { flex: none; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hm-pa { position: relative; }
+.hm-pa img.av { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgba(168, 132, 98, .55); }
+.hm-pa .isl-dot { position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--bg); }
+.hm-p small { max-width: 100%; font-size: 11.5px; font-weight: 600; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* inbox footer: the credits live here on phones */
+.ch-foot { display: none; }
+@media (max-width: 760px) {
+  .foot { display: none !important; }
+  .ch-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 26px 6px 0; padding: 18px 0 6px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .ch-foot p { display: flex; gap: 8px; margin: 0; line-height: 1.5; }
+  .ch-foot p svg { flex: none; width: 14px; height: 14px; margin-top: 2px; color: #A88462; }
+  .ch-foot .powered { flex-wrap: wrap; }
+  .ch-foot small { font-size: 12px; }
+  .ch-foot small b { color: var(--ink2); }
+  .home .hm-hi h2 { font-size: 24px; }
+  .home #mcard { margin-top: 2px; }
+}
