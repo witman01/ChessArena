@@ -1865,11 +1865,32 @@
     loadChess().then((mod) => {
       if (!alive || !mod || !mod.Chess) return;
       const g = new mod.Chess(); let i = 0;
+      const taken = { w: 0, b: 0 };
+      /** A captured piece jumps off its square and lands beside the board: black pieces on the right, white on the left. */
+      const dropPiece = (mv) => {
+        const sq = host.querySelector(`.sq[data-sq="${mv.to}"] .pc`); if (!sq || !host.animate) return;
+        const hb = host.getBoundingClientRect(), r = sq.getBoundingClientRect();
+        const side = mv.color === 'w' ? 'b' : 'w'; const n = taken[side]++;
+        const el = sq.cloneNode(true); el.classList.add('hb-drop');
+        el.style.cssText = `left:${r.left - hb.left}px;top:${r.top - hb.top}px;width:${r.width}px;height:${r.height}px;font-size:${getComputedStyle(sq).fontSize}`;
+        host.appendChild(el);
+        const col = n % 3, row = Math.floor(n / 3), gap = r.width * .78;
+        const tx = (side === 'b' ? hb.width + 10 + col * gap : -r.width - 10 - col * gap) - (r.left - hb.left);
+        const ty = hb.height - r.height - 64 - row * (r.height * .9) - (r.top - hb.top);
+        const spin = (side === 'b' ? 1 : -1) * 360 + (Math.random() * 30 - 15);
+        el.animate([
+          { transform: 'translate(0,0) rotate(0) scale(1)', offset: 0 },
+          { transform: `translate(${tx * .45}px, ${Math.min(ty, 0) - 60}px) rotate(${spin * .5}deg) scale(1.15)`, offset: .35 },
+          { transform: `translate(${tx}px, ${ty}px) rotate(${spin}deg) scale(.82)`, offset: .78 },
+          { transform: `translate(${tx}px, ${ty - 14}px) rotate(${spin + 12}deg) scale(.82)`, offset: .88 },
+          { transform: `translate(${tx}px, ${ty}px) rotate(${spin + 8}deg) scale(.82)`, offset: 1 },
+        ], { duration: 950, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
+      };
       const step = () => {
         if (!alive || !document.body.contains(host)) return;
         if (document.hidden || $('#intro')) { t = setTimeout(step, 1000); return; }
-        if (i >= HERO_GAME.length) { t = setTimeout(() => { g.reset(); i = 0; paint(null); t = setTimeout(step, 1100); }, 2600); return; }
-        const mv = g.move(HERO_GAME[i++]); paint(mv);
+        if (i >= HERO_GAME.length) { t = setTimeout(() => { g.reset(); i = 0; host.querySelectorAll('.hb-drop').forEach((d) => { d.classList.add('gone'); setTimeout(() => d.remove(), 500); }); taken.w = 0; taken.b = 0; paint(null); t = setTimeout(step, 1100); }, 2600); return; }
+        const mv = g.move(HERO_GAME[i++]); if (mv && mv.captured) dropPiece(mv); paint(mv);
         t = setTimeout(step, mv && /[+#]/.test(mv.san) ? 1700 : 1150);
       };
       const paint = (mv) => {
@@ -1892,7 +1913,7 @@
     const node = (x, y, w, t, s, cls = '') => `<g class="ad-n ${cls}" transform="translate(${x} ${y})"><rect width="${w}" height="92" rx="18"/><text x="${w / 2}" y="40" class="ad-t">${t}</text><text x="${w / 2}" y="66" class="ad-s">${s}</text></g>`;
     const lbl = (x, y, t) => `<g class="ad-l" transform="translate(${x} ${y})"><rect x="${-(t.length * 3.6 + 12)}" y="-13" width="${t.length * 7.2 + 24}" height="26" rx="13"/><text y="5">${t}</text></g>`;
     const svg = `<svg class="ad-svg" viewBox="0 0 1200 400" role="img" aria-label="Chess Arena architecture">
-      <defs><marker id="adA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="ad-head"/></marker></defs>
+      <defs><linearGradient id="adGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5e2a8"/><stop offset=".34" stop-color="#c79a4a"/><stop offset=".58" stop-color="#6e4a1c"/><stop offset="1" stop-color="#e8c574"/></linearGradient><marker id="adA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="ad-head"/></marker></defs>
       <path class="ad-e" d="M262 88H488" marker-end="url(#adA)"/>
       <path class="ad-e" d="M938 88H712" marker-end="url(#adA)"/>
       <path class="ad-e" d="M200 136V212H520V262" marker-end="url(#adA)"/>

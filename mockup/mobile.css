@@ -580,3 +580,18 @@
 .board-frame { position: relative; border: 3px solid transparent; background: linear-gradient(145deg, #5a3e28, #3A2418) padding-box, var(--gold-rim) border-box !important;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 18px 36px -14px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 236, 190, .14) !important; }
 .mc-btn { text-transform: none !important; font-size: 13px !important; }
+
+/* =========================================================
+   v16: falling captured pieces, gold send button, gold escrow box
+   ========================================================= */
+.hero-board { overflow: visible; }
+.hb-drop { position: absolute; z-index: 4; display: grid; place-items: center; pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .25)); transition: opacity .45s; }
+.hb-drop.gone { opacity: 0; }
+@media (max-width: 760px) { .hb-drop { display: none; } }
+.cx-send { border: 2px solid transparent !important; background: var(--gold-bg) padding-box, var(--gold-rim) border-box !important; color: var(--gold-ink) !important; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .7), inset 0 -4px 8px rgba(0, 0, 0, .4) !important; }
+.cx-send svg { color: var(--gold-ink); }
+.ad-n.dark rect { fill: #1d140d; stroke: url(#adGold); stroke-width: 3; }
+.ad-n.dark .ad-t { fill: #EBCB82; }
+.ad-n.dark .ad-s { fill: #D5C4AE; }
+@media (max-width: 760px) { .ad-m.dark { border: 2px solid transparent !important; background: linear-gradient(180deg, #2b1e15, #120c08) padding-box, var(--gold-rim) border-box !important; } .ad-m.dark b { color: #EBCB82; } }
+.hero-board .hb-float { z-index: 6; }
