@@ -1794,3 +1794,47 @@ button.cx-p:hover { transform: translateY(-2px); z-index: 1; }
 /* 16px text stops phones from zooming into the box (which pushed the send button off screen). */
 @media (max-width: 900px) { .cx-in, .mchat .cx-in, .input { font-size: 16px; } }
 .cx-send { min-width: 42px; }
+
+/* ----- profile setup ----- */
+.ob2 { max-width: 520px; }
+.ob-head { text-align: center; margin-bottom: 18px; }
+.ob-kick { margin: 0 0 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.ob-head h2 { margin: 0 0 6px; }
+.ob-head .muted { margin: 0 auto; max-width: 380px; }
+.ob-pfp { display: flex; align-items: center; gap: 18px; padding: 14px; margin-bottom: 12px; border-radius: 18px; background: var(--card2); border: 1px solid var(--line); }
+.ob-ph { position: relative; flex: 0 0 auto; width: 92px; height: 92px; border-radius: 50%; cursor: pointer; }
+.ob-ph img.av { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--accent), 0 10px 24px -8px rgba(0,0,0,.35); transition: transform .2s; }
+.ob-ph:hover img.av { transform: scale(1.03); }
+.ob-cam { position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--accent); box-shadow: 0 0 0 3px var(--card); }
+.ob-cam svg { width: 17px; height: 17px; }
+.ob-pfp-t { min-width: 0; }
+.ob-pfp-t b { display: block; font-size: 15px; }
+.ob-pfp-t small { display: block; color: var(--muted); margin: 2px 0 10px; }
+.ob-pfp-t .row { gap: 8px; flex-wrap: wrap; }
+.ob-pfp-t .btn svg { width: 15px; height: 15px; }
+.ob2 .av-grid { grid-template-columns: repeat(6, 1fr); margin-bottom: 16px; }
+.ob-at { height: 48px; position: relative; }
+.ob-at .input { height: 46px; font-size: 16px; font-weight: 600; }
+.ob-st { flex: 0 0 auto; width: 26px; height: 26px; margin-right: 10px; border-radius: 50%; display: grid; place-items: center; }
+.ob-st.ok { color: #fff; background: #3c8a5a; }
+.ob-st.ok svg { width: 15px; height: 15px; }
+.ob-st .spin { width: 16px; height: 16px; }
+.ob-prev { margin: 4px 0 12px; padding: 12px 14px; border-radius: 16px; border: 1px dashed var(--line); }
+.ob-prev > small { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.ob-prev-row { display: flex; align-items: center; gap: 12px; }
+.ob-prev-row .ch-av { position: relative; }
+.ob-prev-row .isl-dot { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; box-shadow: 0 0 0 2px var(--card); }
+.ob-prev-t { flex: 1; min-width: 0; }
+.ob-prev-t b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-prev-t small { color: var(--muted); font-size: 12.5px; }
+.ob-prev-dm { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }
+.ob-prev-dm svg { width: 18px; height: 18px; }
+.ob-wal { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 14px; border-radius: 14px; background: var(--card2); font-size: 13px; }
+.ob-wal > svg { width: 18px; height: 18px; color: var(--accent); flex: 0 0 auto; }
+.ob-wal span { flex: 1; min-width: 0; }
+.ob-wal small { color: var(--muted); font-size: 11.5px; }
+@media (max-width: 760px) {
+  .ob2 .av-grid { gap: 6px; }
+  .ob-pfp { gap: 14px; padding: 12px; }
+  .ob-ph, .ob-ph img.av { width: 80px; height: 80px; }
+}

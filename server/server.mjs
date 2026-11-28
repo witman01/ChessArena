@@ -46,6 +46,13 @@ const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('ok'); return; }
+  const avm = /^\/av\/([0-9a-f]{12})\.jpg$/.exec(p);
+  if (avm) {
+    const ph = photos.get(avm[1]);
+    if (!ph) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' }).end(ph.buf);
+    return;
+  }
   if (p === '/') p = '/index.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
@@ -70,7 +77,27 @@ const profiles = new Map();
 // It holds public data only; secret player ids never go in it.
 const DIR_FILE = process.env.PLAYERS_FILE || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'players.json');
 const dir = new Map(); // uid -> { uid, user, country, avatar, tr, seen, w, l, d }
-try { for (const e of JSON.parse(fs.readFileSync(DIR_FILE, 'utf8'))) if (e && /^[0-9a-f]{12}$/.test(e.uid)) dir.set(e.uid, e); } catch {}
+// Profile photos: kept by public id and served at /av/<uid>.jpg so chat and search can show them.
+const photos = new Map(); // uid -> { buf, v, b64 }
+function setPhoto(uid, a) {
+  if (!a || !a.startsWith('data:image/jpeg;base64,')) { photos.delete(uid); return; }
+  const b64 = a.slice(23), v = crypto.createHash('sha256').update(b64).digest('hex').slice(0, 10);
+  if (photos.get(uid)?.v !== v) photos.set(uid, { buf: Buffer.from(b64, 'base64'), v, b64 });
+}
+try {
+  for (const e of JSON.parse(fs.readFileSync(DIR_FILE, 'utf8'))) if (e && /^[0-9a-f]{12}$/.test(e.uid)) {
+    dir.set(e.uid, e);
+    if (e.ph) setPhoto(e.uid, 'data:image/jpeg;base64,' + e.ph);
+  }
+} catch {}
+// Usernames are unique. These are never given out.
+const RESERVED = new Set(['guest', 'admin', 'arena', 'chessarena', 'system', 'support', 'moderator', 'practice_bot', 'taperelay', 'tapeout']);
+/** The public id that owns this username, if any. */
+function nameOwner(user) {
+  for (const e of dir.values()) if (e.user === user) return e.uid;
+  return null;
+}
+const nameFree = (user, uid) => user.length >= 3 && !RESERVED.has(user) && (() => { const o = nameOwner(user); return !o || o === uid; })();
 let dirTimer = null;
 function dirSave() {
   if (dirTimer) return;
@@ -91,7 +118,12 @@ const CHAT_KEEP = 120;
 const chatTimes = new Map(); // pid -> recent send times, for rate limiting
 let chatSeq = 0;
 /** Photos are too big to copy into every message; chat shows the generated avatar for those. */
-const chatAvatar = (a) => (a && a.startsWith('https://api.dicebear.com/') ? a : '');
+const chatAvatar = (a, uid) => {
+  if (!a) return '';
+  if (a.startsWith('https://api.dicebear.com/') || a.startsWith('/av/')) return a;
+  const ph = uid && photos.get(uid);
+  return ph && a.startsWith('data:image/jpeg;base64,') ? `/av/${uid}.jpg?v=${ph.v}` : '';
+};
 function chatAllowed(pid) {
   const now = Date.now();
   const t = (chatTimes.get(pid) || []).filter((x) => now - x < 8000);
@@ -101,7 +133,7 @@ function chatAllowed(pid) {
 }
 function chatMsg(pid, extra) {
   const pr = profiles.get(pid) || { user: 'guest', country: 'US', avatar: '' };
-  return { id: ++chatSeq, from: uidOf(pid), user: pr.user, country: pr.country, avatar: chatAvatar(pr.avatar), at: Date.now(), ...extra };
+  return { id: ++chatSeq, from: uidOf(pid), user: pr.user, country: pr.country, avatar: chatAvatar(pr.avatar, uidOf(pid)), at: Date.now(), ...extra };
 }
 function cleanText(t) {
   return String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 280);
@@ -186,7 +218,7 @@ function lobby() {
     const c = m.players.w ? 'w' : 'b';
     return { id: m.id, stake: m.stake, token: m.token, tc: m.tc, hostColor: c, host: profiles.get(m.players[c].pid) || null };
   });
-  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar), tr: trOf.get(pid) || null, rec: recOf(uidOf(pid)) }; });
+  const people = [...sockets.keys()].slice(0, 60).map((pid) => { const p = profiles.get(pid) || {}; return { uid: uidOf(pid), user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar, uidOf(pid)), tr: trOf.get(pid) || null, rec: recOf(uidOf(pid)) }; });
   const msg = JSON.stringify({ t: 'lobby', matches: open, online: sockets.size, people });
   for (const set of sockets.values()) for (const ws of set) if (ws.readyState === 1) ws.send(msg);
 }
@@ -253,15 +285,30 @@ function checkGameEnd(m) {
 // player on every device.
 const PRIVY_APP_ID = process.env.PRIVY_APP_ID || '';
 const PRIVY_JWKS = PRIVY_APP_ID ? createRemoteJWKSet(new URL(`https://auth.privy.io/api/v1/apps/${PRIVY_APP_ID}/jwks.json`)) : null;
-const didPid = new Map(); // Privy user id -> player id
+// A Privy account's player id is derived from the account with a server-only key, so it is the same on
+// every device and after every restart or deploy, with nothing to store.
+const ACCOUNT_KEY = process.env.ACCOUNT_SALT || process.env.ARENA_KEY || 'local-dev-only';
+const pidOfAccount = (did) => 'a' + crypto.createHmac('sha256', ACCOUNT_KEY).update('ca-account:' + did).digest('hex').slice(0, 40);
 async function privyAuth(ws, token) {
   if (!PRIVY_JWKS) return send(ws, { t: 'error', msg: 'Sign-in is not set up on this server', for: 'auth' });
   let did;
   try { ({ payload: { sub: did } } = await jwtVerify(String(token || ''), PRIVY_JWKS, { issuer: 'privy.io', audience: PRIVY_APP_ID })); }
   catch { return send(ws, { t: 'error', msg: 'Your sign-in expired. Sign in again.', for: 'auth' }); }
-  let owner = didPid.get(did);
-  if (!owner) { owner = ws.pid; didPid.set(did, owner); }
-  if (owner !== ws.pid) return send(ws, { t: 'auth-ok', switchTo: owner }); // this account already has a player: use it
+  const owner = pidOfAccount(did);
+  if (owner !== ws.pid && !/^a[0-9a-f]{40}$/.test(ws.pid)) {
+    // This browser was a guest player before signing in: move its name, photo and record onto the account.
+    const oldUid = uidOf(ws.pid), newUid = uidOf(owner), old = dir.get(oldUid);
+    if (old && !dir.has(newUid)) {
+      dir.delete(oldUid); dir.set(newUid, { ...old, uid: newUid }); if (photos.has(oldUid)) { photos.set(newUid, photos.get(oldUid)); photos.delete(oldUid); }
+      if (!profiles.has(owner) && profiles.has(ws.pid)) profiles.set(owner, profiles.get(ws.pid));
+      dirSave();
+    } else if (old && old.user && old.user !== 'guest' && !(old.w || old.l || old.d)) { dir.delete(oldUid); dirSave(); } // free its name
+  }
+  if (owner !== ws.pid) {
+    // Become this account's player. If the account already has a name here, the device takes it.
+    const e = dir.get(uidOf(owner)), p = profiles.get(owner) || (e && e.user && e.user !== 'guest' ? e : null);
+    return send(ws, { t: 'auth-ok', switchTo: owner, profile: p ? { user: p.user, country: p.country, avatar: p.avatar || '' } : null });
+  }
   ws.did = did;
   send(ws, { t: 'auth-ok' });
 }
@@ -275,11 +322,12 @@ const dmKey = (a, b) => (a < b ? a + ':' + b : b + ':' + a);
 function peerCard(uid) {
   const pid = pidByUid.get(uid), e = dir.get(uid) || {};
   const p = profiles.get(pid) || e;
-  return { uid, user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar || ''), online: pid ? online(pid) : false, tr: (pid && trOf.get(pid)) || e.tr || null, rec: recOf(uid), seen: e.seen || 0 };
+  return { uid, user: p.user || 'guest', country: p.country || 'US', avatar: chatAvatar(p.avatar || '', uid), online: pid ? online(pid) : false, tr: (pid && trOf.get(pid)) || e.tr || null, rec: recOf(uid), seen: e.seen || 0 };
 }
 function dirTouch(pid) {
   const uid = uidOf(pid), p = profiles.get(pid) || {}, e = dir.get(uid) || { uid, w: 0, l: 0, d: 0 };
-  e.user = p.user || e.user || 'guest'; e.country = p.country || e.country || 'US'; e.avatar = chatAvatar(p.avatar || '');
+  e.user = p.user || e.user || 'guest'; e.country = p.country || e.country || 'US';
+  if (p.avatar !== undefined) { setPhoto(uid, p.avatar); e.avatar = chatAvatar(p.avatar || '', uid); e.ph = photos.get(uid)?.b64; if (!e.ph) delete e.ph; }
   if (trOf.get(pid)) e.tr = trOf.get(pid);
   e.seen = Date.now();
   dir.set(uid, e); dirSave();
@@ -323,7 +371,7 @@ function trHello(ws, msg) {
   trAllowedBy.set(tr, set);
   const readyBy = [...trAllowedBy].filter(([a, s]) => a !== tr && s.has(tr)).map(([a]) => a);
   send(ws, { t: 'tr-dir', list: trDirectory(pid), readyBy });
-  const me = { uid: uidOf(pid), tr, user: (profiles.get(pid) || {}).user || 'guest', country: (profiles.get(pid) || {}).country || 'US', avatar: chatAvatar((profiles.get(pid) || {}).avatar || '') };
+  const me = { uid: uidOf(pid), tr, user: (profiles.get(pid) || {}).user || 'guest', country: (profiles.get(pid) || {}).country || 'US', avatar: chatAvatar((profiles.get(pid) || {}).avatar || '', uidOf(pid)) };
   for (const p of sockets.keys()) if (p !== pid) toPid(p, { t: 'tr-new', peer: me });
   for (const a of set) { const p = pidByTr.get(a); if (p && p !== pid) toPid(p, { t: 'tr-ready', tr, uid: me.uid }); }
 }
@@ -475,12 +523,14 @@ function handle(ws, msg) {
     if (typeof msg.pid !== 'string' || !/^[a-zA-Z0-9_-]{16,64}$/.test(msg.pid)) return send(ws, { t: 'error', msg: 'Bad player id' });
     if (ws.pid && ws.pid !== msg.pid) sockets.get(ws.pid)?.delete(ws);
     ws.pid = msg.pid;
-    profiles.set(ws.pid, cleanProfile(msg));
+    const hp = cleanProfile(msg);
+    if (!nameFree(hp.user, uidOf(ws.pid))) hp.user = 'guest'; // that name belongs to another player
+    profiles.set(ws.pid, hp);
     if (!sockets.has(ws.pid)) sockets.set(ws.pid, new Set());
     sockets.get(ws.pid).add(ws);
     pidByUid.set(uidOf(ws.pid), ws.pid);
     dirTouch(ws.pid);
-    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), chain: CHAIN.public, rec: recOf(uidOf(ws.pid)), ver: APP_VER });
+    send(ws, { t: 'hello-ok', uid: uidOf(ws.pid), user: hp.user, chain: CHAIN.public, rec: recOf(uidOf(ws.pid)), ver: APP_VER });
     send(ws, { t: 'dm-history', threads: dmHistory(ws.pid) });
     send(ws, { t: 'tournaments', list: [...tournaments.values()].sort((a, b) => (a.status === 'done') - (b.status === 'done') || b.createdAt - a.createdAt).slice(0, 20).map((t) => tView(t, ws.pid)) });
     send(ws, { t: 'chat-history', room: ARENA, msgs: arenaChat });
@@ -493,7 +543,11 @@ function handle(ws, msg) {
   }
   if (!pid) return send(ws, { t: 'error', msg: 'Say hello first' });
 
-  if (msg.t === 'profile') { profiles.set(pid, cleanProfile(msg)); dirTouch(pid); for (const m of matches.values()) if (colorOf(m, pid)) broadcast(m); lobby(); return; }
+  if (msg.t === 'name-check') { const user = cleanProfile({ user: msg.user }).user; return send(ws, { t: 'name', user, ok: nameFree(user, uidOf(pid)) }); }
+  if (msg.t === 'profile') {
+    const np = cleanProfile(msg);
+    if (!nameFree(np.user, uidOf(pid))) return send(ws, { t: 'error', for: 'name', user: np.user, msg: np.user.length < 3 ? 'Use at least 3 characters' : '@' + np.user + ' is taken. Try another.' });
+    profiles.set(pid, np); dirTouch(pid); send(ws, { t: 'profile-ok', user: np.user }); for (const m of matches.values()) if (colorOf(m, pid)) broadcast(m); lobby(); return; }
 
   if (msg.t === 'chat' && (msg.room || ARENA) === ARENA) {
     const text = cleanText(msg.text);

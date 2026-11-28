@@ -5,7 +5,7 @@ import React from 'https://esm.sh/react@18.3.1';
 import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1';
 import { PrivyProvider, usePrivy, useWallets, useSignTypedData } from 'https://esm.sh/@privy-io/react-auth@3.51.3?deps=react@18.3.1,react-dom@18.3.1';
 
-const APP_ID = 'cms8z2egz0c1z0cjuc2jzxpc1';
+const APP_ID = 'cmwzpbn9v02na0gl3kfvmbxqv';
 
 // X Layer mainnet, in the chain format Privy expects (viem style).
 const xlayer = {

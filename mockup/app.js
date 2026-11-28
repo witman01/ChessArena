@@ -108,6 +108,7 @@
     wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.2" fill="currentColor"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
     ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>',
     flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>',
@@ -195,7 +196,7 @@
   const ME = { user: saved.user || guest, country: saved.country || 'US', avatar: saved.avatar || '', rec: { w: 0, l: 0, d: 0 } };
   // Only used for practice games, so it is clearly a bot, never a stranger.
   const OPP = { user: 'practice_bot', country: 'US', rating: 1200, avatar: 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=arena&radius=50' };
-  const TAKEN = ['kingslayer', 'adaeze', 'tobi_gm', 'sumi_ink', 'oyelowo', 'magnus', 'admin', 'chessarena'];
+  const NAMECHK = { user: '', ok: null, t: 0 }; // the server's answer to "is this username free?"
   const MATCHES = [
     { id: 'CA-7F3K9Q', stake: 50, tc: '5+0', user: 'kingslayer', country: 'US', rating: 1640, st: 'wait' },
     { id: 'CA-2N8P4A', stake: 100, tc: '3+2', user: 'mei_chen', country: 'CN', rating: 1712, st: 'ready' },
@@ -315,16 +316,26 @@
     },
 
     onboarding() {
-      return `<div class="center"><section class="card form-card ob">
-        ${cardH('Create your profile', '')}
-        <div class="ob-top"><img id="ob-av" class="av xl" src="${ME.avatar || dice(ME.user)}" alt=""><div><b>Your avatar</b><small>Pick one below or upload your own photo.</small></div></div>
+      const editing = !!saved.user, first = esc(((window.CAPrivy || {}).name || '').split(' ')[0]);
+      const start = /^guest/.test(ME.user) ? '' : ME.user;
+      return `<div class="center"><section class="card form-card ob ob2">
+        <div class="ob-head">
+          <p class="ob-kick">${editing ? 'Your profile' : 'Last step'}</p>
+          <h2>${editing ? 'Edit your profile' : first ? 'Welcome, ' + first : 'Welcome to the Arena'}</h2>
+          <p class="muted">${editing ? 'Changes show up for everyone right away.' : 'Choose your username. Players use it to find you, challenge you and send you messages.'}</p>
+        </div>
+        <div class="ob-pfp">
+          <label class="ob-ph" title="Upload a photo"><img id="ob-av" class="av" src="${ME.avatar || dice(start || 'arena')}" alt=""><span class="ob-cam">${I.camera}</span><input type="file" accept="image/*" id="av-file" hidden></label>
+          <div class="ob-pfp-t"><b>Profile photo</b><small>Upload your own photo, or pick an avatar.</small>
+            <div class="row"><label class="btn ghost sm" for="av-file">${I.camera} Upload</label><button type="button" class="btn ghost sm" data-act="shuffle">New avatars</button></div></div>
+        </div>
         <div class="av-grid" id="av-grid">${avGrid()}</div>
-        <div class="row ob-actions"><button type="button" class="btn ghost sm" data-act="shuffle">Shuffle avatars</button><label class="btn ghost sm">Upload photo<input type="file" accept="image/*" id="av-file" hidden></label></div>
-        <label class="field"><span>Username</span><span class="at-wrap"><b>@</b><input id="ob-user" class="input" value="${ME.user}" maxlength="20" autocomplete="off" spellcheck="false"></span></label>
-        <p class="note ok" id="ob-user-msg" style="margin:-4px 0 12px">@${ME.user} is available</p>
+        <label class="field"><span>Username</span><span class="at-wrap ob-at"><b>@</b><input id="ob-user" class="input" value="${esc(start)}" maxlength="20" placeholder="yourname" autocomplete="off" autocapitalize="off" spellcheck="false"><i class="ob-st" id="ob-st"></i></span></label>
+        <p class="note" id="ob-user-msg" style="margin:-4px 0 12px">3 to 20 letters, numbers or _</p>
         <div class="field"><span>Country</span>${countryPicker()}</div>
-        <button class="btn pri block" data-act="finish">Finish setup</button>
-        <p class="note">Your country is shown on your profile and used for fair play.</p>
+        <div class="ob-prev"><small>How other players see you</small><div class="ob-prev-row" id="ob-prev"></div></div>
+        <div class="ob-wal">${I.wallet}<span>${ME.address ? `Your wallet is ready: <b class="mono">${shortAddr(ME.address)}</b>` : 'Your wallet is being created…'}</span><small>by Privy</small></div>
+        <button class="btn pri lg block" id="ob-go" data-act="finish" disabled>${editing ? 'Save profile' : 'Create my profile'}</button>
       </section></div>`;
     },
 
@@ -690,14 +701,18 @@
     if (LIVE_SITE && !G().online && ((['waiting', 'opponent', 'escrow'].includes(id)) || (id === 'live' && !S.practice) || (id === 'result' && !S.practice && !S.result.fromPractice))) {
       id = 'lobby'; history.replaceState(null, '', '#/lobby');
     }
+    // A signed-in player must pick a username before anything else.
+    if (LIVE_SITE && PRIVY_ON && S.wallet && !saved.user && !['landing', 'signin', 'onboarding'].includes(id)) { id = 'onboarding'; history.replaceState(null, '', '#/onboarding'); }
     const f = FRAMES[frameIndex(id)];
     const app = $('#app');
     app.innerHTML = `<div class="page">${header()}<div class="enter">${screens[id]()}</div>${footer()}</div>`;
     document.title = (id === 'landing' ? '' : f.name + ' · ') + 'Chess Arena';
     if (id === 'create') updSum();
+    if (id === 'onboarding') { checkUser(); obPrev(); }
     if (id === 'landing') startRotator();
     renderChatLists();
     document.body.classList.toggle('on-chat', id === 'chat');
+    document.body.classList.toggle('on-ob', id === 'onboarding');
     if (id !== 'chat') { CHAT.find = false; document.body.classList.remove('ch-in'); }
     bnavUpdate();
     if (id === 'chat') { if (CHAT.open) chatOpen(false); chatPageMount(true); }
@@ -938,12 +953,12 @@
     if (t.dataset.av) {
       ME.avatar = t.dataset.av;
       document.querySelectorAll('.av-pick').forEach((b) => b.classList.toggle('on', b === t));
-      $('#ob-av').src = ME.avatar;
+      $('#ob-av').src = ME.avatar; obPrev();
       return;
     }
     if (t.dataset.country) {
       ME.country = t.dataset.country;
-      $('#cp').outerHTML = countryPicker();
+      $('#cp').outerHTML = countryPicker(); obPrev();
       return;
     }
     if (t.dataset.copy) { try { navigator.clipboard.writeText(t.dataset.copy); } catch (err) {} return toast('Copied ' + t.dataset.copy); }
@@ -972,14 +987,39 @@
     const inp = $('#ob-user'), msg = $('#ob-user-msg');
     if (!inp || !msg) return true;
     const v = inp.value.trim().replace(/^@/, '').toLowerCase();
-    let ok = false, txt;
-    if (v.length < 3) txt = 'Use at least 3 characters';
+    let ok = false, txt, st = '';
+    if (!v) txt = '3 to 20 letters, numbers or _';
+    else if (v.length < 3) txt = 'Use at least 3 characters';
     else if (!/^[a-z0-9_]+$/.test(v)) txt = 'Use letters, numbers and _ only';
-    else if (TAKEN.includes(v)) txt = '@' + v + ' is taken. Try another.';
-    else { ok = true; txt = '@' + v + ' is available'; }
+    else if (/^guest/.test(v)) txt = 'Pick a name that is yours';
+    else if (!LIVE_SITE || v === saved.user) { ok = true; txt = v === saved.user ? 'This is your username' : '@' + v + ' is available'; }
+    else if (NAMECHK.user === v && NAMECHK.ok !== null) { ok = NAMECHK.ok; txt = ok ? '@' + v + ' is available' : '@' + v + ' is taken. Try another.'; }
+    else {
+      txt = 'Checking @' + v + '…'; st = 'wait';
+      if (NAMECHK.user !== v) { NAMECHK.user = v; NAMECHK.ok = null; clearTimeout(NAMECHK.t); NAMECHK.t = setTimeout(() => { if (NET.ok) NET.ws.send(JSON.stringify({ t: 'name-check', user: v })); }, 250); }
+    }
     msg.textContent = txt;
-    msg.className = 'note ' + (ok ? 'ok' : 'err');
+    msg.className = 'note ' + (ok ? 'ok' : v && !st ? 'err' : '');
+    const s = $('#ob-st'); if (s) { s.className = 'ob-st ' + (st || (ok ? 'ok' : v ? 'bad' : '')); s.innerHTML = ok ? I.check : st ? '<span class="spin"></span>' : ''; }
+    const go1 = $('#ob-go'); if (go1 && !S.pendingName) go1.disabled = !ok;
+    obPrev();
     return ok ? v : false;
+  }
+  /** The live "how other players see you" card on the profile screen. */
+  function obPrev() {
+    const el = $('#ob-prev'); if (!el) return;
+    const v = (($('#ob-user') || {}).value || '').trim().replace(/^@/, '').toLowerCase() || 'yourname';
+    el.innerHTML = `<span class="ch-av">${av({ ...ME, user: v }, 'sm')}<i class="isl-dot"></i></span><span class="ob-prev-t"><b>@${esc(v)} ${flag(ME.country)}</b><small>${esc(regionName(ME.country))} · ${recTxt(ME.rec)}</small></span><span class="ob-prev-dm">${I.chat}</span>`;
+  }
+  function finishProfile(u) {
+    S.pendingName = null;
+    ME.user = u;
+    const first = !saved.user;
+    saved = { user: ME.user, country: ME.country, avatar: ME.avatar };
+    store.set('ca.profile', JSON.stringify(saved));
+    S.wallet = true; store.set('ca.wallet', '1');
+    toast(first ? 'Welcome to the Arena, @' + u : 'Profile saved', 'ok');
+    return afterSignIn() || go('lobby');
   }
   document.addEventListener('input', (e) => {
     if (e.target.id === 'ob-user') checkUser();
@@ -1001,7 +1041,7 @@
       const k = Math.min(img.width, img.height);
       c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, 256, 256);
       ME.avatar = c.toDataURL('image/jpeg', 0.86);
-      $('#ob-av').src = ME.avatar;
+      $('#ob-av').src = ME.avatar; obPrev();
       document.querySelectorAll('.av-pick').forEach((b) => b.classList.remove('on'));
       URL.revokeObjectURL(img.src);
       toast('Photo added as your avatar');
@@ -1157,13 +1197,12 @@
     if (a === 'finish') {
       const u = checkUser();
       if (!u) return toast('Pick a username that works first');
-      ME.user = u;
-      saved = { user: ME.user, country: ME.country, avatar: ME.avatar };
-      store.set('ca.profile', JSON.stringify(saved));
-      S.wallet = true; store.set('ca.wallet', '1');
-      if (NET.ok) NET.ws.send(JSON.stringify({ t: 'profile', user: ME.user, country: ME.country, avatar: ME.avatar }));
-      toast('Welcome to the Arena, @' + u);
-      return afterSignIn() || go('lobby');
+      if (!LIVE_SITE) return finishProfile(u);
+      if (!NET.ok) return toast('Connecting to the arena… try again in a moment');
+      S.pendingName = u; el.disabled = true; el.innerHTML = '<span class="spin"></span> Saving…';
+      NET.ws.send(JSON.stringify({ t: 'profile', user: u, country: ME.country, avatar: ME.avatar }));
+      setTimeout(() => { if (S.pendingName === u) { S.pendingName = null; render(); toast('The arena did not answer. Try again.'); } }, 8000);
+      return;
     }
     if (a === 'join') {
       if (LIVE_SITE && !S.wallet) { sstore.set('ca.after', location.hash); return go('signin'); }
@@ -1239,7 +1278,7 @@
     NET.ws = ws;
     ws.onopen = () => {
       NET.ok = true;
-      ws.send(JSON.stringify({ t: 'hello', pid: NET.pid, user: ME.user, country: ME.country, avatar: ME.avatar }));
+      ws.send(JSON.stringify({ t: 'hello', pid: NET.pid, user: saved.user ? ME.user : 'guest', country: ME.country, avatar: ME.avatar }));
       if (S.matchId) ws.send(JSON.stringify({ t: 'watch', id: S.matchId }));
       privyServerAuth();
       tapeHello();
@@ -1263,8 +1302,17 @@
     if (m.t === 'state') { NET.offset = m.now - Date.now(); return applyState(m.match); }
     if (m.t === 'rec') { ME.rec = m.rec || ME.rec; return; }
     if (m.t === 'found') { foundIn(m); return; }
+    if (m.t === 'name') { if (m.user === NAMECHK.user) { NAMECHK.ok = !!m.ok; checkUser(); } return; }
+    if (m.t === 'profile-ok') { if (S.pendingName && m.user === S.pendingName) finishProfile(m.user); return; }
     if (m.t === 'hello-ok') {
       if (m.rec) ME.rec = m.rec;
+      if (m.user === 'guest' && saved.user && LIVE_SITE) {
+        // Another player owns this name on the server now: pick a new one.
+        toast('@' + saved.user + ' belongs to another player. Pick a new username.');
+        saved = { ...saved, user: '' }; store.set('ca.profile', JSON.stringify(saved));
+        if (S.wallet) setTimeout(() => go('onboarding'), 50);
+      }
+      if (current() === 'onboarding') { NAMECHK.user = ''; setTimeout(checkUser, 50); }
       if (m.ver) { if (NET.ver && NET.ver !== m.ver) return newVersion(); NET.ver = m.ver; }
       if (normQ(CHAT.q)) { CHAT.foundQ = null; setTimeout(() => findPlayers(CHAT.q), 300); } // a search typed while connecting
       NET.uid = m.uid; const had = !!CH(); NET.chain = m.chain || null;
@@ -1293,6 +1341,11 @@
     if (m.t === 'auth-ok' && m.switchTo) {
       // This Privy account already has a player (from another device): become that player.
       NET.pid = m.switchTo; store.set('ca.pid', m.switchTo); sstore.set('ca.pid', m.switchTo);
+      if (m.profile && m.profile.user) {
+        ME.user = m.profile.user; ME.country = m.profile.country || ME.country; if (m.profile.avatar) ME.avatar = m.profile.avatar;
+        saved = { user: ME.user, country: ME.country, avatar: ME.avatar }; store.set('ca.profile', JSON.stringify(saved));
+        if (current() === 'onboarding' || current() === 'signin') { toast('Welcome back, @' + ME.user); if (!afterSignIn()) go('lobby'); }
+      }
       S.matchId = ''; sstore.set('ca.match', ''); NET.match = null; CHAT.rooms = { arena: [] }; CHAT.unread = {};
       NET.switching = true; NET.ws.close();
       return;
@@ -1326,6 +1379,7 @@
     }
     if (m.t === 'error') {
       if (m.for === 'watch') { S.matchId = ''; sstore.set('ca.match', ''); return; }
+      if (m.for === 'name') { S.pendingName = null; NAMECHK.user = m.user; NAMECHK.ok = false; const b = $('#ob-go'); if (b) b.innerHTML = saved.user ? 'Save profile' : 'Create my profile'; checkUser(); }
       if (m.for === 'deposit') { S.signing = false; if (current() === 'escrow') render(); }
       if (m.for === 'faucet') { S.fauceting = false; if (S.autoFaucet) { S.autoFaucet = false; return; } if (['escrow', 'lobby', 'create', 'join', 'security'].includes(current())) render(); }
       if (m.for === 'create') { const q = $('[data-act="quick"]'); if (q) { q.disabled = false; render(); } }
@@ -2832,8 +2886,8 @@
     return raw.length >= 3 ? raw : '';
   }
   const TEST_AUTH = store.get('ca.testauth') === '1'; // automated browser tests sign in without Privy
-  // Privy sign-in is switched off for now: each browser gets a guest wallet (guest-wallet.js) instead.
-  const PRIVY_ON = false;
+  // Privy sign-in (Google). guest-wallet.js is only a fallback when Privy is switched off.
+  const PRIVY_ON = true;
   function useGuest() {
     const Gw = window.CAGuest;
     if (PRIVY_ON || !Gw || (TEST_AUTH && window.CAPrivyTest)) return false;

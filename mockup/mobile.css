@@ -75,7 +75,7 @@
   }
   .bn-plus svg { width: 28px; height: 28px; }
   .bn-plus:active { transform: scale(.92); }
-  body.ch-in .bnav, body.kb-up .bnav, body.chat-open .bnav { display: none; }
+  body.ch-in .bnav, body.kb-up .bnav, body.chat-open .bnav, body.on-ob .bnav { display: none; }
 
   /* ----- chat: the list fills the screen; a conversation takes the whole screen ----- */
   body.on-chat .page { padding-bottom: 0 !important; }
