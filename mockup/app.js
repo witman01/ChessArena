@@ -314,13 +314,10 @@
       </section>
       <section class="hw">
         <div class="hw-head">
-          <div><span class="hw-k">How it works</span><h3>From stake to payout in four steps</h3></div>
+          <div><span class="hw-k">How it works</span><h3>From stake to payout</h3></div>
           <p>Both stakes sit in an escrow contract on X Layer until the game ends. The contract pays the winner directly. Nobody holds your money in between.</p>
         </div>
-        <ol class="hw-grid">${HOW.map((h, i) => `<li class="hw-s">
-            <div class="hw-top"><span class="hw-n">0${i + 1}</span><span class="hw-ic">${h.ic}</span></div>
-            <h4>${h.t}</h4><p>${h.d}</p>
-          </li>`).join('')}</ol>
+        ${archDiagram()}
       </section>
       </section>`;
     },
@@ -679,7 +676,7 @@
       const c = CH(), h = ME.hist || [];
       const won = h.filter((x) => x.net > 0).reduce((a, x) => a + x.net, 0), lost = h.filter((x) => x.net < 0).reduce((a, x) => a - x.net, 0), net = won - lost;
       const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
-      const row = (x) => `<div class="hx"><span class="hx-av">${av(x.opp, 'sm')}</span><span class="hx-t"><b>vs @${esc(x.opp.user)} ${flag(x.opp.country)}</b><small>${x.out === 'w' ? 'Won' : x.out === 'l' ? 'Lost' : 'Draw'} · ${esc(x.tc)} · ${ago(x.at)}${x.staked ? '' : ' · not staked'}</small></span><span class="hx-r"><b class="${x.net > 0 ? 'pos' : x.net < 0 ? 'neg' : ''}">${x.net > 0 ? '+' : x.net < 0 ? '−' : ''}${fmt$(Math.abs(x.net))}</b>${x.tx ? txA(x.tx, 'payout') : `<small>${esc(x.token || 'USDT')}</small>`}</span></div>`;
+      const row = (x) => `<div class="hx"><span class="hx-av">${av(x.opp, 'sm')}</span><span class="hx-t"><b>vs @${esc(x.opp.user)} ${flag(x.opp.country)}</b><small>${x.out === 'w' ? 'Won' : x.out === 'l' ? 'Lost' : 'Draw'} · ${esc(x.tc)} · ${ago(x.at)}${x.staked ? '' : ' · not staked'}</small></span><span class="hx-r"><b class="${x.net > 0 ? 'pos' : x.net < 0 ? 'neg' : ''}">${x.net > 0 ? '+' : x.net < 0 ? '−' : ''}${fmt$(Math.abs(x.net))} <em>${esc(x.token || 'USDT')}</em></b>${x.tx ? txA(x.tx, 'payout') : `<small>${esc(x.token || 'USDT')}</small>`}</span></div>`;
       return `<div class="prof">
         <section class="card pf-head">
           <span class="pf-av">${av(ME, 'xl')}</span>
@@ -688,10 +685,10 @@
         </section>
         ${moneyCard(true)}
         <div class="pf-stats">
-          <div><small>Won</small><b class="pos">+${fmt$(won)}</b></div>
-          <div><small>Lost</small><b class="neg">−${fmt$(lost)}</b></div>
-          <div><small>Net</small><b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${net > 0 ? '+' : net < 0 ? '−' : ''}${fmt$(Math.abs(net))}</b></div>
-          <div><small>Games</small><b>${ME.rec.w + ME.rec.l + ME.rec.d}</b></div>
+          <div><small>USDT won</small><b class="pos">+${fmt$(won)}</b></div>
+          <div><small>USDT lost</small><b class="neg">−${fmt$(lost)}</b></div>
+          <div><small>Net USDT</small><b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${net > 0 ? '+' : net < 0 ? '−' : ''}${fmt$(Math.abs(net))}</b></div>
+          <div><small>Games</small><b>${ME.rec.w + ME.rec.l + ME.rec.d}</b><em class="pf-wld">${ME.rec.w}W · ${ME.rec.l}L · ${ME.rec.d}D</em></div>
         </div>
         <section class="card pf-hist">${cardH('Recent games', '')}
           ${h.length ? h.map(row).join('') : '<p class="note" style="margin:4px 0 0">No games yet. What you win and lose shows up here.</p>'}
@@ -736,11 +733,11 @@
         <button class="icon-btn snd ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music" title="Koto music">♪</button>
         <button class="icon-btn mode-btn" data-toggle-mode aria-label="Toggle light and dark">${S.mode === 'dark' ? I.sun : I.moon}</button>
         <button class="icon-btn" data-go="settings" aria-label="Settings" title="Settings">${I.gear}</button>
-        ${S.wallet ? `<button class="me-chip" data-go="security" aria-label="Your account">${av(ME, 'sm')}<span>@${ME.user}</span></button>` : `<button class="btn pri sm" data-go="signin">Sign in</button>`}
+        ${S.wallet ? (saved.user ? `<button class="me-chip" data-go="security" aria-label="Your account">${av(ME, 'sm')}<span>@${esc(ME.user)}</span></button>` : `<button class="me-chip setup" data-go="onboarding" aria-label="Finish your profile">${I.user}<span>Finish setup</span></button>`) : `<button class="btn pri sm" data-go="signin">Sign in</button>`}
       </div>
     </header>`;
   }
-  const footer = () => `<footer class="foot">${powered()}<span><a href="whitepaper.html">Whitepaper</a> · <a data-act="intro">Replay the intro</a> · ${jp() ? 'Music: Koto performance by Torsodog (CC BY 3.0) · Shika no Tōne, Araki Kodō III (public domain) · ' : ''}Built by <b>witman</b></span></footer>`;
+  const footer = () => `<footer class="foot">${powered()}<span><a class="x-link" href="https://x.com/ChessArenaHQ" target="_blank" rel="noopener">${I.xbird}@ChessArenaHQ</a> · <a href="whitepaper.html">Whitepaper</a> · <a data-act="intro">Replay the intro</a> · ${jp() ? 'Music: Koto performance by Torsodog (CC BY 3.0) · Shika no Tōne, Araki Kodō III (public domain) · ' : ''}Built by <b>witman</b></span></footer>`;
 
   let cleanup = [];
   let navBusy = false;
@@ -773,7 +770,7 @@
     document.title = (id === 'landing' ? '' : f.name + ' · ') + 'Chess Arena';
     if (id === 'create') updSum();
     if (id === 'onboarding') { checkUser(); obPrev(); }
-    if (id === 'landing') startRotator();
+    if (id === 'landing') { startRotator(); heroGame(); }
     renderChatLists();
     document.body.classList.toggle('on-chat', id === 'chat');
     document.body.classList.toggle('on-ob', id === 'onboarding');
@@ -1823,6 +1820,7 @@
   Object.assign(I, {
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-3 3V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2z"/><path d="M18 9h1a2 2 0 0 1 2 2v10l-3-3h-6a2 2 0 0 1-2-2v-1"/></svg>',
+    xbird: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
     reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
     doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
     chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
@@ -1859,11 +1857,73 @@
     document.querySelectorAll('.rot-dots button').forEach((b, k) => b.classList.toggle('on', k === ROT.i));
     if (byUser) startRotator(true);
   }
+  /** The board on the landing page plays a famous game (Morphy, Paris 1858) on a loop. */
+  const HERO_GAME = ['e4', 'e5', 'Nf3', 'd6', 'd4', 'Bg4', 'dxe5', 'Bxf3', 'Qxf3', 'dxe5', 'Bc4', 'Nf6', 'Qb3', 'Qe7', 'Nc3', 'c6', 'Bg5', 'b5', 'Nxb5', 'cxb5', 'Bxb5+', 'Nbd7', 'O-O-O', 'Rd8', 'Rxd7', 'Rxd7', 'Rd1', 'Qe6', 'Bxd7+', 'Nxd7', 'Qb8+', 'Nxb8', 'Rd8#'];
+  function heroGame() {
+    const host = $('.hero-board'); if (!host || REDUCED) return;
+    let alive = true, t = 0; cleanup.push(() => { alive = false; clearTimeout(t); });
+    loadChess().then((mod) => {
+      if (!alive || !mod || !mod.Chess) return;
+      const g = new mod.Chess(); let i = 0;
+      const step = () => {
+        if (!alive || !document.body.contains(host)) return;
+        if (document.hidden || $('#intro')) { t = setTimeout(step, 1000); return; }
+        if (i >= HERO_GAME.length) { t = setTimeout(() => { g.reset(); i = 0; paint(null); t = setTimeout(step, 1100); }, 2600); return; }
+        const mv = g.move(HERO_GAME[i++]); paint(mv);
+        t = setTimeout(step, mv && /[+#]/.test(mv.san) ? 1700 : 1150);
+      };
+      const paint = (mv) => {
+        const fr = host.querySelector('.board-frame'); if (!fr) return;
+        fr.innerHTML = board(fenGrid(g.fen()), { marks: { last: mv ? [mv.from, mv.to] : [], chk: g.inCheck() ? (() => { const b = g.board(); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = b[r][c]; if (p && p.type === 'k' && p.color === g.turn()) return 'abcdefgh'[c] + (8 - r); } return ''; })() : '' } });
+        const f = host.querySelector('.hb-float b'), s = host.querySelector('.hb-float small');
+        if (mv && f) { f.textContent = (Math.ceil(i / 2)) + (mv.color === 'w' ? '. ' : '… ') + mv.san; if (s) s.textContent = /#/.test(mv.san) ? 'Checkmate · checked by MoveCheck' : 'Legal move · MoveCheck'; const fl = host.querySelector('.hb-float'); fl.classList.remove('pop'); void fl.offsetWidth; fl.classList.add('pop'); }
+      };
+      paint(null); t = setTimeout(step, 900);
+    });
+  }
   function startRotator(keep) {
     clearInterval(ROT.t);
     if (!keep) ROT.i = 0;
     ROT.t = setInterval(() => { if (!document.hidden && !$('#intro')) rotTo(ROT.i + 1); }, 4400);
     cleanup.push(() => clearInterval(ROT.t));
+  }
+  /** How the pieces fit together: players, the escrow on X Layer, the referee server, MoveCheck and TapeRelay. */
+  function archDiagram() {
+    const node = (x, y, w, t, s, cls = '') => `<g class="ad-n ${cls}" transform="translate(${x} ${y})"><rect width="${w}" height="92" rx="18"/><text x="${w / 2}" y="40" class="ad-t">${t}</text><text x="${w / 2}" y="66" class="ad-s">${s}</text></g>`;
+    const lbl = (x, y, t) => `<g class="ad-l" transform="translate(${x} ${y})"><rect x="${-(t.length * 3.6 + 12)}" y="-13" width="${t.length * 7.2 + 24}" height="26" rx="13"/><text y="5">${t}</text></g>`;
+    const svg = `<svg class="ad-svg" viewBox="0 0 1200 400" role="img" aria-label="Chess Arena architecture">
+      <defs><marker id="adA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="ad-head"/></marker></defs>
+      <path class="ad-e" d="M262 88H488" marker-end="url(#adA)"/>
+      <path class="ad-e" d="M938 88H712" marker-end="url(#adA)"/>
+      <path class="ad-e" d="M200 136V212H520V262" marker-end="url(#adA)"/>
+      <path class="ad-e" d="M1000 136V212H680V262" marker-end="url(#adA)"/>
+      <path class="ad-e gold" d="M600 262V138" marker-end="url(#adA)"/>
+      <path class="ad-e" d="M712 312H938" marker-end="url(#adA)"/>
+      <path class="ad-e dash" d="M110 138V262" marker-end="url(#adA)" marker-start="url(#adA)"/>
+      ${node(40, 44, 222, 'Player', 'Google sign-in · Privy wallet')}
+      ${node(490, 44, 220, 'Escrow contract', 'X Layer · holds both stakes', 'dark')}
+      ${node(938, 44, 222, 'Opponent', 'Google sign-in · Privy wallet')}
+      ${node(40, 264, 222, 'TapeRelay chat', 'End-to-end encrypted')}
+      ${node(490, 264, 220, 'Game server', 'Referee · clocks · result')}
+      ${node(938, 264, 222, 'MoveCheck circuit', 'TapeOut · 4,130 gates')}
+      ${lbl(375, 88, 'stake · one signature')}${lbl(825, 88, 'stake')}
+      ${lbl(360, 212, 'moves')}${lbl(840, 212, 'moves')}
+      ${lbl(600, 172, 'signed result pays the winner')}
+      ${lbl(825, 312, 'checks every move')}${lbl(110, 200, 'private chat')}
+    </svg>`;
+    const step = (ic, t, s, cls = '') => `<div class="ad-m ${cls}"><span class="ad-mi">${ic}</span><span><b>${t}</b><small>${s}</small></span></div>`;
+    const arrow = (t, up) => `<div class="ad-ma ${up ? 'up' : ''}"><i></i><span>${t}</span></div>`;
+    const phone = `<div class="ad-mob">
+      ${step(I.user, 'Player and opponent', 'Google sign-in · Privy wallet')}
+      ${arrow('stake with one signature')}
+      ${step(I.lock, 'Escrow contract', 'X Layer · holds both stakes', 'dark')}
+      ${arrow('signed result pays the winner', true)}
+      ${step(I.knight, 'Game server', 'Referee · clocks · result')}
+      ${arrow('checks every move')}
+      ${step(I.chip, 'MoveCheck circuit', 'TapeOut · 4,130 gates')}
+      <div class="ad-side">${I.chat}<span><b>TapeRelay chat</b><small>Players message each other end-to-end encrypted. The server never sees it.</small></span></div>
+    </div>`;
+    return `<div class="ad">${svg}${phone}</div>`;
   }
   const HOW = [
     { ic: I.coins, t: 'Stake', d: 'Both players lock the same USDT stake in an escrow contract on X Layer. You sign once; the arena pays the gas.', vis: `<span class="hv-chip">${I.usdt}50</span><span class="hv-plus">+</span><span class="hv-chip">${I.usdt}50</span><span class="hv-eq">${I.lock}100 locked</span>` },
@@ -2532,7 +2592,7 @@
     const online = (NET.ok ? CHAT.people : []).filter((p) => p.uid && p.uid !== NET.uid && (CHAT.find || !threads.some((t) => t.uid === p.uid)));
     const on = `<div class="ch-sec">Online now</div>` + (online.length ? online.map((p) => row({ ...p, online: true }, recTxt(p.rec), 0, 0, !!p.tr)).join('') : '<p class="ch-none">Nobody else is online right now.</p>');
     const hint = CHAT.find ? `<p class="ch-hint">Type a username to find any player, online or not.</p>` : '';
-    const foot = CHAT.find ? '' : `<div class="ch-foot"><p>${I.lock}<span>Private messages are end-to-end encrypted with TapeRelay. Only you and the other player can read them.</span></p>${powered()}<small><a href="whitepaper.html">Whitepaper</a> · <a data-act="intro">Replay the intro</a> · Built by <b>witman</b></small></div>`;
+    const foot = CHAT.find ? '' : `<div class="ch-foot"><p>${I.lock}<span>Private messages are end-to-end encrypted with TapeRelay. Only you and the other player can read them.</span></p>${powered()}<small><a class="x-link" href="https://x.com/ChessArenaHQ" target="_blank" rel="noopener">${I.xbird}@ChessArenaHQ</a> · <a href="whitepaper.html">Whitepaper</a> · <a data-act="intro">Replay the intro</a> · Built by <b>witman</b></small></div>`;
     return hint + groups + dms + on + foot;
   }
   function chHead(room) {
