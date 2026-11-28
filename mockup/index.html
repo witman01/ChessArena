@@ -28,7 +28,7 @@
       var s = null, m = null;
       try { s = localStorage.getItem('ca.style.v2'); m = localStorage.getItem('ca.mode'); } catch (e) {}
       var b = document.documentElement;
-      b.dataset.style = s || 'classic';
+      b.dataset.style = 'classic'; // one style: Classic
       b.dataset.mode = m || 'light';
     })();
   </script>

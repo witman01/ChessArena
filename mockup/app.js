@@ -656,10 +656,9 @@
           <span class="ss-txt"><b>${title}</b><small>${desc}</small></span><span class="ss-check">${I.check}</span></button>`;
       return `<div class="grid2">
         <section class="card">${cardH('Arena style', '')}
-          <div class="ss-grid">${card('classic', 'Classic', 'Walnut and cream. The default.')}${card('japan', 'Japanese', 'Night garden, lanterns, ink and koto.')}</div>
+
           <div class="setrow"><div><b>Appearance</b><small>Light or dark, in either style</small></div><div class="seg sm"><button data-set-mode="light" class="${S.mode === 'light' ? 'on' : ''}">Light</button><button data-set-mode="dark" class="${S.mode === 'dark' ? 'on' : ''}">Dark</button></div></div>
           <div class="setrow"><div><b>Pieces</b><small>Gold and black, or the classic ivory set</small></div><div class="seg sm"><button data-set-pieces="gold" class="${root.dataset.pieces === 'gold' ? 'on' : ''}">Gold</button><button data-set-pieces="classic" class="${root.dataset.pieces !== 'gold' ? 'on' : ''}">Classic</button></div></div>
-          <div class="setrow"><div><b>Koto music</b><small>Plays in the Japanese style</small></div><button class="toggle ${soundOn ? 'on' : ''}" data-sound aria-label="Koto music"></button></div>
         </section>
         <section class="card">${cardH('Network', '')}
           ${CH() ? `<div class="box" style="margin:6px 0 14px">
@@ -823,7 +822,7 @@
         const mine = m.clock.turn === m.you;
         return { cls: 'live' + (mine ? ' mine' : ''), go: 'live', html: `${av(g.me, 'sm')}<b class="mono isl-clk" data-c="${m.you}">--:--</b><span class="isl-turn">${mine ? 'Your move' : 'Their move'}</span><b class="mono isl-clk" data-c="${opp.color}">--:--</b>${av(opp, 'sm')}` };
       }
-      if (m.status === 'over' && m.result && Date.now() + (NET.offset || 0) - (m.result.at || 0) < 7000) {
+      if (m.status === 'over' && m.result && false) {
         const r = m.result, t = m.token, net = m.stake * 2 - fee(m.stake);
         if (m.tid) {
           const thru = r.winner ? r.winner === m.you : m.you === 'b';
@@ -839,6 +838,9 @@
     return { cls: 'idle', go: S.wallet ? 'lobby' : 'landing', html: `${I.xlayer}<span>${NET.ok ? NET.online + ' online' : 'Chess Arena'}</span><i class="isl-dot ${NET.ok ? '' : 'off'}"></i>` };
   }
   function islandNote(msg, kind) {
+    // The island now only shows a match in progress. Other news goes to a small notification.
+    if (kind !== 'win' && kind !== 'lose') toast(String(msg).replace(/^🔒\s*/, ''), kind === 'ok' ? 'ok' : 'info', '', { life: 3200 });
+    return;
     const icon = { win: I.trophy, lose: '♚', ok: I.check, warn: '!', info: I.check }[kind] || I.check;
     ISL.note = { cls: 'note ' + kind, go: null, html: `<span class="isl-ic">${icon}</span><span class="isl-msg">${esc(msg)}</span>` };
     clearTimeout(ISL.noteT);
@@ -962,6 +964,7 @@
   }
 
   function setStyle(s) {
+    s = 'classic'; // the Japanese style was retired
     const was = S.style;
     root.dataset.style = s; store.set('ca.style.v2', s);
     if (s === 'japan' && was !== 'japan') showLoader();
@@ -1960,6 +1963,29 @@
       ${lbl(600, 172, 'signed result pays the winner')}
       ${lbl(825, 312, 'checks every move')}${lbl(110, 200, 'private chat')}
     </svg>`;
+    // Phones: the same boxes, arrows and labels, arranged for a narrow screen.
+    const pn = (x, y, w, t, s2, cls = '') => `<g class="ad-n ${cls}" transform="translate(${x} ${y})"><rect width="${w}" height="64" rx="14"/><text x="${w / 2}" y="28" class="ad-t">${t}</text><text x="${w / 2}" y="47" class="ad-s">${s2}</text></g>`;
+    const pl = (x, y, t) => `<g class="ad-l" transform="translate(${x} ${y})"><rect x="${-(t.length * 2.9 + 9)}" y="-10" width="${t.length * 5.8 + 18}" height="20" rx="10"/><text y="4">${t}</text></g>`;
+    const svgPhone = `<svg class="ad-svg ad-phone" viewBox="0 0 360 520" role="img" aria-label="Chess Arena architecture">
+      <defs><linearGradient id="adGold2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5e2a8"/><stop offset=".34" stop-color="#c79a4a"/><stop offset=".58" stop-color="#6e4a1c"/><stop offset="1" stop-color="#e8c574"/></linearGradient><marker id="adA2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="ad-head"/></marker></defs>
+      <path class="ad-e" d="M88 74V100H150V132" marker-end="url(#adA2)"/>
+      <path class="ad-e" d="M272 74V100H210V132" marker-end="url(#adA2)"/>
+      <path class="ad-e" d="M22 74V318H78" marker-end="url(#adA2)"/>
+      <path class="ad-e" d="M338 74V318H282" marker-end="url(#adA2)"/>
+      <path class="ad-e gold" d="M180 286V198" marker-end="url(#adA2)"/>
+      <path class="ad-e" d="M240 350V420" marker-end="url(#adA2)"/>
+      <path class="ad-e dash" d="M52 76V418" marker-end="url(#adA2)" marker-start="url(#adA2)"/>
+      ${pn(10, 10, 156, 'Player', 'Google · Privy wallet')}
+      ${pn(194, 10, 156, 'Opponent', 'Google · Privy wallet')}
+      ${pn(80, 134, 200, 'Escrow contract', 'X Layer · holds both stakes', 'dark')}
+      ${pn(80, 288, 200, 'Game server', 'Referee · clocks · result')}
+      ${pn(10, 422, 156, 'TapeRelay chat', 'End-to-end encrypted')}
+      ${pn(176, 422, 174, 'MoveCheck circuit', 'TapeOut · 4,130 gates')}
+      ${pl(119, 100, 'stake')}${pl(241, 100, 'stake')}
+      ${pl(180, 242, 'signed result pays the winner')}
+      ${pl(22, 200, 'moves')}${pl(338, 200, 'moves')}
+      ${pl(240, 386, 'checks every move')}${pl(52, 386, 'chat')}
+    </svg>`;
     const step = (ic, t, s, cls = '') => `<div class="ad-m ${cls}"><span class="ad-mi">${ic}</span><span><b>${t}</b><small>${s}</small></span></div>`;
     const arrow = (t, up) => `<div class="ad-ma ${up ? 'up' : ''}"><i></i><span>${t}</span></div>`;
     const phone = `<div class="ad-mob">
@@ -1972,7 +1998,7 @@
       ${step(I.chip, 'MoveCheck circuit', 'TapeOut · 4,130 gates')}
       <div class="ad-side">${I.chat}<span><b>TapeRelay chat</b><small>Players message each other end-to-end encrypted. The server never sees it.</small></span></div>
     </div>`;
-    return `<div class="ad">${svg}${phone}</div>`;
+    return `<div class="ad">${svg}${svgPhone}</div>`;
   }
   const HOW = [
     { ic: I.coins, t: 'Stake', d: 'Both players lock the same USDT stake in an escrow contract on X Layer. You sign once; the arena pays the gas.', vis: `<span class="hv-chip">${I.usdt}50</span><span class="hv-plus">+</span><span class="hv-chip">${I.usdt}50</span><span class="hv-eq">${I.lock}100 locked</span>` },
@@ -2574,6 +2600,7 @@
       netSend({ t: 'create', stake: offer.data.stake, token: 'USDT', tc: offer.data.tc, color: 'random' });
       return true;
     }
+    if (a === 'ch-list') { CHAT.list = el.dataset.chlist; chatPageMount(false); return true; }
     if (a === 'ch-back') { CHAT.page = null; chatPageMount(true); return true; }
     if (a === 'dm-go') {
       if (!S.wallet) return go('signin');
@@ -2616,10 +2643,21 @@
     const id = current(), find = id === 'chat' && CHAT.find;
     const total = Object.values(CHAT.unread).reduce((a, b) => a + b, 0);
     const tab = (k, ic, label, on, extra = '') => `<button class="bn ${on ? 'on' : ''}" data-bn="${k}" aria-label="${label}"${on ? ' aria-current="page"' : ''}><span class="bn-ic">${ic}${extra}</span><span>${label}</span></button>`;
-    n.innerHTML = `<div class="bn-bar">${tab('home', I.home, 'Home', id === 'landing' || id === 'lobby')}${tab('search', I.search, 'Search', find)}<span class="bn-gap" aria-hidden="true"></span>${tab('inbox', I.bell, 'Inbox', id === 'chat' && !find, total ? `<i class="bn-n">${total > 9 ? '9+' : total}</i>` : '')}${tab('me', I.user, 'Profile', ['security', 'settings', 'onboarding', 'signin', 'wallet'].includes(id))}</div>`
+    n.innerHTML = `<div class="bn-bar">${tab('home', I.home, 'Home', id === 'landing' || id === 'lobby')}${tab('search', I.search, 'Search', find)}<span class="bn-gap" aria-hidden="true"></span>${tab('inbox', I.chat, 'Chat', id === 'chat' && !find, total ? `<i class="bn-n">${total > 9 ? '9+' : total}</i>` : '')}${tab('me', I.user, 'Profile', ['security', 'settings', 'onboarding', 'signin', 'wallet'].includes(id))}</div>`
       + `<button class="bn-plus" data-bn="new" aria-label="Create a match">${I.plus}</button>`;
+    // A soft blob slides to the active tab and stretches on the way, like liquid.
+    const bar = n.querySelector('.bn-bar'), on = bar && bar.querySelector('.bn.on');
+    if (!bar || !on) return;
+    const blob = document.createElement('i'); blob.className = 'bn-blob'; bar.prepend(blob);
+    const to = on.offsetLeft + on.offsetWidth / 2, from = BNAV.x == null ? to : BNAV.x;
+    blob.style.transform = `translateX(${from}px)`;
+    if (from !== to) requestAnimationFrame(() => requestAnimationFrame(() => { blob.classList.add('go'); blob.style.transform = `translateX(${to}px)`; }));
+    BNAV.x = to;
   }
+  const BNAV = { x: null };
   document.addEventListener('click', (e) => {
+    const cl = e.target.closest('[data-chlist]');
+    if (cl) { CHAT.list = cl.dataset.chlist; const side = $('#ch-side'); if (side) side.innerHTML = chSide(); return; }
     const b = e.target.closest('[data-bn]'); if (!b) return;
     const k = b.dataset.bn;
     if (k === 'home') return go(S.wallet ? 'lobby' : 'landing');
@@ -2698,7 +2736,9 @@
     const on = `<div class="ch-sec">Online now</div>` + (online.length ? online.map((p) => row({ ...p, online: true }, recTxt(p.rec), 0, 0, !!p.tr)).join('') : '<p class="ch-none">Nobody else is online right now.</p>');
     const hint = CHAT.find ? `<p class="ch-hint">Type a username to find any player, online or not.</p>` : '';
     const foot = CHAT.find ? '' : `<div class="ch-foot"><p>${I.lock}<span>Private messages are end-to-end encrypted with TapeRelay. Only you and the other player can read them.</span></p>${powered()}<small><a class="x-link" href="https://x.com/ChessArenaHQ" target="_blank" rel="noopener">${I.xbird}@ChessArenaHQ</a> · <a href="whitepaper.html">Whitepaper</a> · <a data-act="intro">Replay the intro</a> · Built by <b>witman</b></small></div>`;
-    return hint + groups + dms + on + foot;
+    const sel = CHAT.find ? 'all' : CHAT.list || 'all';
+    const tabs = CHAT.find ? '' : `<div class="ch-tabs" role="tablist">${[['all', 'All'], ['groups', 'Groups'], ['private', 'Private']].map(([k, l]) => `<button role="tab" data-chlist="${k}" class="${sel === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    return hint + tabs + (sel !== 'private' ? groups : '') + (sel !== 'groups' ? dms + on : '') + foot;
   }
   function chHead(room) {
     if (room === 'arena') {
