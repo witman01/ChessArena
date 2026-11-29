@@ -35,7 +35,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'm
 const PORT = +(process.env.PORT || 5210);
 // A fingerprint of the app files. Open tabs compare it on reconnect and reload themselves after a deploy.
 const APP_VER = crypto.createHash('sha256').update(['index.html', 'app.js', 'chat.css', 'mobile.css', 'style.css'].map((f) => { try { return fs.readFileSync(path.join(ROOT, f)); } catch { return ''; } }).join('|')).digest('hex').slice(0, 12);
-const HOST = process.env.HOST || '127.0.0.1';
+// Hosts like Railway and Render need the server to listen on every interface; locally it stays on this machine.
+const HOST = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT || process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 
 // ---------------- static files ----------------
 const MIME = {
@@ -57,8 +58,12 @@ const server = http.createServer((req, res) => {
   const blm = /^\/blob\/([0-9a-f]{24})$/.exec(p);
   if (blm) {
     const b = blobs.get(blm[1]);
-    if (!b) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Gone'); return; }
-    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' }).end(b.buf);
+    if (b) { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' }).end(b.buf); return; }
+    // Not in memory (the server restarted): read it from the data folder.
+    fs.readFile(path.join(BLOB_DIR, blm[1]), (err, buf) => {
+      if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Gone'); return; }
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' }).end(buf);
+    });
     return;
   }
   if (p === '/') p = '/index.html';
@@ -120,6 +125,7 @@ function dirSave() {
 // encrypted bytes here; the key travels to the other player inside the TapeRelay message. This server cannot see them.
 const blobs = new Map(); // id -> { buf, at, pid }
 const BLOB_MAX = 600 * 1024, BLOB_KEEP = 3 * 864e5, blobTimes = new Map();
+const BLOB_DIR = path.join(path.dirname(DIR_FILE), 'blobs'); // encrypted bytes only, kept with the player directory
 function blobPut(ws, msg) {
   const pid = ws.pid, data = String(msg.data || '');
   if (!data || data.length > BLOB_MAX * 1.37) return send(ws, { t: 'error', msg: 'That photo is too large', for: 'blob', rid: msg.rid });
@@ -132,6 +138,7 @@ function blobPut(ws, msg) {
   while (blobs.size >= 800) blobs.delete(blobs.keys().next().value);
   const id = crypto.randomBytes(12).toString('hex');
   blobs.set(id, { buf, at: now, pid });
+  fs.mkdir(BLOB_DIR, { recursive: true }, () => fs.writeFile(path.join(BLOB_DIR, id), buf, () => {}));
   send(ws, { t: 'blob-ok', rid: String(msg.rid || '').slice(0, 24), id });
 }
 const recOf = (uid) => { const e = dir.get(uid); return e ? { w: e.w || 0, l: e.l || 0, d: e.d || 0 } : { w: 0, l: 0, d: 0 }; };
@@ -905,7 +912,7 @@ setInterval(() => { for (const ws of wss.clients) { if (!ws.isAlive) { ws.termin
 
 // Render's free plan puts the service to sleep after 15 idle minutes, and the first player then waits up to a minute.
 // Pinging our own public URL every 10 minutes keeps it awake (one service running all month fits the free hours).
-const SELF_URL = process.env.KEEP_AWAKE_URL || process.env.RENDER_EXTERNAL_URL;
+const SELF_URL = process.env.KEEP_AWAKE_URL || process.env.RENDER_EXTERNAL_URL; // Railway does not sleep, so no self-ping there
 if (SELF_URL && process.env.KEEP_AWAKE !== '0') setInterval(() => fetch(SELF_URL.replace(/\/$/, '') + '/healthz').catch(() => {}), 10 * 60 * 1000).unref();
 
 server.listen(PORT, HOST, () => {
