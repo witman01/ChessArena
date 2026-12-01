@@ -641,6 +641,7 @@
             <div class="kv"><small>Moves checked</small><b class="good-t">${moves} of ${moves} ✓</b></div>
             <div class="kv"><small>Result</small><b class="good-t">${reason} ✓</b></div>
             ${g.online && NET.match.referee ? `<div class="kv"><small>MoveCheck circuit</small><b class="hash">${NET.match.referee.gates.toLocaleString()} gates · ${short(NET.match.referee.netlistHash)}</b></div>` : ''}
+            ${g.online && NET.match.referee && NET.match.referee.onchain ? `<div class="kv"><small>On TapeOut</small><b><a href="https://www.okx.com/web3/explorer/xlayer/address/${NET.match.referee.cpu}" target="_blank" rel="noopener">circuit #${NET.match.referee.id} · X Layer ↗</a></b></div><div class="kv"><small>Confirmed on-chain</small><b class="good-t">${NET.match.referee.chainOk || 0} of ${NET.match.referee.checks} moves</b></div>` : ''}
             ${g.online ? (NET.match.result && NET.match.result.proof
               ? `<div class="kv"><small>Game hash</small><b class="hash">${short(NET.match.result.proof.gameHash)}</b></div><div class="kv"><small>Referee signature</small><b class="hash">${short(NET.match.result.proof.signature)}</b></div><div class="kv"><small>Escrow</small>${settleKv(NET.match)}</div>`
               : '<div class="kv"><small>Referee signature</small><b class="hash">signing…</b></div>') : `<div class="kv"><small>Players</small><b>@${g.me.user} · @${(g.opp || OPP).user}</b></div>`}
@@ -1613,7 +1614,8 @@
   function refereeLine() {
     const r = NET.match && NET.match.referee;
     if (!r) return 'Every move is checked by the MoveCheck circuit';
-    return `${r.checks} move${r.checks === 1 ? '' : 's'} passed the MoveCheck circuit (${r.gates.toLocaleString()} gates)`;
+    const base = `${r.checks} move${r.checks === 1 ? '' : 's'} passed MoveCheck (${r.gates.toLocaleString()} gates)`;
+    return r.onchain && r.cpu ? `${base} · ${r.chainOk || 0} confirmed by <a href="https://www.okx.com/web3/explorer/xlayer/address/${r.cpu}" target="_blank" rel="noopener">circuit #${r.id} on X Layer</a>` : base;
   }
   const colorName = (c) => (c === 'w' ? 'White' : 'Black');
   const connBadge = (p) => (p && p.connected === false ? '<span class="badge bad">Offline</span>' : '<span class="badge ok">Connected</span>');

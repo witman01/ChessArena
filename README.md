@@ -65,3 +65,16 @@ Without `ARENA_KEY` or `server/chain.json`, stakes stay simulated.
 See `DESIGN.md` for the plan, the hackathon rules and how Chess Arena uses TapeOut.
 
 Built by witman.
+
+## MoveCheck on TapeOut (X Layer mainnet)
+
+The MoveCheck circuit (4,130 NAND gates) is taped out on TapeOut, on X Layer mainnet:
+
+- Processor ("Chess Arena", circuits contract): `0x35C6EcB626f32663Ad3B11d4312cec17e6b854A6`
+- Circuit ID: `1`
+- Tape-out transaction: `0xc201e00b5993acb042abe5a0043f5b944524d21763209a4c4dac093c85a3fa2d`
+
+The game server checks every move with its local copy of the netlist, then asks circuit #1 on mainnet
+for the same answer (a free read, no gas). The match screen shows how many moves the mainnet circuit
+confirmed. `tapeout/processor.mjs` is the script that created the processor and taped the circuit out;
+`tapeout/deployment.json` records the public addresses.

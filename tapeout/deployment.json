@@ -1,0 +1,21 @@
+{
+  "processor": {
+    "name": "Chess Arena",
+    "symbol": "CHESS",
+    "story": "Chess Arena: real-time staked chess on X Layer. Every move is checked by the MoveCheck circuit (4,130 NAND gates) taped out on this processor; anyone can re-check a game with eval().",
+    "supply": "100000",
+    "price": "0"
+  },
+  "circuits": "0x35C6EcB626f32663Ad3B11d4312cec17e6b854A6",
+  "transistors": "0x210b076ed1e6C26BB685676198Deff99B3A0E0a9",
+  "createTx": "0x477bbfd37295aa32fd5bb79140942755186ca3add423c19df5ee4e889a4aaeeb",
+  "deployer": "0x50791b72B45A858D78f5155B934985D37394A113",
+  "mintTx": "0x01f95f3e042b33e2217bcc998441cfe8afe3ca7c65c6a2de5cd6abaabf0baf37",
+  "circuitId": "1",
+  "tapeoutTx": "0xc201e00b5993acb042abe5a0043f5b944524d21763209a4c4dac093c85a3fa2d",
+  "tapeoutBlock": 77347788,
+  "verified": true,
+  "chainId": 196,
+  "factory": "0x1f09DAeFA827f02CBb40967cc91b259763760761",
+  "updatedAt": "2026-12-01T09:20:29.951Z"
+}

@@ -12,9 +12,9 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { Chess } from 'chess.js';
-import { keccak256 } from 'ethers';
+import { keccak256, JsonRpcProvider, Contract, hexlify } from 'ethers';
 import { buildMoveCheck, encodeInputs } from '../tapeout/movecheck.mjs';
-import { load as loadNetlist, evalNand } from '../tapeout/netlist.mjs';
+import { load as loadNetlist, evalNand, pack as packBits } from '../tapeout/netlist.mjs';
 import { refereeWallet, signResult, matchKey } from './referee.mjs';
 import { loadChain } from './chain.mjs';
 
@@ -22,7 +22,24 @@ import { loadChain } from './chain.mjs';
 // pass it (piece, pattern, path, captures, castling, en passant, promotion); chess.js adds king safety.
 const MC_BUILT = buildMoveCheck();
 const MC = loadNetlist(MC_BUILT.bytes, MC_BUILT.nIn, MC_BUILT.nOut);
-const MC_INFO = { gates: MC_BUILT.gates, netlistHash: keccak256(MC_BUILT.bytes), cpu: process.env.MOVECHECK_CPU || null, id: process.env.MOVECHECK_ID || null };
+// Where MoveCheck lives on TapeOut (X Layer mainnet): tapeout/deployment.json holds the public addresses.
+let MC_DEP = {}; try { MC_DEP = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tapeout', 'deployment.json'), 'utf8')); } catch {}
+const MC_INFO = { gates: MC_BUILT.gates, netlistHash: keccak256(MC_BUILT.bytes), cpu: process.env.MOVECHECK_CPU || MC_DEP.circuits || null, id: process.env.MOVECHECK_ID || MC_DEP.circuitId || null, tx: MC_DEP.tapeoutTx || null, onchain: false };
+// Every move is also sent to the circuit on X Layer mainnet. Reading it is free (no gas, no wallet) and runs
+// beside the game, so a slow network never holds up a move. The count of on-chain confirmations is shown in the game.
+const MC_RPC = process.env.XLAYER_RPC || 'https://rpc.xlayer.tech';
+const MC_CHAIN = MC_INFO.cpu && MC_INFO.id && process.env.MOVECHECK_ONCHAIN !== '0'
+  ? new Contract(MC_INFO.cpu, ['function eval(uint256 id, bytes inputs) view returns (bytes)', 'function netlist(uint256 id) view returns (bytes)'], new JsonRpcProvider(MC_RPC, 196, { staticNetwork: true }))
+  : null;
+if (MC_CHAIN) MC_CHAIN.netlist(BigInt(MC_INFO.id)).then((nl) => { MC_INFO.onchain = keccak256(nl) === MC_INFO.netlistHash; console.log(`MoveCheck on TapeOut: circuit #${MC_INFO.id} on ${MC_INFO.cpu}, same netlist: ${MC_INFO.onchain}`); }).catch((e) => console.log('MoveCheck on-chain check skipped:', e.shortMessage || e.message));
+function chainCheck(m, bits) {
+  if (!MC_CHAIN || !MC_INFO.onchain) return;
+  MC_CHAIN.eval(BigInt(MC_INFO.id), hexlify(packBits(bits))).then((out) => {
+    m.chainChecks = (m.chainChecks || 0) + 1;
+    if ((parseInt(out.slice(2, 4), 16) & 1) === 1) m.chainOk = (m.chainOk || 0) + 1; else console.error('MoveCheck on-chain disagreed', m.id);
+    if (m.status === 'live') broadcast(m);
+  }).catch(() => {});
+}
 // The referee key signs results for ChessArenaEscrow.settle(). Set REFEREE_KEY in production.
 // When the chain is on, the arena key is the referee too (it is the referee the escrow was deployed with).
 const CHAIN = loadChain(path.dirname(fileURLToPath(import.meta.url)));
@@ -278,7 +295,7 @@ function view(m, pid) {
     players: { w: pl('w'), b: pl('b') },
     fen: m.chess.fen(), history: m.chess.history(), lastMove: m.lastMove,
     clock: { w: m.clock.w, b: m.clock.b, turn: m.chess.turn(), running: m.status === 'live', at: m.turnAt },
-    inCheck: m.chess.inCheck(), referee: { checks: m.checks || 0, ...MC_INFO, address: REFEREE.address }, result: m.result, drawOffer: m.drawOffer, rematch: m.rematch, rematchNo: m.rematchNo || null, next: m.next,
+    inCheck: m.chess.inCheck(), referee: { checks: m.checks || 0, chainChecks: m.chainChecks || 0, chainOk: m.chainOk || 0, ...MC_INFO, address: REFEREE.address }, result: m.result, drawOffer: m.drawOffer, rematch: m.rematch, rematchNo: m.rematchNo || null, next: m.next,
   };
 }
 
@@ -805,13 +822,15 @@ function handle(ws, msg) {
       // 1. The MoveCheck circuit (TapeOut) must accept the move.
       const fenBefore = m.chess.fen();
       let circuitOk = false;
-      try { circuitOk = evalNand(MC, encodeInputs(fenBefore, String(msg.from), String(msg.to)))[0] === 1; } catch { circuitOk = false; }
+      let mcBits = null;
+      try { mcBits = encodeInputs(fenBefore, String(msg.from), String(msg.to)); circuitOk = evalNand(MC, mcBits)[0] === 1; } catch { circuitOk = false; }
       if (!circuitOk) { send(ws, { t: 'error', msg: 'Illegal move', for: 'move' }); broadcast(m); return; }
       // 2. chess.js applies it and adds the king-safety rule.
       let mv;
       try { mv = m.chess.move({ from: String(msg.from), to: String(msg.to), promotion: ['q', 'r', 'b', 'n'].includes(msg.promotion) ? msg.promotion : 'q' }); } catch { mv = null; }
       if (!mv) { send(ws, { t: 'error', msg: 'Illegal move', for: 'move' }); broadcast(m); return; }
       m.checks = (m.checks || 0) + 1;
+      chainCheck(m, mcBits);
       m.clock[me] += m.inc;
       m.lastMove = { from: mv.from, to: mv.to, san: mv.san, captured: mv.captured || null, color: me };
       if (m.drawOffer && m.drawOffer !== me) m.drawOffer = null; // moving declines a pending offer
