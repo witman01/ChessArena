@@ -324,7 +324,7 @@
     },
 
     signin() {
-      return `<div class="center"><section class="card form-card auth">
+      return `<div class="center auth-center"><section class="card form-card auth">
         <img class="auth-logo" src="img/logo-full.png" alt="Chess Arena">
         <h2>Welcome to the Arena</h2>
         <p class="muted">Sign in or create an account to stake and play.</p>
@@ -792,7 +792,7 @@
   /** Notifications: a clear card at the top right (top of the screen on phones). The island keeps showing live status. */
   function toast(msg, kind = 'info', sub = '', opt = {}) {
     const box = $('#toasts'); if (!box) return islandNote(msg, kind);
-    const icon = { win: I.trophy, lose: '♚', ok: I.check, warn: '!', info: 'i', draw: '½' }[kind] || 'i';
+    const icon = { win: I.medal, lose: '♚', ok: I.check, warn: '!', info: 'i', draw: '½' }[kind] || 'i';
     const el = document.createElement('div');
     el.className = 'nt nt-' + kind; el.setAttribute('role', 'status');
     if (opt.id) { const old = document.getElementById(opt.id); if (old) old.remove(); el.id = opt.id; }
@@ -832,7 +832,7 @@
         }
         if (!r.winner) return { cls: 'over draw', go: 'result', html: `<span class="isl-ic">½</span><span>Draw</span><b class="isl-dim">Stakes back</b>` };
         return r.winner === m.you
-          ? { cls: 'over won', go: 'result', html: `<span class="isl-ic">${I.trophy}</span><span>You won</span><b class="isl-up">+${fmt$(net)} ${t}</b>` }
+          ? { cls: 'over won', go: 'result', html: `<span class="isl-ic">${I.medal}</span><span>You won</span><b class="isl-up">+${fmt$(net)} ${t}</b>` }
           : { cls: 'over lost', go: 'result', html: `<span class="isl-ic">♚</span><span>You lost</span><b class="isl-down">−${fmt$(m.stake)} ${t}</b>` };
       }
     }
@@ -1370,10 +1370,17 @@
       const el = $(sel); if (el) { el.disabled = false; el.click(); }
     }, 60);
   }
-  const netSend = (msg) => { if (NET.ok) NET.ws.send(JSON.stringify(msg)); else toast('Not connected to the game server'); };
+  /** Send to the game server. During a short drop, the action waits and goes out as soon as the connection is back. */
+  const netSend = (msg) => {
+    if (NET.ok) return NET.ws.send(JSON.stringify(msg));
+    NET.queue = (NET.queue || []).filter((x) => x.t !== msg.t || x.id !== msg.id).concat(msg).slice(-10);
+    toast('Reconnecting…', 'info', 'Your action goes through as soon as the connection is back.', { id: 'net-q', life: 2600 });
+    netConnect();
+  };
 
   function netConnect() {
     if (location.protocol === 'file:') return;
+    if (NET.ws && NET.ws.readyState <= 1) return; // already connecting or connected
     let ws;
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { return; }
     NET.ws = ws;
@@ -1386,10 +1393,15 @@
       netBadge();
       if (['live', 'lobby', 'create', 'join', 'waiting'].includes(current())) render();
       replayTap();
+      const q = NET.queue || []; NET.queue = [];
+      q.forEach((x) => { try { ws.send(JSON.stringify(x)); } catch (e) {} });
     };
     ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
-    ws.onclose = () => { const was = NET.ok; NET.ok = false; netBadge(); NET.switching = false; setTimeout(netConnect, 1500); };
+    ws.onclose = () => { NET.ok = false; netBadge(); const fast = NET.switching; NET.switching = false; setTimeout(netConnect, fast ? 50 : 1200); };
   }
+  // Phones pause pages in the background: reconnect the moment the page is back, or the network returns.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !NET.ok) netConnect(); });
+  addEventListener('online', () => { if (!NET.ok) netConnect(); });
   function netBadge() {
     document.querySelectorAll('.net').forEach((el) => { el.classList.toggle('srv-off', !NET.ok); el.title = NET.ok ? 'Connected to the game server' : 'Game server offline'; });
   }
@@ -1854,6 +1866,7 @@
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-3 3V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2z"/><path d="M18 9h1a2 2 0 0 1 2 2v10l-3-3h-6a2 2 0 0 1-2-2v-1"/></svg>',
     xbird: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
     image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+    medal: '<svg class="medal" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mdG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c2"/><stop offset=".45" stop-color="#e5b850"/><stop offset=".75" stop-color="#a8742a"/><stop offset="1" stop-color="#f3d27c"/></linearGradient></defs><path d="M7 2h4l1.6 5.2L11 9zM17 2h-4l-1.6 5.2L13 9z" fill="#8a2f2a"/><path d="M8.2 2h1.6l1.4 4.6-.9 1.4zM15.8 2h-1.6l-1.4 4.6.9 1.4z" fill="#c9473f"/><circle cx="12" cy="15" r="6.6" fill="url(#mdG)" stroke="#7a5320" stroke-width=".8"/><circle cx="12" cy="15" r="4.6" fill="none" stroke="#a8742a" stroke-width=".7" opacity=".8"/><path d="m12 11.9 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#fff6d6" stroke="#9b6b25" stroke-width=".35"/></svg>',
     reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
     doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
     chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',

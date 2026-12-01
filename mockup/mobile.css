@@ -756,3 +756,42 @@
   .bn-blob { top: 6px; height: 46px; }
 }
 .ad-phone .ad-n.dark rect { stroke: url(#adGold2); }
+
+/* =========================================================
+   v19: small gold notifications and island, centred sign-in, medal
+   ========================================================= */
+/* notifications: small, dark with a gold rim */
+.nt { width: auto !important; max-width: min(300px, calc(100vw - 32px)) !important; padding: 7px 30px 7px 8px !important; gap: 8px !important; border-radius: 999px !important;
+  border: 1.5px solid transparent !important; background: linear-gradient(180deg, #24180f, #0e0906) padding-box, var(--gold-rim) border-box !important;
+  color: #F3E3BE !important; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .7) !important; }
+.nt-ic { width: 20px !important; height: 20px !important; font-size: 11px !important; background: var(--gold-rim) !important; color: #1A120E !important; }
+.nt-ic svg { width: 12px !important; height: 12px !important; }
+.nt-ic svg.medal { width: 18px !important; height: 18px !important; }
+.nt-t { gap: 0 !important; }
+.nt-t b { font-size: 12px !important; font-weight: 600 !important; line-height: 1.25 !important; }
+.nt-t small { font-size: 10.5px !important; color: rgba(243, 227, 190, .7) !important; line-height: 1.3 !important; }
+.nt:has(small) { border-radius: 16px !important; }
+.nt-x { width: 20px !important; height: 20px !important; font-size: 14px !important; right: 5px !important; color: rgba(243, 227, 190, .6) !important; }
+.nt-bar { height: 1.5px !important; background: var(--gold-ink, #EBCB82) !important; }
+.nt-act .btn { height: 26px !important; padding: 0 10px !important; font-size: 10.5px !important; }
+.nt-ok .nt-ic, .nt-win .nt-ic { background: var(--gold-rim) !important; }
+.nt-win .nt-ic { background: none !important; }
+
+/* island: smaller, and on phones it sits under the top bar so it never covers the buttons */
+.island { height: 30px !important; padding: 0 12px !important; font-size: 11.5px !important; }
+.island .isl-ic { width: 18px; height: 18px; font-size: 10px; }
+.island .isl-ic svg { width: 11px; height: 11px; }
+.island .isl-ic svg.medal { width: 16px; height: 16px; }
+.island.over.won .isl-ic { background: none !important; }
+.island img.av.sm { width: 20px !important; height: 20px !important; }
+.island .isl-clk { font-size: 11.5px; }
+@media (max-width: 760px) {
+  .island { top: calc(var(--top-h, 50px) + env(safe-area-inset-top) + 6px) !important; }
+  .toasts { top: calc(var(--top-h, 50px) + env(safe-area-inset-top) + 42px) !important; }
+}
+
+/* sign-in sits in the middle of the screen */
+.auth-center { min-height: calc(100dvh - 190px); display: grid; place-items: center; }
+@media (max-width: 760px) { .auth-center { min-height: calc(var(--vv-h, 100dvh) - var(--top-h, 50px) - var(--bn-space, 92px) - 30px); } }
+
+.medal { display: block; }
