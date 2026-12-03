@@ -229,6 +229,19 @@ vulnerability.
 
 ## The experience
 
+### On a laptop
+
+| | |
+|---|---|
+| ![A live game on a laptop](docs/screenshots/laptop-live.jpg) | ![The result page on a laptop](docs/screenshots/laptop-result.jpg) |
+| **Play.** Each move is checked by MoveCheck and confirmed by circuit #1. | **Result.** The payout, the move checks and the settlement link. |
+| ![Private chat with a match proposal on a laptop](docs/screenshots/laptop-chat.jpg) | ![The deposit screen on a laptop](docs/screenshots/laptop-deposit.jpg) |
+| **Private chat.** A match proposal, end-to-end encrypted over TapeRelay. | **Stake.** One slide, one signature, no gas. |
+| ![Home on a laptop](docs/screenshots/laptop-home.jpg) | ![The Arena group chat on a laptop](docs/screenshots/laptop-arena.jpg) |
+| **Home.** Quick match, create, join and practice. | **Arena.** The open group chat (not encrypted). |
+
+### On a phone
+
 | | | |
 |---|---|---|
 | ![Home](docs/screenshots/home.jpg) | ![Private chat with a match proposal](docs/screenshots/private-chat.jpg) | ![The deposit screen](docs/screenshots/deposit.jpg) |
