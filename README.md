@@ -86,7 +86,7 @@ moves, and a wallet setup that doesn't end the conversation.
 | ♗ | **Rematch** | Ask again at the same stake; the opponent accepts or declines |
 | ♘ | **First time onchain** | Someone with only a Google account plays a staked game with no gas |
 | ♙ | **Practice** | Play the bot with nothing staked |
-| ♞ | **Settle a doubt** | Re-check a move's legality yourself with MoveCheck's `eval()` |
+| ♞ | **Settle a doubt** | Re-check a move against the movement rules yourself with MoveCheck's `eval()` |
 | ♜ | **Builders** | Any chess app can read the MoveCheck circuit on X Layer mainnet |
 
 ## How a match works
