@@ -197,7 +197,7 @@ const arenaChat = [];
     ['adaeze_k', 'do it. post the sign up here when it is ready'],
   ];
   const t0 = Date.now() - lines.length * 4 * 60e3;
-  lines.forEach(([user, text], i) => arenaChat.push({ id: 'ex' + i, from: '', user, country: P[user], avatar: `https://api.dicebear.com/9.x/avataaars/svg?seed=${user}&radius=50&backgroundColor=c0aede,d1d4f9,ffd5dc,ffdfbf,b6e3f4`, at: t0 + i * 4 * 60e3 + (i % 3) * 37e3, kind: 'text', text, example: true }));
+  if (process.env.EXAMPLE_CHAT !== '0') lines.forEach(([user, text], i) => arenaChat.push({ id: 'ex' + i, from: '', user, country: P[user], avatar: `https://api.dicebear.com/9.x/avataaars/svg?seed=${user}&radius=50&backgroundColor=c0aede,d1d4f9,ffd5dc,ffdfbf,b6e3f4`, at: t0 + i * 4 * 60e3 + (i % 3) * 37e3, kind: 'text', text, example: true }));
 }
 const CHAT_KEEP = 120;
 const chatTimes = new Map(); // pid -> recent send times, for rate limiting

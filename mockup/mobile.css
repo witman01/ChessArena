@@ -804,3 +804,8 @@
 
 /* v21: the match screen never grows wider than the phone, whatever the private chat below it contains */
 @media (max-width: 900px) { .livegrid { grid-template-columns: minmax(0, 1fr) !important; } .livegrid > *, .livegrid .mchat, .livegrid .cx-list, .livegrid .cm-b { min-width: 0; } }
+
+/* v22: the result card in a chat reads on one line; partner logos */
+.cm-res span { display: block; }
+.cm-res small { display: block; margin-top: 2px; }
+.powered .tk { color: inherit; border-radius: 5px; box-shadow: 0 0 0 1px rgba(26, 18, 14, .12); }

@@ -118,7 +118,9 @@
   };
   // Token and network marks. USDT is Tether's mark; X Layer and OKB are simplified marks.
   I.usdt = '<svg class="tk" viewBox="0 0 32 32" aria-label="USDT"><circle cx="16" cy="16" r="16" fill="#26A17B"/><path fill="#fff" d="M17.9 17.2c-.1 0-.7.1-1.9.1-1 0-1.6 0-1.9-.1-3.6-.2-6.3-.8-6.3-1.6s2.7-1.4 6.3-1.6v2.5c.2 0 .9.1 1.9.1 1.2 0 1.8-.1 1.9-.1v-2.5c3.6.2 6.3.8 6.3 1.6s-2.7 1.4-6.3 1.6m0-3.4v-2.2h5V8.3H9.1v3.3h5v2.2c-4.1.2-7.1 1-7.1 2s3 1.8 7.1 2v7.1h3.8v-7.1c4-.2 7-1 7-2s-3-1.8-7-2"/></svg>';
-  I.xlayer = '<svg class="tk" viewBox="0 0 32 32" aria-label="X Layer"><rect width="32" height="32" rx="8" fill="#0b0b0b"/><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity=".18"/><path d="M9 9h4.2l2.8 4.2L18.8 9H23l-4.9 7 4.9 7h-4.2L16 18.8 13.2 23H9l4.9-7z" fill="#fff"/></svg>';
+  // The official marks of X Layer and TapeOut.
+  I.xlayer = '<svg class="tk" viewBox="0 0 24 24" aria-label="X Layer"><rect width="24" height="24" rx="6" fill="#fff"/><path fill="#000" fill-opacity=".5" d="M17.82 14.342v4.672h1.275c.172 0 .312-.14.312-.311v-4.05a.31.31 0 0 0-.312-.312zm0-9.356v4.673h1.275c.172 0 .312-.14.312-.312v-4.05a.31.31 0 0 0-.312-.311z"/><path fill="#000" fill-opacity=".3" d="M20.209 4.986v4.673h.477c.172 0 .311-.14.311-.312v-4.05a.31.31 0 0 0-.311-.311zm.002 9.356v4.672h.477c.172 0 .312-.14.312-.311v-4.05a.31.31 0 0 0-.312-.312z"/><path fill="#000" d="M12.026 9.67h-4.03a.31.31 0 0 0-.31.307v4.002c0 .17.138.308.31.308h4.03a.31.31 0 0 0 .31-.308V9.977a.31.31 0 0 0-.31-.308M7.361 4.986h-4.05A.31.31 0 0 0 3 5.297v4.05c0 .172.14.312.312.312h4.05c.171 0 .31-.14.31-.312v-4.05a.31.31 0 0 0-.31-.311m9.343 0h-4.05a.31.31 0 0 0-.311.311v4.05c0 .172.14.312.311.312h4.05c.172 0 .312-.14.312-.312v-4.05a.31.31 0 0 0-.312-.311M7.361 14.33h-4.05a.31.31 0 0 0-.311.313v4.05c0 .171.14.31.312.31h4.05a.31.31 0 0 0 .31-.31v-4.05a.31.31 0 0 0-.31-.312m9.343-.001h-4.05a.31.31 0 0 0-.311.313v4.05c0 .171.14.31.311.31h4.05a.31.31 0 0 0 .312-.31v-4.05a.31.31 0 0 0-.312-.312"/></svg>';
+  I.tapeout = '<svg class="tk" viewBox="0 0 1240 1240" aria-label="TapeOut"><rect width="1240" height="1240" rx="300" fill="#fff"/><g transform="translate(124 124) scale(.8)" fill="none" stroke="#1b2f5e" stroke-width="100" stroke-linejoin="round"><polygon points="138,223 530,437 530,780 138,994"/><polygon points="1102,223 710,437 710,780 1102,994"/></g></svg>';
   I.okb = '<svg class="tk" viewBox="0 0 32 32" aria-label="OKB"><circle cx="16" cy="16" r="16" fill="#111"/><g fill="#fff"><rect x="9" y="9" width="4.6" height="4.6" rx="1"/><rect x="18.4" y="9" width="4.6" height="4.6" rx="1"/><rect x="13.7" y="13.7" width="4.6" height="4.6" rx="1"/><rect x="9" y="18.4" width="4.6" height="4.6" rx="1"/><rect x="18.4" y="18.4" width="4.6" height="4.6" rx="1"/></g></svg>';
   I.gear = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   I.privy = '<svg class="tk" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor" opacity=".16"/><path d="M11 23V9h6a4.5 4.5 0 0 1 0 9h-3.2v5z" fill="currentColor"/></svg>';
@@ -1318,6 +1320,7 @@
       return;
     }
     if (a === 'cancel') return netSend({ t: 'cancel', id: NET.match && NET.match.id });
+    if (a === 'rematch' || a === 'rematch-no') { const n = NET.match && document.getElementById('rm-' + NET.match.id); if (n) n.remove(); }
     if (a === 'rematch') return netSend({ t: 'rematch', id: NET.match && NET.match.id });
     if (a === 'draw-accept' || a === 'draw-decline') return netSend({ t: a, id: NET.match && NET.match.id });
     if (a === 'signout') {
@@ -1884,7 +1887,7 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
   });
 
-  const powered = () => `<a class="powered" href="whitepaper.html" title="Read the whitepaper"><span>${I.chip}Powered by <b>TapeOut</b></span><i></i><span>${I.xlayer}Built on <b>X Layer</b></span></a>`;
+  const powered = () => `<a class="powered" href="whitepaper.html" title="Read the whitepaper"><span>${I.tapeout}Powered by <b>TapeOut</b></span><i></i><span>${I.xlayer}Built on <b>X Layer</b></span></a>`;
 
   // ---------- landing: sliding headlines ----------
   const HERO_SLIDES = [
@@ -2147,10 +2150,10 @@
         out += `<div class="cm-res ${d.out}">${d.out === 'w' ? I.trophy : d.out === 'l' ? '♚' : '½'}<span>${d.out === 'd' ? 'Draw · stakes refunded' : d.out === 'w' ? `You won · <b>+${fmt$(d.amt)} ${esc(d.token)}</b>` : `@${esc(d.opp)} won · <b>−${fmt$(d.stake)} ${esc(d.token)}</b>`}<small>${esc(d.reason)} · ${esc(d.mid)}</small></span><time>${hhmm(m.at)}</time></div>`;
         prev = null; continue;
       } else if (m.kind === 'invite' && m.data) {
-        const open = NET.ok ? NET.lobby.some((l) => l.id === m.data.mid) : true;
-        body = `<div class="cx-inv"><div class="cx-inv-h">${I.swords}<b>Match open</b><span class="mono">${esc(m.data.mid)}</span></div>
+        const is = inviteState(room, m.data.mid), open = is === 'open';
+        body = `<div class="cx-inv"><div class="cx-inv-h">${I.swords}<b>${is === 'done' ? 'Match finished' : is === 'started' ? 'Match started' : 'Match open'}</b><span class="mono">${esc(m.data.mid)}</span></div>
           <div class="cx-inv-b"><span>${I.usdt}<b>${fmt$(m.data.stake)}</b> USDT</span><span>${esc(m.data.tc)}</span></div>
-          ${mine ? '<span class="cx-inv-st">Waiting for them to join</span>' : open ? `<button class="btn pri sm block" data-join="${esc(m.data.mid)}">Join · stake ${fmt$(m.data.stake)} USDT</button>` : '<span class="cx-inv-st">Started</span>'}</div>`;
+          ${is === 'done' ? '<span class="cx-inv-st">Finished</span>' : mine && open ? '<span class="cx-inv-st">Waiting for them to join</span>' : open ? `<button class="btn pri sm block" data-join="${esc(m.data.mid)}">Join · stake ${fmt$(m.data.stake)} USDT</button>` : '<span class="cx-inv-st">Started</span>'}</div>`;
       } else if (m.kind === 'invite' && m.match) {
         const x = m.match, open = NET.ok ? NET.lobby.some((l) => l.id === x.id) : true;
         body = `<div class="cx-inv"><div class="cx-inv-h">${I.swords}<b>Challenge</b><span class="mono">${esc(x.id)}</span></div>
@@ -2546,15 +2549,20 @@
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
     return 'Starts in ' + (h ? `${h}h ${m}m` : m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s`);
   }
+  /** Where a match opened from this chat stands now: open to join, being played, or finished. */
+  function inviteState(room, mid) {
+    if ((CHAT.rooms[room] || []).some((x) => x.kind === 'result' && x.data && x.data.mid === mid)) return 'done';
+    return !NET.ok || NET.lobby.some((l) => l.id === mid) ? 'open' : 'started';
+  }
   function offerCard(m, room) {
     const d = m.data, mine = isMine(m), uid = room.slice(3), peer = peerOf(uid) || { user: 'player' };
     const { reply, invite } = offerThread(room, d.oid);
     const due = !d.at || d.at - Date.now() < 60000;
     let st = 'Proposed', foot;
     if (invite) {
-      st = 'Match open';
-      const open = NET.ok ? NET.lobby.some((l) => l.id === invite.data.mid) : true;
-      foot = isMine(invite) ? `<span class="of-st">You opened ${esc(invite.data.mid)} · waiting for @${esc(peer.user)}</span>`
+      const is = inviteState(room, invite.data.mid), open = is === 'open';
+      st = is === 'done' ? 'Finished' : is === 'started' ? 'Started' : 'Match open';
+      foot = is === 'done' ? `<span class="of-st">${esc(invite.data.mid)} is finished</span>` : isMine(invite) && open ? `<span class="of-st">You opened ${esc(invite.data.mid)} · waiting for @${esc(peer.user)}</span>`
         : open ? `<button class="btn pri sm block" data-join="${esc(invite.data.mid)}">Join ${esc(invite.data.mid)} · stake ${fmt$(d.stake)} USDT</button>` : `<span class="of-st">${esc(invite.data.mid)} has started</span>`;
     } else if (reply && !reply.data.ok) { st = 'Declined'; foot = `<span class="of-st">${isMine(reply) ? 'You declined' : '@' + esc(peer.user) + ' declined'}</span>`; }
     else if (reply) {
@@ -2701,6 +2709,7 @@
     if (m.kind === 'offer') return who + `⚔ ${fmt$(m.data.stake)} USDT · ${esc(m.data.tc)} · ${whenLabel(m.data.at)}`;
     if (m.kind === 'offer-reply') return who + (m.data.ok ? 'Accepted the match ✓' : 'Declined the match');
     if (m.kind === 'img') return who + 'Photo';
+    if (m.kind === 'result' && m.data) return m.data.out === 'd' ? 'Draw, stakes refunded' : m.data.out === 'w' ? `You won +${fmt$(m.data.amt)} ${esc(m.data.token)}` : `@${esc(m.data.opp)} won`;
     if (m.kind === 'invite') return who + 'Opened match ' + esc(m.data.mid);
     if (m.kind === 'invite' || (m.kind === 'invite' && m.match)) return 'Challenge';
     return who + esc(m.text || (m.match ? 'Posted a challenge' : ''));
