@@ -143,6 +143,16 @@ function dirSave() {
 const blobs = new Map(); // id -> { buf, at, pid }
 const BLOB_MAX = 600 * 1024, BLOB_KEEP = 3 * 864e5, blobTimes = new Map();
 const BLOB_DIR = path.join(path.dirname(DIR_FILE), 'blobs'); // encrypted bytes only, kept with the player directory
+/** Photos are kept for 3 days, in memory and on disk. */
+function blobSweep() {
+  const now = Date.now();
+  for (const [k, b] of blobs) if (now - b.at > BLOB_KEEP) blobs.delete(k);
+  fs.readdir(BLOB_DIR, (err, names) => (names || []).filter((n) => /^[0-9a-f]{24}$/.test(n)).forEach((n) => {
+    const f = path.join(BLOB_DIR, n);
+    fs.stat(f, (e, st) => { if (!e && now - st.mtimeMs > BLOB_KEEP) fs.unlink(f, () => {}); });
+  }));
+}
+blobSweep(); setInterval(blobSweep, 3600e3).unref();
 function blobPut(ws, msg) {
   const pid = ws.pid, data = String(msg.data || '');
   if (!data || data.length > BLOB_MAX * 1.37) return send(ws, { t: 'error', msg: 'That photo is too large', for: 'blob', rid: msg.rid });
