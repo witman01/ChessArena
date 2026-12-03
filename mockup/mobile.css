@@ -795,3 +795,12 @@
 @media (max-width: 760px) { .auth-center { min-height: calc(var(--vv-h, 100dvh) - var(--top-h, 50px) - var(--bn-space, 92px) - 30px); } }
 
 .medal { display: block; }
+
+/* v20: the bottom bar steps aside on match screens, so it never covers the deposit slider or the board */
+@media (max-width: 760px) {
+  body.on-match .bnav { display: none !important; }
+  body.on-match .page { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
+}
+
+/* v21: the match screen never grows wider than the phone, whatever the private chat below it contains */
+@media (max-width: 900px) { .livegrid { grid-template-columns: minmax(0, 1fr) !important; } .livegrid > *, .livegrid .mchat, .livegrid .cx-list, .livegrid .cm-b { min-width: 0; } }

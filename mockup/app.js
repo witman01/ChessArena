@@ -777,6 +777,7 @@
     renderChatLists();
     document.body.classList.toggle('on-chat', id === 'chat');
     document.body.classList.toggle('on-ob', id === 'onboarding');
+    document.body.classList.toggle('on-match', ['waiting', 'opponent', 'escrow', 'live', 'result'].includes(id));
     if (id !== 'chat') { CHAT.find = false; document.body.classList.remove('ch-in'); }
     bnavUpdate();
     if (id === 'chat') { if (CHAT.open) chatOpen(false); chatPageMount(true); }
@@ -803,6 +804,7 @@
     const bye = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 320); };
     el.querySelector('.nt-x').onclick = bye;
     box.prepend(el);
+    [...box.querySelectorAll('.nt')].slice(2).forEach((x) => x.remove());
     while (box.children.length > 3) box.lastElementChild.remove();
     setTimeout(bye, life);
     try { play(kind === 'warn' || kind === 'lose' ? 'tock' : 'pop'); } catch (e) {}
@@ -997,6 +999,7 @@
       return;
     }
     if (t.dataset.join) {
+      { const old = document.getElementById('inv-' + t.dataset.join); if (old) old.remove(); }
       if (!S.wallet) return go('signin');
       if (busyBlock(t.dataset.join)) return;
       if (!NET.ok) return waitServer(t);
@@ -1510,7 +1513,7 @@
       if (m.busy) { const b = $('[data-act="gen"]'); if (b) { b.disabled = false; render(); } toast(m.msg, 'info', 'One match at a time.', { actions: '<button class="btn pri sm" data-act="go-active">Go to it</button>' }); return; }
       if (m.for === 'name') { S.pendingName = null; NAMECHK.user = m.user; NAMECHK.ok = false; const b = $('#ob-go'); if (b) b.innerHTML = saved.user ? 'Save profile' : 'Create my profile'; checkUser(); }
       if (m.for === 'deposit') { S.signing = false; if (current() === 'escrow') render(); }
-      if (m.for === 'faucet') { S.fauceting = false; if (S.autoFaucet) { S.autoFaucet = false; return; } if (['escrow', 'lobby', 'create', 'join', 'security'].includes(current())) render(); }
+      if (m.for === 'faucet') { S.fauceting = false; if (S.autoFaucet) { S.autoFaucet = false; if ((S.afTries = (S.afTries || 0) + 1) <= 3) { store.set('ca.af.' + (ME.address || '').toLowerCase(), ''); setTimeout(fetchBalance, 8000); } return; } if (['escrow', 'lobby', 'create', 'join', 'security'].includes(current())) render(); }
       if (m.for === 'create') { const q = $('[data-act="quick"]'); if (q) { q.disabled = false; render(); } }
       const box = $('#join-err'); if (box && m.for === 'join') box.textContent = m.msg;
       if (m.for !== 'move' || m.msg !== 'Illegal move') toast(m.msg);
@@ -2497,7 +2500,7 @@
     e2eSave();
     if (k === 'offer') islandNote(`🔒 @${p.user} proposed a ${fmt$(data.stake)} USDT match`, 'info');
     if (k === 'offer-reply') islandNote(`@${p.user} ${data.ok ? 'accepted' : 'declined'} your match`, data.ok ? 'ok' : 'info');
-    if (k === 'invite') toast(`@${p.user} opened your match`, 'ok', `${data.mid} · ${fmt$(data.stake)} USDT · ${data.tc}`, { actions: `<button class="btn pri sm" data-join="${data.mid}">Join now</button>`, life: 15000 });
+    if (k === 'invite' && !(NET.match && NET.match.id === data.mid)) toast(`@${p.user} opened your match`, 'ok', `${data.mid} · ${fmt$(data.stake)} USDT · ${data.tc}`, { id: 'inv-' + data.mid, actions: `<button class="btn pri sm" data-join="${data.mid}">Join now</button>`, life: 15000 });
   }
   /** Send a private message: encrypted over TapeRelay when possible, otherwise through the game server (labelled). */
   function dmSend(uid, data) {
