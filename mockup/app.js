@@ -2129,11 +2129,8 @@
     if (!msgs.length && room.startsWith('dm:')) { const p = CHAT.peers[room.slice(3)] || {}; return `<div class="cx-empty">${I.chat}<b>Say hi to @${esc(p.user || 'player')}</b><small>Only the two of you can read these messages.</small></div>`; }
     if (!msgs.length) return `<div class="cx-empty">${I.chat}<b>${room === 'arena' ? 'No messages yet' : 'Say hi to your opponent'}</b><small>${room === 'arena' ? 'Start the conversation, or post a challenge with the swords button.' : 'Only the two of you can read this chat.'}</small></div>`;
     let out = '', day = '', prev = null;
-    let exShown = false;
     for (let n = 0; n < msgs.length; n++) {
       const m = msgs[n];
-      if (m.example && !exShown) { exShown = true; out += '<div class="cx-ex"><span>Example conversation</span><small>Sample messages that show how the Arena chat is used</small></div>'; }
-      if (!m.example && exShown === true && n > 0 && msgs[n - 1].example) { exShown = 'done'; out += '<div class="cx-ex end"><span>Live chat</span></div>'; }
       const dl = dayLabel(m.at);
       if (dl !== day) { out += `<div class="cx-day"><span>${dl}</span></div>`; day = dl; prev = null; }
       const mine = isMine(m);

@@ -64,17 +64,17 @@
   .note { border-left: 3px solid var(--gold); background: var(--bg); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; font-size: 14.5px; }
   .tablewrap { overflow-x: auto; }
   footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 40px; }
-  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav.toc { display: none; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flow { grid-template-columns: 1fr; } .flow div, .flow div:first-child { clip-path: none; border-radius: 8px; padding: 10px 12px; } }
+  @media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { display: none; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flow { grid-template-columns: 1fr; } .flow div, .flow div:first-child { clip-path: none; border-radius: 8px; padding: 10px 12px; } }
 </style>
 </head>
 <body>
 <header class="cover">
   <a class="back" href="./?nointro#/landing">← Back to the arena</a>
   <img src="img/logo-full.png" alt="Chess Arena">
-  <div class="k">Whitepaper · v0.1 · November 2026</div>
-  <h1>Chess Arena: staked chess that can't be cheated</h1>
-  <p>Real-time chess for stakes in USDT or USDC on X Layer. Every move is checked by a NAND circuit taped out with TapeOut, and the pot moves only on a signed, verifiable result.</p>
-  <div class="meta">Built for the X Layer TapeOut Accelerate hackathon · Chain ID 196</div>
+  <div class="k">Whitepaper · v1.0 · December 2026</div>
+  <h1>Chess Arena: staked chess with moves anyone can check</h1>
+  <p>Real-time staked chess on X Layer. Every move is checked by a NAND circuit taped out with TapeOut, and an escrow contract pays the winner on a signed result.</p>
+  <div class="meta">Built for the X Layer TapeOut Accelerate hackathon · Circuit on X Layer mainnet · Stakes on X Layer testnet</div>
 </header>
 
 <div class="wrap">
@@ -98,18 +98,19 @@
   <article>
     <h2 id="abstract"><span>01</span>Abstract</h2>
     <p class="lead">Chess Arena turns a game of chess into a small, fair contract between two people. Both players lock the same stake, they play in real time, and the winner takes the whole pot.</p>
-    <p>Each part is built so that neither player has to trust the other:</p>
+    <p>Three parts make it work:</p>
     <ul>
-      <li>A legality circuit, <b>MoveCheck</b>, decides whether every move is allowed. It is 4,130 NAND gates, written in TapeOut's TAP-02 netlist format so it can live on X Layer.</li>
+      <li>A legality circuit, <b>MoveCheck</b>, checks that every move follows the movement rules. It is 4,130 NAND gates, taped out with TapeOut on X Layer mainnet as circuit #1.</li>
       <li>A referee signs the final result.</li>
-      <li>An escrow contract on X Layer pays out only against that signature, and refunds both players if a game is never settled.</li>
+      <li>An escrow contract on X Layer testnet pays out only against that signature. If a game is never settled, either player can return both stakes after one day.</li>
     </ul>
     <p>Chess is a game of skill, so the outcome is decided by the players, not by chance. The protocol takes no fee at launch.</p>
+    <div class="note">Stakes run on X Layer testnet with test USDT, which has no cash value. The escrow has not been audited. The MoveCheck circuit is on X Layer mainnet.</div>
     <div class="stats">
       <div><b>4,130</b><small>NAND gates in MoveCheck</small></div>
-      <div><b>6.48M</b><small>move checks matched a reference, with zero mismatches</small></div>
+      <div><b>2.64M</b><small>move checks matched a reference, with zero mismatches</small></div>
       <div><b>0%</b><small>fee at launch; hard cap of 3% in the contract</small></div>
-      <div><b>196</b><small>X Layer mainnet chain ID</small></div>
+      <div><b>#1</b><small>our circuit on X Layer mainnet (chain 196)</small></div>
     </div>
 
     <h2 id="problem"><span>02</span>The problem</h2>
@@ -122,22 +123,30 @@
 
     <h2 id="design"><span>03</span>How Chess Arena works</h2>
     <div class="flow">
-      <div><b>1 · Match</b>Create a match or accept a challenge from the group chat</div>
-      <div><b>2 · Stake</b>Both lock the same USDT or USDC stake in escrow</div>
+      <div><b>1 · Match</b>Propose one in a private chat, share a link, or post a challenge</div>
+      <div><b>2 · Stake</b>Both lock the same test USDT stake in escrow</div>
       <div><b>3 · Play</b>Real-time game; every move passes MoveCheck</div>
       <div><b>4 · Sign</b>The referee signs the result and the game hash</div>
       <div><b>5 · Settle</b>The escrow pays the winner; a draw refunds both</div>
     </div>
-    <p>Players sign in with <b>Privy</b>, which creates a wallet on X Layer for them, so there's no seed phrase. Stakes are stablecoins (USDT, USD₮0 or USDC, all 6 decimals). Gas is paid in OKB.</p>
-    <p>The game server runs the clocks, applies moves and broadcasts the board to both players over WebSocket. The server is the referee, but it is a constrained one:</p>
+    <p>Players sign in with Google through <b>Privy</b>, which creates a wallet for them, so there's no seed phrase to set up. New players get 100 test USDT. To stake, a player signs one message for exactly this match, colour and amount; the arena submits it and pays the gas.</p>
+    <p>If the second player doesn't stake within 3 minutes, the match is called off and the first stake goes back.</p>
+    <p>The game server runs the clocks, applies moves and broadcasts the board to both players over WebSocket. The server is also the referee, so its signature is trusted. It works like this:</p>
     <ul>
-      <li>a move is applied only if the MoveCheck circuit accepts it;</li>
-      <li>the referee only ever signs the result of the exact move list it played;</li>
-      <li>that move list is committed in the signature as a hash, which anyone can recheck.</li>
+      <li>a move is applied only if the MoveCheck netlist accepts it and chess.js confirms the king is safe;</li>
+      <li>after each move, the server asks circuit #1 on mainnet for its answer, and the match screen shows how many moves it confirmed;</li>
+      <li>when the game ends, the referee signs the result;</li>
+      <li>the signature includes a hash of the move list, so the list can be compared with it later.</li>
     </ul>
 
     <h2 id="movecheck"><span>04</span>The MoveCheck circuit</h2>
     <p><a href="https://github.com/TapeOutProtocol/TAPs">TapeOut</a> lets anyone "tape out" a digital circuit to X Layer: a netlist of NAND gates that a processor contract evaluates on-chain. Each gate burns one transistor token, so the size of a circuit has a real cost. MoveCheck is our circuit.</p>
+    <div class="tablewrap"><table>
+      <tr><th>On X Layer mainnet</th><th></th></tr>
+      <tr><td>Processor</td><td><a href="https://www.okx.com/web3/explorer/xlayer/address/0x35C6EcB626f32663Ad3B11d4312cec17e6b854A6"><code>0x35C6EcB626f32663Ad3B11d4312cec17e6b854A6</code></a></td></tr>
+      <tr><td>Circuit ID</td><td>1</td></tr>
+      <tr><td>Tape-out</td><td><a href="https://www.okx.com/web3/explorer/xlayer/tx/0xc201e00b5993acb042abe5a0043f5b944524d21763209a4c4dac093c85a3fa2d">View the transaction</a></td></tr>
+    </table></div>
     <h3>Inputs and outputs</h3>
     <div class="tablewrap"><table>
       <tr><th>Bits</th><th>Meaning</th></tr>
@@ -162,15 +171,15 @@
     <ul>
       <li>Our TAP-02 evaluator passes all <b>301 of 301</b> of TapeOut's official test vectors.</li>
       <li>On X Layer mainnet, <b>60 of 60</b> random evaluations across 10 real circuits matched TapeOut's own <code>eval</code>.</li>
-      <li>Over 1,583 positions, every (from, to) pair was checked: <b>6,483,968 of 6,483,968</b> agree with a reference generator on all five outputs.</li>
-      <li>That reference agrees with chess.js on all 49,329 legal moves.</li>
-      <li>A simulated <code>tapeout</code> on mainnet passes every TAP-02 check. On a fork of mainnet, MoveCheck taped out as circuit #106 for 12.07M gas, and the stored netlist is byte-identical.</li>
+      <li>The reference rules agree with chess.js on <b>644 of 644</b> positions (19,787 legal moves).</li>
+      <li>Every (from, to) pair in those positions was checked: <b>2,637,824 of 2,637,824</b> agree with the reference on all five outputs.</li>
+      <li>The netlist stored on X Layer mainnet is identical to ours.</li>
     </ul>
-    <p>Checking one move on-chain costs about 9.6M gas, roughly 0.0002 OKB at current prices, and it is free as a read-only call. That makes it practical as a public check that anyone can run on any disputed move.</p>
+    <p>Asking the circuit about a move is a free read: anyone can call <code>eval(1, inputs)</code> on the processor. The read runs beside the game, so a slow network never holds up a move.</p>
 
     <h2 id="referee"><span>05</span>The referee and its signature</h2>
     <p>When a game ends (checkmate, resignation, timeout, stalemate, agreement and the other draw rules), the referee signs an EIP-712 message that <code>ChessArenaEscrow.settle()</code> verifies:</p>
-<pre>domain  = { name: "ChessArena", version: "1", chainId: 196, verifyingContract: escrow }
+<pre>domain  = { name: "ChessArena", version: "1", chainId: 1952, verifyingContract: escrow }
 Result  = { matchId: bytes32, outcome: uint8, gameHash: bytes32 }
 matchId  = keccak256("CA-7F3K9Q")          // the arena match code
 outcome  = 1 white · 2 black · 3 draw
@@ -178,101 +187,97 @@ gameHash = keccak256("e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#")   // the full move list in S
     <p>A few properties follow from this:</p>
     <ul>
       <li><b>One match, one result.</b> A signature can't be replayed on another match, chain or contract.</li>
-      <li><b>Anyone can submit it.</b> The winner, the loser or a third party can call <code>settle</code>. The money only ever goes to the winner, or back to both players.</li>
-      <li><b>The game itself is committed.</b> The move list behind <code>gameHash</code> can be replayed through MoveCheck by anyone.</li>
+      <li><b>Anyone can submit it.</b> The winner, the loser or a third party can call <code>settle</code>. The money goes to the winner, or back to both players, minus a fee that is 0% today and capped at 3%.</li>
+      <li><b>The game itself is committed.</b> The move list behind <code>gameHash</code> can be checked against the hash, and its moves replayed through MoveCheck.</li>
     </ul>
 
     <h2 id="escrow"><span>06</span>The escrow contract</h2>
-    <p><code>ChessArenaEscrow</code> is a Solidity 0.8.24 contract built on OpenZeppelin's <code>ReentrancyGuard</code>, <code>Ownable2Step</code> and <code>EIP712</code>.</p>
+    <p><code>ChessArenaEscrow</code> is a Solidity 0.8.24 contract built on OpenZeppelin's <code>ReentrancyGuard</code>, <code>Ownable2Step</code> and <code>EIP712</code>. It is deployed on X Layer testnet (chain 1952) at <a href="https://www.okx.com/web3/explorer/xlayer-test/address/0x43dCb8A11e805cAd7f1bAf7A6D9631fD834E3765"><code>0x43dCb8A11e805cAd7f1bAf7A6D9631fD834E3765</code></a>.</p>
     <div class="tablewrap"><table>
       <tr><th>Function</th><th>What it does</th></tr>
+      <tr><td><code>depositFor(...)</code></td><td>Stakes for a player who signed the deposit. The first deposit opens the match and the second starts it. The arena pays the gas.</td></tr>
       <tr><td><code>createMatch(id, token, stake, asWhite)</code></td><td>Locks the creator's stake in an allowed token.</td></tr>
       <tr><td><code>joinMatch(id)</code></td><td>Locks the same stake from the opponent; the match is live. You can't join your own match.</td></tr>
-      <tr><td><code>cancelMatch(id)</code></td><td>Before anyone joins, the creator takes the stake back.</td></tr>
+      <tr><td><code>cancelMatch(id)</code></td><td>Before anyone joins, the creator or the referee cancels. It pays only the creator.</td></tr>
       <tr><td><code>settle(id, outcome, gameHash, sig)</code></td><td>With a valid referee signature, pays the winner the pot (minus the fee, which is 0 today) or refunds both on a draw. It pays out only once.</td></tr>
-      <tr><td><code>refundExpired(id)</code></td><td>If a live match isn't settled within the timeout (1 day), either player takes both stakes back.</td></tr>
-      <tr><td><code>checkMove(bytes)</code></td><td>Asks the taped-out MoveCheck circuit on X Layer about a move.</td></tr>
+      <tr><td><code>refundExpired(id)</code></td><td>If a live match isn't settled within the timeout (1 day), either player can return both stakes to their owners.</td></tr>
+      <tr><td><code>checkMove(bytes)</code></td><td>Calls MoveCheck when one is configured on the same chain. Today the circuit is on mainnet and the escrow is on testnet, so the server asks the circuit instead.</td></tr>
     </table></div>
-    <p>The test suite covers payouts, draws, fees, forged and altered signatures, replays across matches, double settlement, cancellation, joining rules, token allow-listing and timeout refunds. All 16 tests pass.</p>
+    <p>The test suite covers payouts, draws, fees, forged and altered signatures, replays across matches, double settlement, cancellation, joining rules, token allow-listing and timeout refunds. All 20 tests pass.</p>
+    <p>A real testnet payout, from a game between two automated test players: <a href="https://www.okx.com/web3/explorer/xlayer-test/tx/0x1e60215c5ca693b7db78da5727e817ea9d485ea1f9516c628cbc401a27e317ed">match CA-ZFDS44</a>. All seven moves were confirmed by the mainnet circuit.</p>
 
     <h2 id="social"><span>07</span>Chat and matchmaking</h2>
     <p>Chess Arena has two kinds of chat:</p>
     <ul>
-      <li><b>The Arena chat</b> is a group room for everyone online. It shows who is online and when each message was sent.</li>
-      <li><b>The match chat</b> is private to the two players.</li>
+      <li><b>The Arena chat</b> is an open group room. It is not encrypted, and everyone in the arena can read it.</li>
+      <li><b>Private messages</b> are end-to-end encrypted over TapeRelay (X25519 and XChaCha20-Poly1305). Photos are encrypted in the browser, and their key travels inside the sealed message.</li>
     </ul>
-    <p>From the Arena chat, a player can post a <b>challenge</b>: a card with the stake, token and time control. Anyone can accept it with one tap, and the game starts after both deposits. When you create a match you can choose to post it there automatically.</p>
-    <p>Messages are limited to 280 characters, rate-limited on the server, and shown as plain text.</p>
+    <p>If the other player hasn't connected to TapeRelay yet, private messages go through our game server instead, where the server could read them. The chat says so when that happens.</p>
+    <p>Inside a private chat, a player can propose a stake, clock and time, and the other accepts or declines. From the Arena chat, a player can post a <b>challenge</b>: a card with the stake and time control. Anyone can accept it with one tap, and the game starts after both deposits. When you create a match you can choose to post it there automatically.</p>
+    <p>Arena messages are limited to 280 characters and rate-limited on the server.</p>
 
     <h2 id="tournaments"><span>08</span>Tournaments</h2>
-    <p>Tournaments (knockout, Swiss and arena formats) reuse the same pieces: every game in every round passes MoveCheck and ends in a signed result.</p>
-    <p>This is where anti-cheat matters most. A bracket is only as fair as its least honest game, and here every game leaves a record that can be checked.</p>
+    <p>Tournaments are <b>coming soon</b>. They are not open yet, because staked entries need their own escrow.</p>
+    <p>The plan is for them to reuse the same pieces: every game in every round passes MoveCheck and ends in a signed result.</p>
 
     <h2 id="economics"><span>09</span>Economics</h2>
     <ul>
-      <li><b>Players:</b> stake 10 to 500 USDT or USDC per match (or any custom amount). The winner takes the whole pot. A draw refunds both in full.</li>
+      <li><b>Players:</b> choose the stake for each match, in test USDT today. The winner takes the whole pot. A draw refunds both in full.</li>
       <li><b>Protocol fee:</b> 0% at launch. The owner can turn on a fee later, but the contract caps it at 3% (<code>MAX_FEE_BPS = 300</code>). Any change is an on-chain event that everyone can see.</li>
-      <li><b>Gas:</b> paid in OKB on X Layer. Creating, joining and settling are ordinary token transfers.</li>
-      <li><b>TapeOut:</b> taping out MoveCheck burns 4,130 transistor tokens once, plus the 0.0013 OKB tape-out fee.</li>
-      <li><b>Later revenue:</b> sponsored tournaments and premium board styles, neither of which touches player stakes.</li>
+      <li><b>Gas:</b> paid by the arena. Players sign and pay nothing.</li>
+      <li><b>TapeOut:</b> taping out MoveCheck was a one-time cost: 4,130 transistor tokens plus fees. Reading it is free.</li>
+      <li><b>Revenue:</b> none yet. The plans are a small winner fee, never above 3%, plus sponsored tournaments and premium board styles. Sponsorships and styles do not touch player stakes.</li>
     </ul>
 
     <h2 id="security"><span>10</span>Security and trust</h2>
     <p>What you have to trust, and what you don't:</p>
     <div class="tablewrap"><table>
       <tr><th>Risk</th><th>How it's handled</th></tr>
-      <tr><td>The site runs off with stakes</td><td>Stakes sit in the escrow contract, not with us. The contract can only pay the winner, refund both, or refund after the timeout.</td></tr>
+      <tr><td>The site runs off with stakes</td><td>Stakes sit in the escrow contract, not with us. Settlement and refunds pay only the two players, minus a fee that is 0% today and capped at 3%.</td></tr>
       <tr><td>A player sends an illegal move</td><td>MoveCheck rejects it before it reaches the board, and chess.js adds the king-safety rule.</td></tr>
       <tr><td>A forged or altered result</td><td>The escrow verifies the referee's EIP-712 signature over the match, outcome and game hash.</td></tr>
-      <tr><td>The referee goes offline</td><td>After the timeout, either player can take both stakes back.</td></tr>
-      <tr><td>The referee lies about a result</td><td>The signed game hash commits to the move list, so a false result is publicly provable. Optimistic challenges are on the roadmap.</td></tr>
-      <tr><td>Engine assistance</td><td>Not solved by any legality check. The plan is fair-play analysis in tournaments and rating-based matchmaking.</td></tr>
+      <tr><td>The referee goes offline</td><td>One day after the start, either player can return both stakes to their owners.</td></tr>
+      <tr><td>The referee lies about a result</td><td><b>This part is trusted today.</b> The referee key signs who won, and the contract owner can change the referee. The escrow does not replay the game. Result challenges are on the roadmap.</td></tr>
+      <tr><td>Help from a chess engine</td><td>Not detected. A legality check cannot see it. The plan is fair-play analysis in tournaments and rating-based matchmaking.</td></tr>
     </table></div>
 
     <h2 id="status"><span>11</span>What is live today</h2>
     <div class="note">This is a hackathon build, and we want to be exact about which parts are real.</div>
     <ul>
-      <li><b>Working:</b>
+      <li><b>Live now:</b>
         <ul>
-          <li>two-player real-time play, with the server as referee;</li>
-          <li>MoveCheck run on every move;</li>
-          <li>EIP-712-signed results;</li>
-          <li>the Arena and match chats, and challenges;</li>
-          <li>the escrow contract, with its tests passing;</li>
-          <li>MoveCheck taped out on a fork of X Layer mainnet.</li>
+          <li>Google sign-in with an automatic wallet, profiles and player search;</li>
+          <li>real-time games on server clocks, rematches, and practice against a bot;</li>
+          <li>MoveCheck on every move, confirmed by circuit #1 on X Layer mainnet;</li>
+          <li>deposits, payouts and refunds through the escrow on X Layer testnet;</li>
+          <li>encrypted private messages over TapeRelay, and the open Arena chat.</li>
         </ul>
       </li>
-      <li><b>Simulated in the app for now:</b>
+      <li><b>Not live yet:</b>
         <ul>
-          <li>deposits and payouts, until the escrow is deployed and wired in;</li>
-          <li>Privy sign-in, which is a stand-in screen;</li>
-          <li>the tournament screens.</li>
-        </ul>
-      </li>
-      <li><b>Next on mainnet:</b>
-        <ul>
-          <li>tape out MoveCheck on X Layer;</li>
-          <li>deploy the escrow (testnet first);</li>
-          <li>connect deposits and settlement in the app.</li>
+          <li>stakes on X Layer mainnet;</li>
+          <li>a security audit;</li>
+          <li>tournaments;</li>
+          <li>challenging a result on-chain.</li>
         </ul>
       </li>
     </ul>
 
     <h2 id="roadmap"><span>12</span>Roadmap</h2>
     <ol>
-      <li><b>Mainnet circuit.</b> Tape out MoveCheck on X Layer and publish its circuit ID.</li>
-      <li><b>Real stakes.</b> Deploy <code>ChessArenaEscrow</code>, then add Privy wallets, deposits and one-tap settlement.</li>
+      <li><b>Audit.</b> Have the escrow reviewed before any real funds are used.</li>
+      <li><b>Mainnet stakes.</b> Deploy the audited escrow on X Layer mainnet, next to MoveCheck, so <code>checkMove</code> can call the circuit directly.</li>
       <li><b>Tournaments.</b> Entry fees held in escrow, brackets, and prize splits that are paid out by signed results.</li>
-      <li><b>Challenge window (v2).</b> A result can be challenged by submitting the signed move list, and the escrow checks the disputed move with MoveCheck on-chain.</li>
-      <li><b>Hosting on DeWEB.</b> Serve the front end from X Layer DeWEB, so the arena can't be taken down.</li>
+      <li><b>Challenge window.</b> Let a player challenge a result, with the escrow checking the disputed move against MoveCheck on-chain.</li>
+      <li><b>Hosting on DeWEB.</b> Serve the front end from X Layer DeWEB, so the app does not depend on one host.</li>
     </ol>
 
     <h2 id="risks"><span>13</span>Risks and limits</h2>
     <ul>
       <li>Smart contracts can have bugs. The escrow is small and tested, but it hasn't been audited yet.</li>
-      <li>The referee is a single signer today. Its powers are limited to signing results of games it actually refereed, and players can always fall back on the timeout refund.</li>
+      <li>The referee is a single signer today. A stolen or dishonest referee key could declare the wrong winner. The one-day refund only helps when no result has been signed and settled.</li>
       <li>Staking on games of skill is regulated differently around the world. Players are responsible for following their local laws, and the app lets players set their own stake limits.</li>
-      <li>Stablecoins carry issuer risk.</li>
+      <li>The free host clears usernames, photos and records when the app is redeployed. Stakes are in the contract and are not affected.</li>
     </ul>
     <p style="margin-top:28px"><a href="./?nointro#/landing">← Back to Chess Arena</a></p>
   </article>

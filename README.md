@@ -282,7 +282,6 @@ Open two browsers, or a normal and a private window, to play yourself. Without
 | `PRIVY_APP_ID` | Privy app used to verify sign-ins; it must match the ID in `mockup/privy.js` |
 | `PLAYERS_FILE` | Where the player directory is kept, for example on a persistent disk |
 | `MOVECHECK_ONCHAIN=0` | Turns off the mainnet confirmation of moves |
-| `EXAMPLE_CHAT=0` | Starts the Arena chat without its labelled example conversation |
 
 To deploy your own escrow and test USDT, see
 [contracts/README.md](contracts/README.md).

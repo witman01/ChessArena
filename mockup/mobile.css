@@ -809,3 +809,16 @@
 .cm-res span { display: block; }
 .cm-res small { display: block; margin-top: 2px; }
 .powered .tk { color: inherit; border-radius: 5px; box-shadow: 0 0 0 1px rgba(26, 18, 14, .12); }
+
+/* =========================================================
+   v20: laptop header during a match (the labels hide to make room for the island;
+   the knight on Play is a span, so it must stay, and "Soon" gives its place to the icon)
+   ========================================================= */
+@media (min-width: 901px) {
+  body.isl-wide .navl .soon-tag { display: none !important; }
+  body.isl-wide .navl a svg { flex: none; width: 16px; height: 16px; }
+  body.isl-wide .navl a { justify-content: center; }
+  body.isl-wide .navl a.nav-play { width: 38px !important; flex: none; }
+  body.isl-wide .navl a.nav-play .glyph-ic { display: inline !important; }
+}
+@media (min-width: 901px) and (max-width: 1020px) { body.isl-wide .island { left: 366px !important; } }
