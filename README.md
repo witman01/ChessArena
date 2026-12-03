@@ -33,11 +33,12 @@ encrypted over **TapeRelay**.
 
 | | |
 |---|---|
-| [Why we built it](#why-we-built-it) | [Encrypted chat](#encrypted-chat) |
-| [How a match works](#how-a-match-works) | [Security and trust](#security-and-trust) |
-| [Architecture](#architecture) | [The experience](#the-experience) |
-| [MoveCheck on TapeOut](#movecheck-on-tapeout) | [Run it](#run-it) |
-| [The escrow contract](#the-escrow-contract) | [Limits](#limits) |
+| [Why we built it](#why-we-built-it) | [The escrow contract](#the-escrow-contract) |
+| [Why players need this](#why-players-need-this) | [Encrypted chat](#encrypted-chat) |
+| [Use cases](#use-cases) | [Security and trust](#security-and-trust) |
+| [How a match works](#how-a-match-works) | [The experience](#the-experience) |
+| [Architecture](#architecture) | [Run it](#run-it) |
+| [MoveCheck on TapeOut](#movecheck-on-tapeout) | [Limits](#limits) |
 
 ---
 
@@ -57,6 +58,36 @@ to judge the moves, to hold the stakes, and to pay.
 
 One part still needs trust: our server signs the result. See
 [Security and trust](#security-and-trust).
+
+## Why players need this
+
+Two people who want to play chess for a stake can find a board anywhere. What
+they can't easily find is a neutral place to put the money, a way to check the
+moves, and a wallet setup that doesn't end the conversation.
+
+| Problem today | With Chess Arena |
+|---|---|
+| You need a wallet, a seed phrase and an extension first | Sign in with Google; Privy creates the wallet |
+| You need tokens for gas | You sign once; the arena pays the gas |
+| Someone has to hold the stakes | An escrow contract on X Layer holds both |
+| Your opponent stakes late, or never | After 3 minutes the match is called off and your stake goes back |
+| You can't see how moves are judged | Each move is also put to a public circuit on TapeOut that anyone can query |
+| The winner has to chase the payment | The escrow pays once the result is signed |
+| Agreeing terms happens in someone else's app | Propose stake, clock and time in an end-to-end encrypted chat |
+| The server disappears mid-game | After one day either player can return both stakes |
+
+## Use cases
+
+| | Use case | In one line |
+|---|---|---|
+| ♔ | **Friendly rivalry** | Two friends put an equal stake on a game and let the contract hold it |
+| ♕ | **Open challenge** | Post a match in the Arena chat and anyone can take it |
+| ♖ | **Private match** | Agree the stake, clock and time in an encrypted chat before anything opens |
+| ♗ | **Rematch** | Ask again at the same stake; the opponent accepts or declines |
+| ♘ | **First time onchain** | Someone with only a Google account plays a staked game with no gas |
+| ♙ | **Practice** | Play the bot with nothing staked |
+| ♞ | **Settle a doubt** | Re-check a move's legality yourself with MoveCheck's `eval()` |
+| ♜ | **Builders** | Any chess app can read the MoveCheck circuit on X Layer mainnet |
 
 ## How a match works
 
