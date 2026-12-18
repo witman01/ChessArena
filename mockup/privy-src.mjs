@@ -1,9 +1,10 @@
 // Privy sign-in for Chess Arena. Privy's SDK is a React library, so this module mounts it in a
 // hidden React root and exposes a tiny bridge (window.CAPrivy) to the rest of the app, which has
-// no build step. The App ID is public by design; the app secret lives only on the server.
-import React from 'https://esm.sh/react@18.3.1';
-import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1';
-import { PrivyProvider, usePrivy, useWallets, useSignTypedData } from 'https://esm.sh/@privy-io/react-auth@3.51.3?deps=react@18.3.1,react-dom@18.3.1';
+// no build step. Built into mockup/privy/ with:  npm run build:privy
+// The App ID is public by design; the app secret lives only on the server.
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { PrivyProvider, usePrivy, useWallets, useSignTypedData } from '@privy-io/react-auth';
 
 const APP_ID = 'cmwzpbn9v02na0gl3kfvmbxqv';
 

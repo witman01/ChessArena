@@ -51,7 +51,7 @@ const ESCROW = CHAIN.enabled ? { chainId: CHAIN.cfg.chainId, contract: CHAIN.cfg
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'mockup');
 const PORT = +(process.env.PORT || 5210);
 // A fingerprint of the app files. Open tabs compare it on reconnect and reload themselves after a deploy.
-const APP_VER = crypto.createHash('sha256').update(['index.html', 'app.js', 'chat.css', 'mobile.css', 'style.css'].map((f) => { try { return fs.readFileSync(path.join(ROOT, f)); } catch { return ''; } }).join('|')).digest('hex').slice(0, 12);
+const APP_VER = crypto.createHash('sha256').update(['index.html', 'app.js', 'chat.css', 'mobile.css', 'style.css', 'privy/privy.js'].map((f) => { try { return fs.readFileSync(path.join(ROOT, f)); } catch { return ''; } }).join('|')).digest('hex').slice(0, 12);
 // Hosts like Railway and Render need the server to listen on every interface; locally it stays on this machine.
 const HOST = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT || process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 

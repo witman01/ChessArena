@@ -1267,7 +1267,9 @@
       S.loggingIn = true; S.loginOpened = false;
       const P = window.CAPrivy;
       if (P && P.ready) { S.loginOpened = true; return P.authenticated ? onPrivy() : P.login(); }
+      if (S.loginFailed) return location.reload(); // it did not load last time: start fresh
       el.disabled = true; el.innerHTML = '<span class="spin"></span> Loading sign-in…';
+      clearTimeout(S.loginTimer); S.loginTimer = setTimeout(loginTimedOut, 20000);
       return;
     }
     if (a === 'privy-close') { const m = $('.privy-bg'); if (m) m.remove(); return; }
@@ -3311,6 +3313,14 @@
     if (S.guestWaiting) { S.guestWaiting = false; const b = $('[data-act="privy"]'); if (b) return guestSignIn(b); }
     useGuest();
   });
+  /** Sign-in never became ready (blocked, offline or a bad deploy): say so instead of spinning forever. */
+  function loginTimedOut() {
+    const P = window.CAPrivy;
+    if (!S.loggingIn || S.loginOpened || (P && P.ready)) return;
+    S.loggingIn = false; S.loginFailed = true;
+    const btn = $('[data-act="privy"]'); if (btn) { btn.disabled = false; btn.textContent = 'Try again'; }
+    toast('Sign-in did not load', 'warn', 'Check your connection, turn off any ad blocker for this site, then try again.', { life: 12000 });
+  }
   let privyWas = null;
   async function privyServerAuth() {
     const P = window.CAPrivy;

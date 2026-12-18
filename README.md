@@ -272,6 +272,7 @@ automated test players.
 | Contract tests (20) | `cd contracts && npm install && npx hardhat test` |
 | MoveCheck tests (about 5 minutes) | `node tapeout/test-movecheck.mjs` |
 | Rebuild the TapeRelay bundle | `npm run build:relay` |
+| Rebuild the Privy sign-in bundle | `npm run build:privy` |
 
 Open two browsers, or a normal and a private window, to play yourself. Without
 `ARENA_KEY`, stakes are simulated.
@@ -279,7 +280,7 @@ Open two browsers, or a normal and a private window, to play yourself. Without
 | Variable | What it does |
 |---|---|
 | `ARENA_KEY` | Testnet key that pays gas, signs results and runs the faucet. Turns real testnet stakes on |
-| `PRIVY_APP_ID` | Privy app used to verify sign-ins; it must match the ID in `mockup/privy.js` |
+| `PRIVY_APP_ID` | Privy app used to verify sign-ins; it must match the ID in `mockup/privy-src.mjs` |
 | `PLAYERS_FILE` | Where the player directory is kept, for example on a persistent disk |
 | `MOVECHECK_ONCHAIN=0` | Turns off the mainnet confirmation of moves |
 
